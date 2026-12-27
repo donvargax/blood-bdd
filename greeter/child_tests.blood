@@ -86,3 +86,61 @@ test "a child that writes much after it is ready is not left blocked" {
         }
     }
 }
+
+priv fn started_named(name: str, script: str) -> str needs { bdd.child.Child } {
+    try { bdd.child.Child.start_named(name, sh(script), "ready", 10000)? } catch { bdd.Failed { msg } => msg.clone() }
+}
+
+priv fn status_named(name: str) -> str needs { bdd.child.Child } {
+    try {
+        match bdd.child.Child.exited_named(name, 2000)? {
+            .Some(e) => "${e.status} ${e.stderr}",
+            .None => "running".clone(),
+        }
+    } catch { bdd.Failed { msg } => msg.clone() }
+}
+
+priv fn pid_in(line: str) -> str { line[6..line.len()].clone() }
+
+test "every named child keeps running, and all are stopped where the provide closes" {
+    provide { std.sys.Host } {
+        let display: str = "".clone()
+        let server: str = "".clone()
+        let plain: str = "".clone()
+        provide { bdd.child.Process } {
+            display = pid_in(started_named("display", "echo ready $$$$; exec sleep 600"))
+            server = pid_in(started_named("server", "echo ready $$$$; exec sleep 600"))
+            plain = pid_in(started("echo ready $$$$; exec sleep 600", 10000))
+            assert !gone(display)
+            assert !gone(server)
+            assert !gone(plain)
+        }
+        assert gone(display)
+        assert gone(server)
+        assert gone(plain)
+    }
+}
+
+test "each named child has its own status and stderr, and only a start under its name replaces it" {
+    provide { std.sys.Host } {
+        provide { bdd.child.Process } {
+            assert status_named("display") == "no child named \"display\" was started"
+            let _ = started_named("display", "echo no screen >&2; exit 7")
+            let server: str = pid_in(started_named("server", "echo ready $$$$; exec sleep 600"))
+            let _ = started_named("job", "echo ready; echo done >&2; exit 4")
+            assert status_of() == "no child was started"
+            assert status_named("display") == "code(7) no screen"
+            assert status_named("job") == "code(4) done"
+            assert status_named("server") == "running"
+            assert status_named("display") == "code(7) no screen"
+
+            let again: str = pid_in(started_named("server", "echo ready $$$$; exec sleep 600"))
+            assert gone(server)
+            assert !gone(again)
+            let _ = started("echo ready; exit 0", 10000)
+            assert !gone(again)
+            assert status_of() == "code(0) "
+            assert status_named("job") == "code(4) done"
+        }
+    }
+}
