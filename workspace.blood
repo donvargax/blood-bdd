@@ -1,0 +1,4 @@
+Workspace {
+    members: ["gherkin", "conformance"]
+    toolchain: "0.0.24"
+}

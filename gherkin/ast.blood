@@ -1,0 +1,86 @@
+/// The parsed document, in the shape of Cucumber's `GherkinDocument` message.
+namespace gherkin
+
+pub struct Location { pub line: u64, pub column: u64 }
+
+pub struct Comment { pub location: Location, pub text: str }
+
+pub struct Tag { pub id: str, pub location: Location, pub name: str }
+
+pub struct TableCell { pub location: Location, pub value: str }
+
+pub struct TableRow { pub id: str, pub location: Location, pub cells: Vec<TableCell> }
+
+pub struct DataTable { pub location: Location, pub rows: Vec<TableRow> }
+
+pub struct DocString { pub location: Location, pub content: str, pub delimiter: str, pub media_type: str }
+
+/// `keyword_type` is `Context`, `Action`, `Outcome`, `Conjunction` or `Unknown`.
+pub struct Step {
+    pub id: str,
+    pub location: Location,
+    pub keyword: str,
+    pub keyword_type: str,
+    pub text: str,
+    pub data_table: Option<DataTable>,
+    pub doc_string: Option<DocString>,
+}
+
+pub struct Background {
+    pub id: str,
+    pub location: Location,
+    pub keyword: str,
+    pub name: str,
+    pub description: str,
+    pub steps: Vec<Step>,
+}
+
+pub struct Examples {
+    pub id: str,
+    pub location: Location,
+    pub tags: Vec<Tag>,
+    pub keyword: str,
+    pub name: str,
+    pub description: str,
+    pub header: Option<TableRow>,
+    pub body: Vec<TableRow>,
+}
+
+pub struct Scenario {
+    pub id: str,
+    pub location: Location,
+    pub tags: Vec<Tag>,
+    pub keyword: str,
+    pub name: str,
+    pub description: str,
+    pub steps: Vec<Step>,
+    pub examples: Vec<Examples>,
+}
+
+pub enum Child { Background(Background), Scenario(Scenario), Rule(Rule) }
+
+pub struct Rule {
+    pub id: str,
+    pub location: Location,
+    pub tags: Vec<Tag>,
+    pub keyword: str,
+    pub name: str,
+    pub description: str,
+    pub children: Vec<Child>,
+}
+
+pub struct Feature {
+    pub location: Location,
+    pub tags: Vec<Tag>,
+    pub language: str,
+    pub keyword: str,
+    pub name: str,
+    pub description: str,
+    pub children: Vec<Child>,
+}
+
+/// `next_id` is the first id `pickles` will hand out: ids are unique across both.
+pub struct Document { pub feature: Option<Feature>, pub comments: Vec<Comment>, pub next_id: u64 }
+
+/// `column` is 0 when the error is at the end of the file.
+pub struct ParseError { pub location: Location, pub message: str }

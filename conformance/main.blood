@@ -1,0 +1,16 @@
+/// `blood run conformance.main [TESTDATA]`: the counts, and every check that fails.
+namespace conformance
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args: Vec<str> = std.os.args()
+    let root: str = if args.is_empty() { "testdata".clone() } else { args[0].clone() }
+    try {
+        let r: Report = run(root)?
+        for f in r.failed { std.sys.Stdio.eprintln("FAIL $f") }
+        std.sys.Stdio.eprintln("${r.passed} of ${r.files} feature files pass; ${r.checks - r.failed.len()} of ${r.checks} checks")
+        if r.failed.is_empty() { 0 } else { 1 }
+    } catch {
+        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("cannot read $path"); 2 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("a file is not UTF-8"); 2 }
+    }
+}

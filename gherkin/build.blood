@@ -1,0 +1,269 @@
+/// The AST builder: a stack of the rules being read, each collecting what was found inside it.
+namespace gherkin
+
+@derive(Copy, Eq)
+priv enum RuleKind {
+    None, GherkinDocument, Feature, FeatureHeader, Rule, RuleHeader, Background,
+    ScenarioDefinition, Scenario, ExamplesDefinition, Examples, ExamplesTable, Step, DataTable,
+    DocString, Tags, Description,
+}
+
+priv enum Item {
+    Token(Token),
+    Step(Step),
+    DataTable(DataTable),
+    DocString(DocString),
+    Child(Child),
+    Examples(Examples),
+    Rows(Vec<TableRow>),
+    Description(str),
+    Feature(Feature),
+    Node(Node),
+}
+
+priv struct Node { rule: RuleKind, items: Vec<Item> }
+
+priv fn start_rule(mut p: Parser, rule: RuleKind) {
+    p.stack.push(Node { rule, items: Vec.new<Item>() })
+}
+
+priv fn build(mut p: Parser, t: Token) {
+    if t.kind is .Comment {
+        p.comments.push(Comment { location: t.location.clone(), text: t.text.clone() })
+    } else {
+        let top: u64 = p.stack.len() - 1
+        p.stack[top].items.push(.Token(t.clone()))
+    }
+}
+
+priv fn end_rule(mut p: Parser) {
+    let .Some(node) = p.stack.get_cloned(p.stack.len() - 1) else { return }
+    p.stack.truncate(p.stack.len() - 1)
+    let made: Item = transform(mut p, node)
+    let top: u64 = p.stack.len() - 1
+    p.stack[top].items.push(move made)
+}
+
+priv fn new_id(mut p: Parser) -> str {
+    let id: str = "${p.ids}"
+    p.ids = p.ids + 1
+    id
+}
+
+fn Node.token(n: Node, kind: Kind) -> Option<Token> {
+    for item in n.items {
+        if item is .Token(t) { if t.kind == kind { return .Some(t.clone()) } }
+    }
+    .None
+}
+
+fn Node.tokens(n: Node, kind: Kind) -> Vec<Token> {
+    let out: Vec<Token> = Vec.new<Token>()
+    for item in n.items {
+        if item is .Token(t) { if t.kind == kind { out.push(t.clone()) } }
+    }
+    out
+}
+
+fn Node.node(n: Node, rule: RuleKind) -> Node {
+    for item in n.items {
+        if item is .Node(inner) { if inner.rule == rule { return inner.clone() } }
+    }
+    Node { rule, items: Vec.new<Item>() }
+}
+
+fn Node.description(n: Node) -> str {
+    for item in n.items { if item is .Description(d) { return d.clone() } }
+    "".clone()
+}
+
+fn Node.steps(n: Node) -> Vec<Step> {
+    let out: Vec<Step> = Vec.new<Step>()
+    for item in n.items { if item is .Step(s) { out.push(s.clone()) } }
+    out
+}
+
+/// Backgrounds first, then scenarios, then rules: the order the grammar reads them in.
+fn Node.children(n: Node) -> Vec<Child> {
+    let out: Vec<Child> = Vec.new<Child>()
+    for item in n.items { if item is .Child(c) { out.push(c.clone()) } }
+    out
+}
+
+priv fn tags_of(mut p: Parser, n: Node) -> Vec<Tag> {
+    let out: Vec<Tag> = Vec.new<Tag>()
+    for t in n.node(.Tags).tokens(.TagLine) {
+        for span in t.items {
+            out.push(Tag {
+                id: new_id(mut p),
+                location: Location { line: t.location.line, column: span.column },
+                name: span.text.clone(),
+            })
+        }
+    }
+    out
+}
+
+priv fn rows_of(mut p: Parser, n: Node) -> Vec<TableRow> {
+    let rows: Vec<TableRow> = Vec.new<TableRow>()
+    for t in n.tokens(.TableRow) {
+        let cells: Vec<TableCell> = Vec.new<TableCell>()
+        for span in t.items {
+            cells.push(TableCell {
+                location: Location { line: t.location.line, column: span.column },
+                value: span.text.clone(),
+            })
+        }
+        rows.push(TableRow { id: new_id(mut p), location: t.location.clone(), cells })
+    }
+    for i in 1..rows.len() {
+        if rows[i].cells.len() != rows[0].cells.len() {
+            p.errors.push(ParseError {
+                location: rows[i].location.clone(),
+                message: "inconsistent cell count within the table".clone(),
+            })
+            break
+        }
+    }
+    rows
+}
+
+/// What a rule without its title line becomes: nothing. Only a source with errors has one.
+priv fn nothing() -> Item { .Description("".clone()) }
+
+priv fn transform(mut p: Parser, node: Node) -> Item {
+    match node.rule {
+        .Step => {
+            let .Some(line) = node.token(.StepLine) else { return nothing() }
+            let id: str = new_id(mut p)
+            let table: Option<DataTable> = .None
+            let doc: Option<DocString> = .None
+            for item in node.items {
+                if item is .DataTable(t) { table = .Some(t.clone()) }
+                if item is .DocString(d) { doc = .Some(d.clone()) }
+            }
+            .Step(Step {
+                id,
+                location: line.location.clone(),
+                keyword: line.keyword.clone(),
+                keyword_type: line.keyword_type.clone(),
+                text: line.text.clone(),
+                data_table: table,
+                doc_string: doc,
+            })
+        }
+        .DocString => {
+            let .Some(open) = node.token(.DocStringSeparator) else { return nothing() }
+            let lines: Vec<str> = Vec.new<str>()
+            for t in node.tokens(.Other) { lines.push(t.text.clone()) }
+            .DocString(DocString {
+                location: open.location.clone(),
+                content: std.text.join(lines, "\n"),
+                delimiter: open.keyword.clone(),
+                media_type: open.text.clone(),
+            })
+        }
+        .DataTable => {
+            let rows: Vec<TableRow> = rows_of(mut p, node)
+            let .Some(first) = rows.get_cloned(0) else { return nothing() }
+            .DataTable(DataTable { location: first.location.clone(), rows })
+        }
+        .Background => {
+            let .Some(line) = node.token(.BackgroundLine) else { return nothing() }
+            .Child(.Background(Background {
+                id: new_id(mut p),
+                location: line.location.clone(),
+                keyword: line.keyword.clone(),
+                name: line.text.clone(),
+                description: node.description(),
+                steps: node.steps(),
+            }))
+        }
+        .ScenarioDefinition => {
+            let inner: Node = node.node(.Scenario)
+            let .Some(line) = inner.token(.ScenarioLine) else { return nothing() }
+            let tags: Vec<Tag> = tags_of(mut p, node)
+            let examples: Vec<Examples> = Vec.new<Examples>()
+            for item in inner.items { if item is .Examples(e) { examples.push(e.clone()) } }
+            .Child(.Scenario(Scenario {
+                id: new_id(mut p),
+                location: line.location.clone(),
+                tags,
+                keyword: line.keyword.clone(),
+                name: line.text.clone(),
+                description: inner.description(),
+                steps: inner.steps(),
+                examples,
+            }))
+        }
+        .ExamplesDefinition => {
+            let tags: Vec<Tag> = tags_of(mut p, node)
+            let inner: Node = node.node(.Examples)
+            let .Some(line) = inner.token(.ExamplesLine) else { return nothing() }
+            let body: Vec<TableRow> = Vec.new<TableRow>()
+            for item in inner.items { if item is .Rows(r) { body = r.clone() } }
+            let header: Option<TableRow> = body.get_cloned(0)
+            let rest: Vec<TableRow> = Vec.new<TableRow>()
+            for i in 1..body.len() { rest.push(body[i].clone()) }
+            .Examples(Examples {
+                id: new_id(mut p),
+                location: line.location.clone(),
+                tags,
+                keyword: line.keyword.clone(),
+                name: line.text.clone(),
+                description: inner.description(),
+                header,
+                body: rest,
+            })
+        }
+        .ExamplesTable => .Rows(rows_of(mut p, node)),
+        .Description => {
+            let lines: Vec<str> = Vec.new<str>()
+            for t in node.tokens(.Other) { lines.push(t.text.clone()) }
+            while lines.len() > 0 && is_blank(lines[lines.len() - 1]) { lines.truncate(lines.len() - 1) }
+            .Description(std.text.join(lines, "\n"))
+        }
+        .Feature => {
+            let header: Node = node.node(.FeatureHeader)
+            let tags: Vec<Tag> = tags_of(mut p, header)
+            let .Some(line) = header.token(.FeatureLine) else { return nothing() }
+            .Feature(Feature {
+                location: line.location.clone(),
+                tags,
+                language: p.dialect.language.clone(),
+                keyword: line.keyword.clone(),
+                name: line.text.clone(),
+                description: header.description(),
+                children: node.children(),
+            })
+        }
+        .Rule => {
+            let header: Node = node.node(.RuleHeader)
+            let .Some(line) = header.token(.RuleLine) else { return nothing() }
+            let tags: Vec<Tag> = tags_of(mut p, header)
+            .Child(.Rule(Rule {
+                id: new_id(mut p),
+                location: line.location.clone(),
+                tags,
+                keyword: line.keyword.clone(),
+                name: line.text.clone(),
+                description: header.description(),
+                children: node.children(),
+            }))
+        }
+        _ => .Node(node.clone()),
+    }
+}
+
+priv fn document(mut p: Parser) -> Document {
+    // The bottom of the stack holds the document node's content.
+    let feature: Option<Feature> = .None
+    for node in p.stack {
+        for item in node.items {
+            if item is .Node(doc) {
+                for inner in doc.items { if inner is .Feature(f) { feature = .Some(f.clone()) } }
+            }
+        }
+    }
+    Document { feature, comments: p.comments.clone(), next_id: p.ids }
+}

@@ -1,0 +1,188 @@
+/// Pickles: each scenario, and each example row of an outline, as the flat list of steps that runs,
+/// with backgrounds in front, rows filled in and tags inherited. In the shape of Cucumber's
+/// `Pickle` message.
+namespace gherkin
+
+pub struct PickleTag { pub ast_node_id: str, pub name: str }
+
+/// `media_type` is empty when the doc string names none.
+pub struct PickleDocString { pub content: str, pub media_type: str }
+
+/// `kind` is `Context`, `Action`, `Outcome` or `Unknown`; `And` and `But` take the step before's.
+/// `table_first` says which came first when a step has both a table and a doc string.
+pub struct PickleStep {
+    pub id: str,
+    pub ast_node_ids: Vec<str>,
+    pub text: str,
+    pub kind: str,
+    pub location: Location,
+    pub table: Option<Vec<Vec<str>>>,
+    pub doc_string: Option<PickleDocString>,
+    pub table_first: bool,
+}
+
+/// `ast_node_ids` is the scenario's id, then the example row's for an outline.
+pub struct Pickle {
+    pub id: str,
+    pub ast_node_ids: Vec<str>,
+    pub name: str,
+    pub language: str,
+    pub location: Location,
+    pub steps: Vec<PickleStep>,
+    pub tags: Vec<PickleTag>,
+}
+
+priv struct Compiler { next_id: u64, language: str, out: Vec<Pickle> }
+
+/// The row an outline is being filled from; `names` is empty outside an outline.
+priv struct Row { id: str, names: Vec<str>, values: Vec<str> }
+
+priv fn id_of(mut c: Compiler) -> str {
+    let id: str = "${c.next_id}"
+    c.next_id = c.next_id + 1
+    id
+}
+
+priv fn Row.fill(r: Row, text: str) -> str {
+    let out: str = text.clone()
+    for i in 0..r.names.len() {
+        out = out.replace("<${r.names[i]}>", r.values[i])
+    }
+    out
+}
+
+priv fn pickle_steps(mut c: Compiler, steps: [Step], row: Row) -> Vec<PickleStep> {
+    let out: Vec<PickleStep> = Vec.new<PickleStep>()
+    let previous: str = "Unknown".clone()
+    for step in steps {
+        let id: str = id_of(mut c)
+        let kind: str = if step.keyword_type == "Conjunction" { previous.clone() } else { step.keyword_type.clone() }
+        previous = kind.clone()
+        let ids: Vec<str> = Vec.new<str>()
+        ids.push(step.id.clone())
+        if !row.id.is_empty() { ids.push(row.id.clone()) }
+        let table: Option<Vec<Vec<str>>> = .None
+        let doc: Option<PickleDocString> = .None
+        let table_first: bool = false
+        if step.data_table is .Some(t) {
+            let rows: Vec<Vec<str>> = Vec.new<Vec<str>>()
+            for r in t.rows {
+                let cells: Vec<str> = Vec.new<str>()
+                for cell in r.cells { cells.push(row.fill(cell.value)) }
+                rows.push(cells)
+            }
+            table = .Some(rows)
+            if step.doc_string is .Some(d) { table_first = d.location.line > t.location.line }
+        }
+        if step.doc_string is .Some(d) {
+            doc = .Some(PickleDocString { content: row.fill(d.content), media_type: row.fill(d.media_type) })
+        }
+        out.push(PickleStep {
+            id,
+            ast_node_ids: ids,
+            text: row.fill(step.text),
+            kind,
+            location: step.location.clone(),
+            table,
+            doc_string: doc,
+            table_first,
+        })
+    }
+    out
+}
+
+priv fn push_tags(mut out: Vec<PickleTag>, tags: [Tag]) {
+    for t in tags { out.push(PickleTag { ast_node_id: t.id.clone(), name: t.name.clone() }) }
+}
+
+priv fn one(mut c: Compiler, s: Scenario, background: Vec<Step>, inherited: Vec<PickleTag>) {
+    let row: Row = Row { id: "".clone(), names: Vec.new<str>(), values: Vec.new<str>() }
+    let steps: Vec<PickleStep> = Vec.new<PickleStep>()
+    if s.steps.len() > 0 {
+        let all: Vec<Step> = background.clone()
+        for step in s.steps { all.push(step.clone()) }
+        // Background and scenario steps each start their own And/But chain.
+        steps = pickle_steps(mut c, background.view_of(), row)
+        for step in pickle_steps(mut c, s.steps.view_of(), row) { steps.push(step.clone()) }
+    }
+    let tags: Vec<PickleTag> = inherited.clone()
+    push_tags(mut tags, s.tags.view_of())
+    let ids: Vec<str> = Vec.new<str>()
+    ids.push(s.id.clone())
+    c.out.push(Pickle {
+        id: id_of(mut c),
+        ast_node_ids: ids,
+        name: s.name.clone(),
+        language: c.language.clone(),
+        location: s.location.clone(),
+        steps,
+        tags,
+    })
+}
+
+priv fn outline(mut c: Compiler, s: Scenario, background: Vec<Step>, inherited: Vec<PickleTag>) {
+    for examples in s.examples {
+        if !(examples.header is .Some(_)) { continue }
+        let .Some(header) = examples.header else { continue }
+        let names: Vec<str> = Vec.new<str>()
+        for cell in header.cells { names.push(cell.value.clone()) }
+        for values in examples.body {
+            let cells: Vec<str> = Vec.new<str>()
+            for cell in values.cells { cells.push(cell.value.clone()) }
+            let row: Row = Row { id: values.id.clone(), names: names.clone(), values: cells }
+            let steps: Vec<PickleStep> = Vec.new<PickleStep>()
+            if s.steps.len() > 0 {
+                let none: Row = Row { id: "".clone(), names: Vec.new<str>(), values: Vec.new<str>() }
+                let before: Vec<PickleStep> = pickle_steps(mut c, background.view_of(), none)
+                let after: Vec<PickleStep> = pickle_steps(mut c, s.steps.view_of(), row)
+                for step in before { steps.push(step.clone()) }
+                for step in after { steps.push(step.clone()) }
+            }
+            let tags: Vec<PickleTag> = inherited.clone()
+            push_tags(mut tags, s.tags.view_of())
+            push_tags(mut tags, examples.tags.view_of())
+            let ids: Vec<str> = Vec.new<str>()
+            ids.push(s.id.clone())
+            ids.push(values.id.clone())
+            c.out.push(Pickle {
+                id: id_of(mut c),
+                ast_node_ids: ids,
+                name: row.fill(s.name),
+                language: c.language.clone(),
+                location: values.location.clone(),
+                steps,
+                tags,
+            })
+        }
+    }
+}
+
+/// The children of a feature or a rule. A background adds to the steps of everything after it.
+priv fn walk(mut c: Compiler, children: [Child], before: Vec<Step>, inherited: Vec<PickleTag>) {
+    let background: Vec<Step> = before.clone()
+    for child in children {
+        match child {
+            .Background(b) => { for step in b.steps { background.push(step.clone()) } }
+            .Scenario(s) => {
+                if s.examples.is_empty() { one(mut c, s, background, inherited) }
+                else { outline(mut c, s, background, inherited) }
+            }
+            .Rule(r) => {
+                let tags: Vec<PickleTag> = inherited.clone()
+                push_tags(mut tags, r.tags.view_of())
+                walk(mut c, r.children.view_of(), background, tags)
+            }
+        }
+    }
+}
+
+pub fn pickles(document: Document) -> Vec<Pickle> {
+    let c: Compiler = Compiler { next_id: document.next_id, language: "".clone(), out: Vec.new<Pickle>() }
+    if document.feature is .Some(f) {
+        c.language = f.language.clone()
+        let tags: Vec<PickleTag> = Vec.new<PickleTag>()
+        push_tags(mut tags, f.tags.view_of())
+        walk(mut c, f.children.view_of(), Vec.new<Step>(), tags)
+    }
+    c.out.clone()
+}

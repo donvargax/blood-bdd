@@ -1,0 +1,107 @@
+/// `parse` runs the grammar's states (`machine.blood`) over the lines; `build.blood` turns the
+/// tokens and rules into the document.
+namespace gherkin
+
+priv struct Parser {
+    lines: Vec<str>,
+    next: u64,
+    queue: std.VecDeque<Line>,
+    dialect: Dialect,
+    step_words: Vec<str>,
+    separator: str,
+    remove_indent: u64,
+    stack: Vec<Node>,
+    comments: Vec<Comment>,
+    errors: Vec<ParseError>,
+    ids: u64,
+}
+
+priv fn scan(mut p: Parser) -> Line {
+    if p.queue.pop_front() is .Some(line) { return line }
+    let number: u64 = p.next + 1
+    if p.next >= p.lines.len() {
+        p.next = p.next + 1
+        return Line { text: "".clone(), number, indent: 0, eof: true }
+    }
+    let text: str = p.lines[p.next].clone()
+    p.next = p.next + 1
+    let indent: u64 = 0
+    while indent < text.len() && (text.byte(indent) == ' ' || text.byte(indent) == '\t') { indent = indent + 1 }
+    Line { text, number, indent, eof: false }
+}
+
+/// Is the tag line just read the start of a `target`? Reads on past tags, comments and empty
+/// lines, and puts back what it read.
+priv fn lookahead(mut p: Parser, target: Kind) -> bool {
+    let seen: Vec<Line> = Vec.new<Line>()
+    let found: bool = false
+    while true {
+        let line: Line = scan(mut p)
+        let eof: bool = line.eof
+        let errors: u64 = p.errors.len()
+        let hit: bool = match_line(mut p, target, line) is .Some(_)
+        let skip: bool = !hit && (match_line(mut p, .Empty, line) is .Some(_) ||
+            match_line(mut p, .Comment, line) is .Some(_) || match_line(mut p, .TagLine, line) is .Some(_))
+        // Errors are reported when the line is read for real.
+        p.errors.truncate(errors)
+        seen.push(line)
+        if hit { found = true }
+        if hit || !skip || eof { break }
+    }
+    while p.queue.pop_front() is .Some(line) { seen.push(line) }
+    for line in move seen { p.queue.push_back(line) }
+    found
+}
+
+priv fn unexpected(mut p: Parser, line: Line, expected: str) {
+    let column: u64 = 0
+    let message: str = "unexpected end of file, expected: $expected"
+    if !line.eof {
+        column = line.indent + 1
+        message = "expected: $expected, got '${line.text}'"
+    }
+    p.errors.push(ParseError { location: Location { line: line.number, column }, message })
+}
+
+priv fn split_lines(source: str) -> Vec<str> {
+    let text: str = if source.starts_with("\u{feff}") { source[3..source.len()].clone() } else { source.clone() }
+    let lines: Vec<str> = text.split("\n")
+    // A final newline ends the last line; it does not start another.
+    if lines.len() > 0 && lines[lines.len() - 1].is_empty() { let _ = lines.pop() ?? "".clone() }
+    for i in 0..lines.len() {
+        if lines[i].ends_with("\r") { lines[i] = lines[i][0..lines[i].len() - 1].clone() }
+    }
+    lines
+}
+
+/// Why a source is not Gherkin: every error found, in order.
+pub struct Invalid { pub errors: Vec<ParseError> }
+
+pub fn parse(source: str) -> Document fails { Invalid } {
+    let .Some(english) = dialect("en") else { fail Invalid { errors: Vec.new<ParseError>() } }
+    let words: Vec<str> = step_words_of(english)
+    let p: Parser = Parser {
+        lines: split_lines(source),
+        next: 0,
+        queue: std.VecDeque.new<Line>(),
+        step_words: words,
+        dialect: move english,
+        separator: "".clone(),
+        remove_indent: 0,
+        stack: Vec.new<Node>(),
+        comments: Vec.new<Comment>(),
+        errors: Vec.new<ParseError>(),
+        ids: 0,
+    }
+    start_rule(mut p, .None)
+    start_rule(mut p, .GherkinDocument)
+    let state: u64 = 0
+    while true {
+        let line: Line = scan(mut p)
+        state = advance(mut p, state, line)
+        if line.eof { break }
+    }
+    if p.errors.len() > 0 { fail Invalid { errors: p.errors.clone() } }
+    end_rule(mut p) // the GherkinDocument
+    document(mut p)
+}

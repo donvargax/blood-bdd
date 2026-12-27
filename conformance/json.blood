@@ -1,0 +1,323 @@
+/// The document, pickles and errors written as Cucumber's messages are in `testdata`: keys in
+/// order, empty optional values left out.
+namespace conformance
+
+priv struct Out { text: str, sep: bool }
+
+priv fn Out.raw(mut o: Out, part: str) {
+    o.text.push(part)
+}
+
+priv fn Out.open(mut o: Out, bracket: str) {
+    o.comma()
+    o.raw(bracket)
+    o.sep = false
+}
+
+priv fn Out.close(mut o: Out, bracket: str) {
+    o.raw(bracket)
+    o.sep = true
+}
+
+priv fn Out.comma(mut o: Out) {
+    if o.sep { o.raw(",") }
+}
+
+priv fn Out.key(mut o: Out, name: str) {
+    o.comma()
+    o.raw(std.json.encode(name.clone()))
+    o.raw(":")
+    o.sep = false
+}
+
+priv fn Out.string(mut o: Out, value: str) {
+    o.comma()
+    o.raw(std.json.encode(value.clone()))
+    o.sep = true
+}
+
+priv fn Out.field(mut o: Out, name: str, value: str) {
+    o.key(name)
+    o.string(value)
+}
+
+priv fn Out.number(mut o: Out, name: str, value: u64) {
+    o.key(name)
+    o.raw("$value")
+    o.sep = true
+}
+
+priv fn Out.location(mut o: Out, at: gherkin.Location) {
+    o.key("location")
+    o.open("{")
+    if at.column > 0 { o.number("column", at.column) }
+    o.number("line", at.line)
+    o.close("}")
+}
+
+priv fn Out.tags(mut o: Out, tags: [gherkin.Tag]) {
+    o.key("tags")
+    o.open("[")
+    for t in tags {
+        o.open("{")
+        o.field("id", t.id)
+        o.location(t.location)
+        o.field("name", t.name)
+        o.close("}")
+    }
+    o.close("]")
+}
+
+priv fn Out.row(mut o: Out, r: gherkin.TableRow) {
+    o.open("{")
+    o.key("cells")
+    o.open("[")
+    for c in r.cells {
+        o.open("{")
+        o.location(c.location)
+        o.field("value", c.value)
+        o.close("}")
+    }
+    o.close("]")
+    o.field("id", r.id)
+    o.location(r.location)
+    o.close("}")
+}
+
+priv fn Out.steps(mut o: Out, steps: [gherkin.Step]) {
+    o.key("steps")
+    o.open("[")
+    for s in steps {
+        o.open("{")
+        if s.data_table is .Some(t) {
+            o.key("dataTable")
+            o.open("{")
+            o.location(t.location)
+            o.key("rows")
+            o.open("[")
+            for r in t.rows { o.row(r) }
+            o.close("]")
+            o.close("}")
+        }
+        if s.doc_string is .Some(d) {
+            o.key("docString")
+            o.open("{")
+            o.field("content", d.content)
+            o.field("delimiter", d.delimiter)
+            o.location(d.location)
+            if !d.media_type.is_empty() { o.field("mediaType", d.media_type) }
+            o.close("}")
+        }
+        o.field("id", s.id)
+        o.field("keyword", s.keyword)
+        o.field("keywordType", s.keyword_type)
+        o.location(s.location)
+        o.field("text", s.text)
+        o.close("}")
+    }
+    o.close("]")
+}
+
+priv fn Out.scenario(mut o: Out, s: gherkin.Scenario) {
+    o.open("{")
+    o.field("description", s.description)
+    o.key("examples")
+    o.open("[")
+    for e in s.examples {
+        o.open("{")
+        o.field("description", e.description)
+        o.field("id", e.id)
+        o.field("keyword", e.keyword)
+        o.location(e.location)
+        o.field("name", e.name)
+        o.key("tableBody")
+        o.open("[")
+        for r in e.body { o.row(r) }
+        o.close("]")
+        if e.header is .Some(h) {
+            o.key("tableHeader")
+            o.row(h)
+        }
+        o.tags(e.tags.view_of())
+        o.close("}")
+    }
+    o.close("]")
+    o.field("id", s.id)
+    o.field("keyword", s.keyword)
+    o.location(s.location)
+    o.field("name", s.name)
+    o.steps(s.steps.view_of())
+    o.tags(s.tags.view_of())
+    o.close("}")
+}
+
+priv fn Out.children(mut o: Out, children: [gherkin.Child]) {
+    o.key("children")
+    o.open("[")
+    for child in children {
+        o.open("{")
+        match child {
+            .Background(b) => {
+                o.key("background")
+                o.open("{")
+                o.field("description", b.description)
+                o.field("id", b.id)
+                o.field("keyword", b.keyword)
+                o.location(b.location)
+                o.field("name", b.name)
+                o.steps(b.steps.view_of())
+                o.close("}")
+            }
+            .Scenario(s) => {
+                o.key("scenario")
+                o.scenario(s)
+            }
+            .Rule(r) => {
+                o.key("rule")
+                o.open("{")
+                o.children(r.children.view_of())
+                o.field("description", r.description)
+                o.field("id", r.id)
+                o.field("keyword", r.keyword)
+                o.location(r.location)
+                o.field("name", r.name)
+                o.tags(r.tags.view_of())
+                o.close("}")
+            }
+        }
+        o.close("}")
+    }
+    o.close("]")
+}
+
+pub fn document_json(d: gherkin.Document, uri: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false }
+    o.open("{")
+    o.key("gherkinDocument")
+    o.open("{")
+    o.key("comments")
+    o.open("[")
+    for c in d.comments {
+        o.open("{")
+        o.location(c.location)
+        o.field("text", c.text)
+        o.close("}")
+    }
+    o.close("]")
+    if d.feature is .Some(f) {
+        o.key("feature")
+        o.open("{")
+        o.children(f.children.view_of())
+        o.field("description", f.description)
+        o.field("keyword", f.keyword)
+        o.field("language", f.language)
+        o.location(f.location)
+        o.field("name", f.name)
+        o.tags(f.tags.view_of())
+        o.close("}")
+    }
+    o.field("uri", uri)
+    o.close("}")
+    o.close("}")
+    o.text.clone()
+}
+
+/// `index` is 0 when the step has no doc string beside the table.
+priv fn Out.table(mut o: Out, rows: Vec<Vec<str>>, index: u64) {
+    o.key("dataTable")
+    o.open("{")
+    if index > 0 { o.number("argumentIndex", index) }
+    o.key("rows")
+    o.open("[")
+    for r in rows {
+        o.open("{")
+        o.key("cells")
+        o.open("[")
+        for value in r {
+            o.open("{")
+            o.field("value", value)
+            o.close("}")
+        }
+        o.close("]")
+        o.close("}")
+    }
+    o.close("]")
+    o.close("}")
+}
+
+priv fn Out.strings(mut o: Out, name: str, values: Vec<str>) {
+    o.key(name)
+    o.open("[")
+    for v in values { o.string(v) }
+    o.close("]")
+}
+
+pub fn pickle_json(p: gherkin.Pickle, uri: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false }
+    o.open("{")
+    o.key("pickle")
+    o.open("{")
+    o.strings("astNodeIds", p.ast_node_ids)
+    o.field("id", p.id)
+    o.field("language", p.language)
+    o.location(p.location)
+    o.field("name", p.name)
+    o.key("steps")
+    o.open("[")
+    for s in p.steps {
+        o.open("{")
+        let table: bool = s.table is .Some(_)
+        let doc: bool = s.doc_string is .Some(_)
+        if table || doc {
+            o.key("argument")
+            o.open("{")
+            if s.doc_string is .Some(d) {
+                o.key("docString")
+                o.open("{")
+                if table { o.number("argumentIndex", if s.table_first { 2 } else { 1 }) }
+                o.field("content", d.content)
+                if !d.media_type.is_empty() { o.field("mediaType", d.media_type) }
+                o.close("}")
+            }
+            if s.table is .Some(rows) {
+                o.table(rows, if !doc { 0 } else if s.table_first { 1 } else { 2 })
+            }
+            o.close("}")
+        }
+        o.strings("astNodeIds", s.ast_node_ids)
+        o.field("id", s.id)
+        o.field("text", s.text)
+        o.field("type", s.kind)
+        o.close("}")
+    }
+    o.close("]")
+    o.key("tags")
+    o.open("[")
+    for t in p.tags {
+        o.open("{")
+        o.field("astNodeId", t.ast_node_id)
+        o.field("name", t.name)
+        o.close("}")
+    }
+    o.close("]")
+    o.field("uri", uri)
+    o.close("}")
+    o.close("}")
+    o.text.clone()
+}
+
+pub fn error_json(e: gherkin.ParseError, uri: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false }
+    o.open("{")
+    o.key("parseError")
+    o.open("{")
+    o.field("message", "(${e.location.line}:${e.location.column}): ${e.message}")
+    o.key("source")
+    o.open("{")
+    o.location(e.location)
+    o.field("uri", uri)
+    o.close("}")
+    o.close("}")
+    o.close("}")
+    o.text.clone()
+}

@@ -1,0 +1,298 @@
+/// One line against one token type, as Cucumber's matcher does it. Only leading spaces and tabs
+/// are indent; columns in cells and tags count characters.
+namespace gherkin
+
+@derive(Copy, Eq)
+priv enum Kind {
+    EOF, Empty, Comment, TagLine, FeatureLine, RuleLine, BackgroundLine, ScenarioLine,
+    ExamplesLine, StepLine, DocStringSeparator, TableRow, Language, Other,
+}
+
+priv struct Line { text: str, number: u64, indent: u64, eof: bool }
+
+priv struct Span { column: u64, text: str }
+
+priv struct Token {
+    kind: Kind,
+    location: Location,
+    keyword: str,
+    keyword_type: str,
+    text: str,
+    items: Vec<Span>,
+}
+
+priv struct Dialect { language: str, keys: Vec<str>, words: Vec<Vec<str>> }
+
+priv fn keywords_of(d: Dialect, key: str) -> Vec<str> {
+    for i in 0..d.keys.len() {
+        if d.keys[i] == key { return d.words[i].clone() }
+    }
+    Vec.new<str>()
+}
+
+/// Every step keyword, the longest of two that share a start first.
+priv fn step_words_of(d: Dialect) -> Vec<str> {
+    let all: Vec<str> = Vec.new<str>()
+    for key in ["given", "when", "then", "and", "but"] {
+        for w in keywords_of(d, key) { all.push(w.clone()) }
+    }
+    all.sort_by { (a: str, b: str) -> std.Ordering => b.cmp(a) }
+    all
+}
+
+/// A keyword listed under more than one kind (`* ` always is) has no one kind.
+fn Dialect.keyword_type(d: Dialect, word: str) -> str {
+    let found: str = "".clone()
+    let n: u64 = 0
+    for key in ["given", "when", "then", "and", "but"] {
+        if !keywords_of(d, key).contains(word) { continue }
+        let kind: str = if key == "given" { "Context".clone() }
+            else if key == "when" { "Action".clone() }
+            else if key == "then" { "Outcome".clone() }
+            else { "Conjunction".clone() }
+        if kind != found {
+            found = kind
+            n = n + 1
+        }
+    }
+    if n == 1 { found } else { "Unknown".clone() }
+}
+
+priv fn dialect(language: str) -> Option<Dialect> {
+    let keys: Vec<str> = Vec.new<str>()
+    let words: Vec<Vec<str>> = Vec.new<Vec<str>>()
+    let inside: bool = false
+    for row in DIALECTS.lines() {
+        let cells: Vec<str> = row.split("\t")
+        if cells[0] == "=" {
+            if inside { break }
+            inside = cells[1] == language
+        } else if inside {
+            keys.push(cells[0].clone())
+            words.push(cells.slice(1, cells.len()))
+        }
+    }
+    if keys.is_empty() { .None } else { .Some(Dialect { language: language.clone(), keys, words }) }
+}
+
+priv fn is_space(c: std.text.Char) -> bool { std.text.is_whitespace(c) }
+
+priv fn is_blank(s: str) -> bool {
+    for c in s.chars() { if !is_space(c) { return false } }
+    true
+}
+
+/// Without the spaces and tabs at both ends.
+priv fn trim_blanks(s: str) -> str {
+    let a: u64 = 0
+    let b: u64 = s.len()
+    while a < b && (s.byte(a) == ' ' || s.byte(a) == '\t') { a = a + 1 }
+    while b > a && (s.byte(b - 1) == ' ' || s.byte(b - 1) == '\t') { b = b - 1 }
+    s[a..b].clone()
+}
+
+priv fn length_in_chars(s: str) -> u64 {
+    let n: u64 = 0
+    for _c in s.chars() { n = n + 1 }
+    n
+}
+
+/// The part of `s` before the first run of white space that a `#` follows.
+priv fn before_comment(s: str) -> str {
+    let end: u64 = 0 // after the last character that was not white space
+    let at: u64 = 0
+    let spaced: bool = false
+    for c in s.chars() {
+        if c == '#' && spaced { return s[0..end].clone() }
+        let width: u64 = char_bytes(c)
+        spaced = is_space(c)
+        if !spaced { end = at + width }
+        at = at + width
+    }
+    s.clone()
+}
+
+priv fn char_bytes(c: std.text.Char) -> u64 {
+    if c < 128 { 1 } else if c < 2048 { 2 } else if c < 65536 { 3 } else { 4 }
+}
+
+priv fn token(kind: Kind, line: u64, index: u64) -> Token {
+    Token {
+        kind,
+        location: Location { line, column: index + 1 },
+        keyword: "".clone(),
+        keyword_type: "".clone(),
+        text: "".clone(),
+        items: Vec.new<Span>(),
+    }
+}
+
+/// The code of a `# language: xx` line.
+priv fn language_of(trimmed: str) -> Option<str> {
+    if !trimmed.starts_with("#") { return .None }
+    let rest: str = trimmed[1..trimmed.len()].trim()
+    if !rest.starts_with("language") { return .None }
+    let after: str = rest[8..rest.len()].trim()
+    if !after.starts_with(":") { return .None }
+    let code: str = after[1..after.len()].trim()
+    if code.is_empty() { return .None }
+    for i in 0..code.len() {
+        let b: u8 = code.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '-' || b == '_') { return .None }
+    }
+    .Some(code)
+}
+
+priv fn title(mut p: Parser, kind: Kind, line: Line, keys: [str]) -> Option<Token> {
+    let rest: str = line.text[line.indent..line.text.len()].clone()
+    for key in keys {
+        for word in keywords_of(p.dialect, key) {
+            if rest.starts_with(word) && rest[word.len()..rest.len()].starts_with(":") {
+                let t: Token = token(kind, line.number, line.indent)
+                t.keyword = word.clone()
+                t.text = trim_blanks(rest[word.len() + 1..rest.len()])
+                return .Some(t)
+            }
+        }
+    }
+    .None
+}
+
+priv fn tags(mut p: Parser, line: Line, rest: str) -> Token {
+    let t: Token = token(.TagLine, line.number, line.indent)
+    let column: u64 = line.indent + 1
+    for piece in before_comment(rest).split("@") {
+        let name: str = std.text.trim_end(piece)
+        if name.is_empty() { continue }
+        if name.contains(" ") || name.contains("\t") || name.contains("\r") {
+            p.errors.push(ParseError {
+                location: Location { line: line.number, column },
+                message: "A tag may not contain whitespace".clone(),
+            })
+            break
+        }
+        t.items.push(Span { column, text: "@$name" })
+        column = column + length_in_chars(piece) + 1
+    }
+    t
+}
+
+priv fn table_row(line: Line, rest: str) -> Token {
+    let t: Token = token(.TableRow, line.number, line.indent)
+    let cell: str = "".clone()
+    let start: u64 = line.indent + 2
+    let col: u64 = start
+    let escaped: bool = false
+    for c in rest[1..rest.len()].chars() {
+        if escaped {
+            escaped = false
+            if c == 'n' {
+                cell.push("\n")
+            } else {
+                if c != '|' && c != '\\' { cell.push("\\") }
+                std.text.push_char(mut cell, c)
+            }
+        } else if c == '\\' {
+            escaped = true
+        } else if c == '|' {
+            let lead: u64 = 0
+            let kept: str = "".clone()
+            let tail: str = "".clone()
+            for x in cell.chars() {
+                if x != '\n' && is_space(x) {
+                    if kept.is_empty() { lead = lead + 1 } else { std.text.push_char(mut tail, x) }
+                } else {
+                    kept.push(tail)
+                    tail = "".clone()
+                    std.text.push_char(mut kept, x)
+                }
+            }
+            t.items.push(Span { column: start + lead, text: kept })
+            cell = "".clone()
+            start = col + 1
+        } else {
+            std.text.push_char(mut cell, c)
+        }
+        col = col + 1
+    }
+    t
+}
+
+priv fn match_line(mut p: Parser, kind: Kind, line: Line) -> Option<Token> {
+    if line.eof {
+        return if kind is .EOF { .Some(token(.EOF, line.number, line.indent)) } else { .None }
+    }
+    let rest: str = line.text[line.indent..line.text.len()].clone()
+    match kind {
+        .EOF => .None,
+        .Empty => if rest.is_empty() { .Some(token(kind, line.number, 0)) } else { .None },
+        .Comment => {
+            if !rest.starts_with("#") { return .None }
+            let t: Token = token(kind, line.number, 0)
+            t.text = line.text.clone()
+            .Some(t)
+        }
+        .TagLine => if rest.starts_with("@") { .Some(tags(mut p, line, rest)) } else { .None },
+        .FeatureLine => title(mut p, kind, line, ["feature"]),
+        .RuleLine => title(mut p, kind, line, ["rule"]),
+        .BackgroundLine => title(mut p, kind, line, ["background"]),
+        .ScenarioLine => title(mut p, kind, line, ["scenario", "scenarioOutline"]),
+        .ExamplesLine => title(mut p, kind, line, ["examples"]),
+        .StepLine => {
+            for word in p.step_words {
+                if rest.starts_with(word) {
+                    let t: Token = token(kind, line.number, line.indent)
+                    t.keyword = word.clone()
+                    t.keyword_type = p.dialect.keyword_type(word)
+                    t.text = trim_blanks(rest[word.len()..rest.len()])
+                    return .Some(t)
+                }
+            }
+            .None
+        }
+        .DocStringSeparator => {
+            let open: bool = !p.separator.is_empty()
+            if open && !rest.starts_with(p.separator) { return .None }
+            let t: Token = token(kind, line.number, line.indent)
+            if open {
+                t.keyword = p.separator.clone()
+                p.separator = "".clone()
+                p.remove_indent = 0
+            } else {
+                if rest.starts_with("\"\"\"") { p.separator = "\"\"\"".clone() }
+                else if rest.starts_with("```") { p.separator = "```".clone() }
+                else { return .None }
+                p.remove_indent = line.indent
+                t.keyword = p.separator.clone()
+                t.text = trim_blanks(rest[p.separator.len()..rest.len()])
+            }
+            .Some(t)
+        }
+        .TableRow => if rest.starts_with("|") { .Some(table_row(line, rest)) } else { .None },
+        .Language => {
+            let .Some(code) = language_of(rest) else { return .None }
+            let t: Token = token(kind, line.number, line.indent)
+            if dialect(code) is .Some(d) {
+                p.step_words = step_words_of(d)
+                p.dialect = move d
+            } else {
+                p.errors.push(ParseError {
+                    location: Location { line: line.number, column: line.indent + 1 },
+                    message: "Language not supported: $code",
+                })
+            }
+            .Some(t)
+        }
+        .Other => {
+            let t: Token = token(kind, line.number, 0)
+            let spaces: u64 = 0
+            while spaces < line.text.len() && line.text.byte(spaces) == ' ' { spaces = spaces + 1 }
+            let cut: u64 = if spaces > p.remove_indent { p.remove_indent } else { spaces }
+            let body: str = line.text[cut..line.text.len()].clone()
+            t.text = if p.separator == "\"\"\"" { body.replace("\\\"\\\"\\\"", "\"\"\"") }
+                else if p.separator == "```" { body.replace("\\`\\`\\`", "```") }
+                else { body }
+            .Some(t)
+        }
+    }
+}

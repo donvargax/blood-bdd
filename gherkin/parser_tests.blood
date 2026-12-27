@@ -1,0 +1,228 @@
+/// The domain's stateful property: a document written one choice at a time, beside a model of the
+/// pickles it must give. Then: no text at all makes the parser trap.
+namespace gherkin
+
+priv struct Want { name: str, steps: Vec<str>, tags: Vec<str> }
+
+priv struct Words { code: str, feature: str, rule: str, background: str, scenario: str, outline: str, examples: str, given: str, and: str }
+
+priv fn last_of(d: Dialect, key: str) -> str {
+    let all: Vec<str> = keywords_of(d, key)
+    all[all.len() - 1].clone()
+}
+
+priv fn words(code: str) -> Words {
+    let d: Dialect = dialect(code) ?? Dialect { language: "".clone(), keys: Vec.new<str>(), words: Vec.new<Vec<str>>() }
+    Words {
+        code: code.clone(),
+        feature: last_of(d, "feature"),
+        rule: last_of(d, "rule"),
+        background: last_of(d, "background"),
+        scenario: last_of(d, "scenario"),
+        outline: last_of(d, "scenarioOutline"),
+        examples: last_of(d, "examples"),
+        given: last_of(d, "given"),
+        and: last_of(d, "and"),
+    }
+}
+
+/// Text that means nothing to Gherkin where it is put, with what a table cell must escape.
+priv fn draw_text(mut t: std.Tape, cell: bool) -> str {
+    let out: str = "x".clone()
+    for _i in 0..t.pick(6) {
+        let plain: Vec<str> = [" ".clone(), "a".clone(), "é".clone(), "😀".clone(), "#".clone(), "@".clone(), ":".clone(), "\"".clone()]
+        let odd: Vec<str> = ["|".clone(), "\\".clone(), "\n".clone()]
+        if cell && t.bool() { out.push(odd[t.pick(3)]) } else { out.push(plain[t.pick(8)]) }
+    }
+    out.push("y")
+    out
+}
+
+priv fn escaped(cell: str) -> str { cell.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n") }
+
+priv fn noise(mut t: std.Tape, mut out: str) {
+    for _i in 0..t.pick(3) {
+        if t.bool() { out.push("\n") } else { out.push("  # a comment | @ \"\"\"\n") }
+    }
+}
+
+/// One step, and what a pickle must say about it: text, then any doc string, then any table.
+priv fn draw_step(mut t: std.Tape, w: Words, first: bool, column: str, mut out: str, mut want: str) {
+    let text: str = draw_text(mut t, false)
+    let key: str = if first { w.given.clone() } else { w.and.clone() }
+    let shown: str = if column.is_empty() { "".clone() } else { " <$column>" }
+    noise(mut t, mut out)
+    out.push("    $key$text$shown\n")
+    want.push("$text$shown")
+    let argument: u64 = t.pick(4)
+    if argument == 1 || argument == 3 {
+        out.push("      \"\"\"\n")
+        let lines: Vec<str> = Vec.new<str>()
+        for _i in 0..t.pick(4) {
+            let line: str = if t.bool() { "  | not a table |".clone() }
+                else if t.bool() { "${w.given}not a step".clone() }
+                else if t.bool() { "".clone() }
+                else { draw_text(mut t, false) }
+            out.push("      $line\n")
+            lines.push(line)
+        }
+        out.push("      \"\"\"\n")
+        want.push(" doc=${std.text.join(lines, "\n")}")
+    }
+    if argument == 2 || argument == 3 {
+        let width: u64 = 1 + t.pick(3)
+        for _r in 0..(1 + t.pick(3)) {
+            out.push("      |")
+            for _c in 0..width {
+                let value: str = draw_text(mut t, true)
+                out.push(" ${escaped(value)} |")
+                want.push(" cell=$value")
+            }
+            out.push("\n")
+        }
+    }
+}
+
+priv fn draw_tags(mut t: std.Tape, mut out: str, mut into: Vec<str>) {
+    for i in 0..t.pick(3) {
+        let tag: str = "@t${t.pick(100)}-$i"
+        out.push("  $tag\n")
+        into.push(tag)
+    }
+}
+
+priv fn draw_steps(mut t: std.Tape, w: Words, mut out: str, mut into: Vec<str>) {
+    for i in 0..t.pick(3) {
+        let want: str = "".clone()
+        draw_step(mut t, w, i == 0, "", mut out, mut want)
+        into.push(want)
+    }
+}
+
+/// A scenario or an outline under `tags`, with `background` steps in front of each pickle.
+priv fn draw_scenario(mut t: std.Tape, w: Words, background: Vec<str>, tags: Vec<str>, mut out: str, mut wants: Vec<Want>) {
+    let name: str = draw_text(mut t, false)
+    let own: Vec<str> = tags.clone()
+    noise(mut t, mut out)
+    draw_tags(mut t, mut out, mut own)
+    let outline: bool = t.bool()
+    let key: str = if outline { w.outline.clone() } else { w.scenario.clone() }
+    out.push("  $key: $name\n")
+    if !outline {
+        let steps: Vec<str> = Vec.new<str>()
+        draw_steps(mut t, w, mut out, mut steps)
+        let all: Vec<str> = Vec.new<str>()
+        if !steps.is_empty() { for s in background { all.push(s.clone()) } }
+        for s in steps { all.push(s.clone()) }
+        wants.push(Want { name, steps: all, tags: own })
+        return
+    }
+    let body: str = "".clone()
+    let step: str = "".clone()
+    draw_step(mut t, w, true, "col", mut body, mut step)
+    out.push(body)
+    let examples: u64 = t.pick(3)
+    // Without any Examples an outline runs once, as written: Cucumber's rule.
+    if examples == 0 {
+        let all: Vec<str> = background.clone()
+        all.push(step.clone())
+        wants.push(Want { name, steps: all, tags: own })
+        return
+    }
+    for _e in 0..examples {
+        let more: Vec<str> = own.clone()
+        noise(mut t, mut out)
+        draw_tags(mut t, mut out, mut more)
+        out.push("    ${w.examples}:\n      | col |\n")
+        for _r in 0..t.pick(3) {
+            let value: str = "v${t.pick(1000)}"
+            out.push("      | $value |\n")
+            let all: Vec<str> = background.clone()
+            all.push(step.replace("<col>", value))
+            wants.push(Want { name: name.clone(), steps: all, tags: more.clone() })
+        }
+    }
+}
+
+priv fn got(p: Pickle) -> Want {
+    let steps: Vec<str> = Vec.new<str>()
+    for s in p.steps {
+        let line: str = s.text.clone()
+        if s.doc_string is .Some(d) { line.push(" doc=${d.content}") }
+        if s.table is .Some(rows) {
+            for r in rows { for c in r { line.push(" cell=$c") } }
+        }
+        steps.push(line)
+    }
+    let tags: Vec<str> = Vec.new<str>()
+    for tag in p.tags { tags.push(tag.name.clone()) }
+    Want { name: p.name.clone(), steps, tags }
+}
+
+priv fn describe(w: Want) -> str {
+    "${w.name} / ${std.text.join(w.steps, " ; ")} / ${std.text.join(w.tags, " ")}"
+}
+
+test "a document written any way gives the pickles of its model, in several dialects" {
+    verify.property(seed: 11, trials: 400) { mut t =>
+        let codes: Vec<str> = ["en".clone(), "fr".clone(), "ja".clone(), "em".clone(), "ru".clone()]
+        let w: Words = words(codes[t.pick(5)])
+        let out: str = "# language: ${w.code}\n"
+        let wants: Vec<Want> = Vec.new<Want>()
+        let top: Vec<str> = Vec.new<str>()
+        draw_tags(mut t, mut out, mut top)
+        out.push("${w.feature}: f\n")
+        let background: Vec<str> = Vec.new<str>()
+        if t.bool() {
+            out.push("  ${w.background}:\n")
+            draw_steps(mut t, w, mut out, mut background)
+        }
+        for _i in 0..t.pick(3) { draw_scenario(mut t, w, background, top, mut out, mut wants) }
+        for _r in 0..t.pick(3) {
+            let tags: Vec<str> = top.clone()
+            draw_tags(mut t, mut out, mut tags)
+            out.push("  ${w.rule}: r\n")
+            let inner: Vec<str> = background.clone()
+            if t.bool() {
+                out.push("  ${w.background}:\n")
+                draw_steps(mut t, w, mut out, mut inner)
+            }
+            for _i in 0..t.pick(3) { draw_scenario(mut t, w, inner, tags, mut out, mut wants) }
+        }
+        if t.bool() { out = out.replace("\n", "\r\n") }
+        let same: bool = false
+        try {
+            let found: Vec<Pickle> = pickles(parse(out)?)
+            same = found.len() == wants.len()
+            if same {
+                for i in 0..wants.len() {
+                    if describe(got(found[i])) != describe(wants[i]) {
+                        let _ = dbg(describe(got(found[i])))
+                        let _ = dbg(describe(wants[i]))
+                        same = false
+                    }
+                }
+            }
+        } catch {
+            Invalid { errors } => { for e in errors { let _ = dbg("${e.location.line}: ${e.message}") } }
+        }
+        if !same { let _ = dbg(out) }
+        same
+    }
+}
+
+test "any text at all is parsed or refused" {
+    verify.property(seed: 12, trials: 1500) { mut t =>
+        let parts: Vec<str> = [
+            "Feature:", "Rule:", "Background:", "Scenario:", "Scenario Outline:", "Examples:",
+            "Given ", "And ", "* ", "@", " ", " ", "\n", "\n", "\n", "|", "\\", "#", "\"\"\"", "```",
+            "<", ">", "a", "é", "😀", "\t", "\r", "language", "fr", ":", "\u{a0}", "\u{feff}",
+        ]
+        let out: str = "".clone()
+        for _i in 0..t.pick(60) { out.push(parts[t.pick(parts.len())]) }
+        try {
+            let _ = pickles(parse(out)?)
+        } catch { Invalid { errors } => { if errors.is_empty() { return false } } }
+        true
+    }
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "conformance"
+    caps: [.Fs, .Stdio, .Env]
+    deps: [Dep { name: "gherkin", source: .Path { path: "../gherkin" }, caps: [] }]
+}

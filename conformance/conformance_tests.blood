@@ -1,0 +1,11 @@
+namespace conformance
+
+@tag("conformance")
+test "every feature file of Cucumber's testdata gets Cucumber's answer" {
+    provide { std.sys.Host } {
+        let report: Report = run("testdata")?
+        for f in report.failed { let _ = dbg(f.clone()) }
+        assert report.failed.is_empty()
+        assert report.files == 65u64
+    }
+}
