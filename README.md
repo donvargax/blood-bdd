@@ -312,11 +312,31 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 
 | `bdd.child.Child` | What it does |
 |---|---|
-| `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the child before. |
+| `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the unnamed child before. |
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
+| `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
+| `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
 
 The child and its process group are killed where the `provide` closes, after a pass and after a
-failed step. When a request to the server fails, ask why and put the answer in the failure:
+failed step.
+
+**Several at once.** `start` and `exited` are about one unnamed child. When a scenario needs more,
+such as a virtual display and the program under test, give each a name; no shell script is needed:
+
+```blood
+let _ = bdd.child.Child.start_named("display", display_cmd, "ready", 10000)?
+let _ = bdd.child.Child.start_named("app", app_cmd, "listening on ", 10000)?
+// …
+if bdd.child.Child.exited_named("display", 0)? is .Some(e) {
+    fail bdd.Failed { msg: "the display exited with ${e.status}; stderr: ${e.stderr}" }
+}
+```
+
+They all run together, each with its own status and stderr, and all are killed where the `provide`
+closes. Start them in the order they depend on each other: each `start_named` returns once its
+child is ready.
+
+When a request to the server fails, ask why and put the answer in the failure:
 
 ```blood
 if bdd.child.Child.exited(1000)? is .Some(e) {
@@ -327,8 +347,9 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
 - The line must end in a newline, so a program that buffers its output has to flush it.
-- The child's output is read only by `start` and `exited`. A program that writes much more than
-  64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` between requests.
+- A child's output is read only while it is being started or asked with `exited` or `exited_named`. A program that writes much more than
+  64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` (or
+  `exited_named`) between requests.
 - A request that the server never answers waits for as long as your client does.
 
 [`greeter/steps_tests.blood`](greeter/steps_tests.blood) is the whole thing, with the in-process
