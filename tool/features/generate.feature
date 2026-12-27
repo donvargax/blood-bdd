@@ -296,3 +296,5 @@ Feature: Generating tests from feature files
       | quoted single         | 0      |                                                                                       | no step matches  |
       | quoted unknown        | 1      | features/b.feature:4: no step matches: I shout "say "hi" now"                         | single quotes    |
       | quoted both kinds     | 1      | features/b.feature:4: no step matches: I greet "the "best" of Jo                      | single quotes    |
+      | quoted then literal   | 1      | features/b.feature:4: no step matches: I write "say "hi" in English" in "notes" (a value in double quotes cannot hold a double quote: put single quotes around it) | no such text |
+      | quoted literal single | 0      |                                                                                       | no step matches  |

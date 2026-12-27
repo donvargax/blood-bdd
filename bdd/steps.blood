@@ -215,22 +215,34 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
 /// The argument literals `text` gives `def`, or `.None` when it does not match. `loose` is only
 /// for the missing-step hint: a `"…"` value may hold `"`, if it holds no `'`.
 priv fn match_def(def: Def, text: str, loose: bool) -> Option<Vec<str>> {
+    match_from(def, 0, text, loose)
+}
+
+/// `match_def` for the sentence from the literal before placeholder `first` on.
+priv fn match_from(def: Def, first: u64, text: str, loose: bool) -> Option<Vec<str>> {
     let args: Vec<str> = Vec.new<str>()
-    if !text.starts_with(def.lits[0]) { return .None }
-    let at: u64 = def.lits[0].len()
-    for k in 0..def.kinds.len() {
+    if !text.starts_with(def.lits[first]) { return .None }
+    let at: u64 = def.lits[first].len()
+    for k in first..def.kinds.len() {
         if def.kinds[k] == "string" {
             if at >= text.len() { return .None }
             let mark: str = if text.byte(at) == '"' { "\"".clone() } else if text.byte(at) == '\'' { "'".clone() }
                 else { return .None }
             let end: u64 = try { text.find_from(mark, at + 1)? } catch { NotFound => { return .None } }
             if loose && mark == "\"" {
-                // On to the first quote that the rest of the sentence can follow.
-                while !closes(text[end + 1..text.len()], def.lits[k + 1], k + 1 == def.kinds.len()) {
+                // The first closing quote that the rest of the sentence can follow. The text
+                // between two placeholders may also be inside the value, so try each in turn.
+                while true {
+                    let value: str = text[at + 1..end].clone()
+                    // Single quotes could not hold this value, or any longer one.
+                    if value.contains("\"") && value.contains("'") { return .None }
+                    if match_from(def, k + 1, text[end + 1..text.len()].clone(), true) is .Some(rest) {
+                        args.push(literal(value))
+                        for a in rest { args.push(a.clone()) }
+                        return .Some(args)
+                    }
                     end = try { text.find_from(mark, end + 1)? } catch { NotFound => { return .None } }
                 }
-                let value: str = text[at + 1..end].clone()
-                if value.contains("\"") && value.contains("'") { return .None }
             }
             args.push(literal(text[at + 1..end]))
             at = end + 1
@@ -262,10 +274,6 @@ priv fn match_def(def: Def, text: str, loose: bool) -> Option<Vec<str>> {
     }
     if at != text.len() { return .None }
     .Some(args)
-}
-
-priv fn closes(rest: str, next: str, last: bool) -> bool {
-    if last { rest == next } else { rest.starts_with(next) }
 }
 
 /// A Blood string literal holding exactly `s`.

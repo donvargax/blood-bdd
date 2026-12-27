@@ -128,6 +128,7 @@ pub fn file_holds_case(name: str, case: str) needs { Driver } {
     if case.starts_with("quoted ") {
         let steps: str = Driver.read_file("steps_tests.blood")
         steps.push("\n/// @step I greet {string}\npub fn greet(words: str) {}\n")
+        steps.push("\n/// @step I write {string} in {string}\npub fn write_in(words: str, where: str) {}\n")
         Driver.write_file("steps_tests.blood", steps)
     }
     Driver.write_file(name, text)

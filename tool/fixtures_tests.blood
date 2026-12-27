@@ -42,6 +42,8 @@ fn broken(name: str) -> str {
     if name == "quoted single" { return "Feature: f\n\n  Scenario: s\n    Given I greet 'say \"hi\" now'\n".clone() }
     if name == "quoted unknown" { return "Feature: f\n\n  Scenario: s\n    Given I shout \"say \"hi\" now\"\n".clone() }
     if name == "quoted both kinds" { return "Feature: f\n\n  Scenario: s\n    Given I greet \"the \"best\" of Jo's\"\n".clone() }
+    if name == "quoted then literal" { return "Feature: f\n\n  Scenario: s\n    Given I write \"say \"hi\" in English\" in \"notes\"\n".clone() }
+    if name == "quoted literal single" { return "Feature: f\n\n  Scenario: s\n    Given I write 'say \"hi\" in English' in \"notes\"\n".clone() }
     if name == "two steps" { return "Feature: f\n\n  Scenario: s\n    Given I add 7\n".clone() }
     if name == "unknown step" { return "Feature: f\n\n  Scenario: s\n    Given I fly\n".clone() }
     if name == "no row" { return "Feature: f\n\n  Scenario Outline: s\n    Given I add <n>\n".clone() }
