@@ -14,13 +14,27 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@fa3fcf19b0fb1185c4e7a3c9043a8a7fa132ce98 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@73c24ebeaf588db7d4244498307780e5fef122a2 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
 
 ```blood
     toolchain: "0.0.24"
+```
+
+Replace `main.blood`, so that the program's work is in a function the in-process driver can call
+(Blood lets only a program root, or a test itself, call `main`):
+
+```blood
+namespace greet
+
+pub fn run() -> u8 needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out("hello from greet\n")? } catch { _ => { return 1 } }
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } { run() }
 ```
 
 Write a scenario in `features/greet.feature`:
@@ -43,11 +57,11 @@ pub service App {
     fn output() -> str
 }
 
-/// In process: `main` called directly, its output captured.
+/// In process: `run` called directly, its output captured.
 pub layer InProcess: App needs { std.sys.Stdio, std.sys.Stdio.CaptureControl } {
     fn output() -> str {
         try {
-            main()?
+            let _ = run()
             std.sys.Stdio.CaptureControl.stdout_text()?
         } catch { _ => "<failed>".clone() }
     }
@@ -94,7 +108,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         features: ["features".clone()],
         out: "scenarios_tests.blood".clone(),
         ns: "greet".clone(),
-        program: "main()?".clone(),
+        program: "main()".clone(),
     })
 }
 ```
@@ -107,7 +121,7 @@ blood build greet.main -o ../greet-bin
 GREET_BIN="$PWD/../greet-bin" blood test
 ```
 
-The scenario runs twice and passes twice (the template's own test makes three). Commit
+The scenario runs twice and passes twice. Commit
 `scenarios_tests.blood` if you like; either way, check in CI that it is current:
 
 ```sh
