@@ -224,9 +224,9 @@ priv fn os_name() -> str {
     }
 }
 
-/// The messages of a record, or `.None` when no scenario left a part. Each driver gets the feature
+/// The messages of a record, or `.None` when no scenario left a part; `used` gets the parts read. Each driver gets the feature
 /// files to itself, under `DRIVER/path`: a viewer shows one result for a scenario of a document.
-priv fn messages(project: Project, cases: Vec<Case>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+priv fn messages(project: Project, cases: Vec<Case>, mut used: Vec<str>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let documents: Vec<str> = Vec.new<str>()
     let runs: Vec<str> = Vec.new<str>()
     let total: Total = Total { start: 0, end: 0, success: true, hooked: false }
@@ -241,6 +241,7 @@ priv fn messages(project: Project, cases: Vec<Case>) -> Option<Vec<str>> needs {
                 if case.path != path || !case.drivers.contains(driver) { continue }
                 let part: str = part_path(project.record, "${lower_dashed(case.name, "_")}.$driver")
                 if !std.sys.Fs.exists(part)? { continue }
+                used.push(part.clone())
                 let pickle: gherkin.Pickle = case.pickle.clone()
                 pickle.tags.push(gherkin.PickleTag { ast_node_id: pickle.ast_node_ids[0].clone(), name: "@$driver" })
                 pickles.push(gherkin.pickle_json(pickle, uri, prefix))
@@ -267,28 +268,41 @@ priv fn messages(project: Project, cases: Vec<Case>) -> Option<Vec<str>> needs {
     .Some(out)
 }
 
-/// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts, so the
-/// next record starts empty. The exit status: 0, or 1 when nothing was written.
+/// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts it
+/// read, so the next record starts empty. Says what is wrong on stderr and returns the exit
+/// status, one of `bdd.exitcode`'s.
 pub fn collect(project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    collect_reporting(project, false)
+}
+
+priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let out: str = std.path.join(project.record, "record.ndjson")
     if project.record.is_empty() {
-        std.sys.Stdio.eprintln("blood-bdd: nothing to collect: no record folder is set (record in bdd.Project, or --record)")
-        return 1
-    }
-    try {
-        let read: Read = read_project(project)?
-        let .Some(lines) = messages(project, read.cases)? else {
-            std.sys.Stdio.eprintln("blood-bdd: nothing was recorded in ${project.record}: generate, then run blood test from this folder")
-            return 1
+        problems.push(bdd.exitcode.problem("record.unset", "no record folder is set",
+            "Set record in bdd.Project.", bdd.exitcode.USAGE))
+    } else {
+        try {
+            let read: Read = read_project(project)?
+            let used: Vec<str> = Vec.new<str>()
+            if messages(project, read.cases, mut used)? is .Some(lines) {
+                std.sys.write_text(out, "${std.text.join(lines, "\n")}\n")?
+                // Only these: the folder may hold files of others.
+                for part in used { std.sys.Fs.remove(part)? }
+            } else {
+                problems.push(bdd.exitcode.about(move bdd.exitcode.problem("record.empty", "nothing was recorded in ${project.record}",
+                    "Generate, then run blood test from this folder.", bdd.exitcode.REQUIREMENT), bdd.exitcode.text("file", project.record)))
+            }
+        } catch {
+            Refused { problems: found } => { for p in found { problems.push(p.clone()) } }
+            std.sys.IoError { path, kind } => { problems.push(io_problem(path, kind)) }
+            std.Malformed { .. } => { problems.push(not_utf8(project.record)) }
         }
-        std.sys.write_text(std.path.join(project.record, "record.ndjson"), "${std.text.join(lines, "\n")}\n")?
-        std.sys.Fs.remove_tree(std.path.join(project.record, "parts"))?
-        0
-    } catch {
-        Refused { problems } => {
-            for p in problems { std.sys.Stdio.eprintln("blood-bdd: $p") }
-            1
-        }
-        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("blood-bdd: cannot use $path"); 1 }
-        std.Malformed { .. } => { std.sys.Stdio.eprintln("blood-bdd: a file is not UTF-8"); 1 }
     }
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    if problems.is_empty() {
+        keys.push(bdd.exitcode.text("out", out))
+        keys.push(bdd.exitcode.text("mode", "collect"))
+    }
+    report(keys.view_of(), problems.view_of(), as_json)
 }

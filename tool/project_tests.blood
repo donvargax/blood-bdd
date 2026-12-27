@@ -1,4 +1,5 @@
-/// The setting written in a `bdd.Project`, which the scenarios, driving the flags, cannot reach.
+/// The setting written in a `bdd.Project`, and `bdd.project_main`, the entry a project's own
+/// `main` calls, which the scenarios, driving the flags, cannot reach.
 namespace tool
 
 @tag("id-gen-21")
@@ -22,5 +23,59 @@ test "ID-GEN-21 A project that sets only gets one test for each scenario, and it
         let check: Vec<str> = Vec.new<str>()
         check.push("--check".clone())
         assert bdd.project_main(check.view_of(), project) == 0
+    }
+}
+
+/// Runs a project's own generator over one steps file and one feature, giving what it printed.
+priv fn project_run(line: [str], status: u8) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
+    let project: bdd.Project = bdd.Project {
+        steps: ["steps_tests.blood".clone()],
+        features: ["a.feature".clone()],
+        out: "out_tests.blood".clone(),
+        ns: "demo".clone(),
+        program: "app.entry()".clone(),
+    }
+    std.sys.Stdio.CaptureControl.clear_stdout()
+    std.sys.Stdio.CaptureControl.clear_stderr()
+    assert bdd.project_main(line, project) == status
+    try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+}
+
+@tag("id-cli-13")
+test "ID-CLI-13 A project's own generator has the same codes and problems" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
+        let stale: str = project_run(["--check".clone(), "--json".clone()], 1)
+        assert stale.contains(r#""rule":"generated.stale""#)
+        let written: str = project_run(["--json".clone()], 0)
+        assert written == "{\"schema\":1,\"ok\":true,\"out\":\"out_tests.blood\",\"mode\":\"write\"}\n"
+        let unknown: str = project_run(["--json".clone(), "--bogus".clone()], 80)
+        assert unknown.contains(r#""rule":"flags.unknown""#)
+        // The generator's own flags are not this entry's.
+        let not_here: str = project_run(["--json".clone(), "--out".clone()], 80)
+        assert not_here.contains(r#""rule":"flags.unknown""#)
+        let word: str = project_run(["--json".clone(), "check".clone()], 80)
+        assert word.contains(r#""rule":"args.unexpected""#)
+        let unset: str = project_run(["--collect".clone(), "--json".clone()], 80)
+        assert unset.contains(r#""rule":"record.unset""#)
+        let help: str = project_run(["-h".clone()], 0)
+        assert help.contains("usage: [--check | --collect] [--json]")
+        let object: str = project_run(["--help".clone(), "--json".clone()], 0)
+        assert object.starts_with(r#"{"schema":1,"ok":true,"help":"usage: [--check | --collect] [--json]"#)
+        assert object.lines().len() == 1
+    }
+}
+
+@tag("id-cli-14")
+test "ID-CLI-14 A file that is not UTF-8 is a usage error" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
+        let bytes: Vec<u8> = Vec.new<u8>()
+        bytes.push(255)
+        std.sys.Fs.write("a.feature", bytes)?
+        let out: str = project_run(["--json".clone()], 80)
+        assert out.contains(r#""rule":"input.not-utf8""#)
+        assert out.contains(r#""file":"a.feature""#)
     }
 }

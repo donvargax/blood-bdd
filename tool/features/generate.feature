@@ -163,7 +163,7 @@ Feature: Generating tests from feature files
   @ID-GEN-12
   Scenario: Flags that are missing are a usage error
     When I run the generator with no program
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
 
   @ID-GEN-13
@@ -256,7 +256,7 @@ Feature: Generating tests from feature files
   @ID-GEN-18
   Scenario: A project that runs both drivers still needs its program entry
     When I generate with no program entry
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
     And there is no generated file
 
@@ -278,7 +278,7 @@ Feature: Generating tests from feature files
   @ID-GEN-20
   Scenario: A driver that does not exist is a usage error
     When I generate running only "e2e"
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
     And there is no generated file
 
@@ -388,8 +388,26 @@ Feature: Generating tests from feature files
   @ID-GEN-27
   Scenario: There is nothing to collect without a record folder or a recorded run
     When I collect with no record folder
-    Then it is refused
-    And it says "no record folder is set"
+    Then the exit status is 80
+    And it says "--record is missing"
     When I collect the record in "rec"
-    Then it is refused
+    Then the exit status is 82
     And it says "nothing was recorded in rec"
+
+  @ID-GEN-28
+  Scenario: Collecting removes the parts it read and leaves every other file
+    Given the file "parts/notes.txt" holds:
+      """
+      keep me
+      """
+    And the file "parts/id_add_01.in-process" holds:
+      """
+      start 1000000000
+      finish 1500000000
+      """
+    When I collect the record in "."
+    Then it succeeds
+    And there is no file "parts/id_add_01.in-process"
+    And the file "parts/notes.txt" has:
+      | line    |
+      | keep me |
