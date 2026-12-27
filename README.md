@@ -327,8 +327,12 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 | `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
 | `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
 
-The child and its process group are killed where the `provide` closes, after a pass and after a
-failed step.
+**Stopping.** A child is stopped when another is started under its name, and where the `provide`
+closes, after a pass and after a failed step. Its process group is sent `SIGTERM`, so that a program
+can clean up after itself. If any process of the group is still there 5 seconds later, the group is
+killed with `SIGKILL`. The 5 seconds are fixed. Children are stopped one at a time, so each one that
+ignores `SIGTERM` adds 5 seconds. A child that had already exited gets no `SIGTERM`: what it left
+running in its group is killed at once. So is every child on Windows. Sending the signal uses `sh`.
 
 **Several at once.** `start` and `exited` are about one unnamed child. When a scenario needs more,
 such as a virtual display and the program under test, give each a name; no shell script is needed:

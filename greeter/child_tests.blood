@@ -144,3 +144,45 @@ test "each named child has its own status and stderr, and only a start under its
         }
     }
 }
+
+/// A child that writes `marker` when it gets SIGTERM, after a moment's work.
+priv fn cleans_up(marker: str) -> str {
+    "trap 'sleep 0.3; : > \"$marker\"; exit 0' TERM; echo ready $$$$; while :; do sleep 0.1; done"
+}
+
+priv fn there(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { _ => false }
+}
+
+test "a child that cleans up on SIGTERM finishes, when replaced and where the provide closes" {
+    provide { std.sys.Host } {
+        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd-child")?
+        let dir: str = folder.keep()
+        defer std.sys.Fs.remove_tree(dir.clone())?
+        provide { bdd.child.Process } {
+            let _ = started_named("display", cleans_up("$dir/replaced"))
+            let _ = started_named("display", cleans_up("$dir/closed"))
+            assert there("$dir/replaced")
+            // The program started is gone at once; what it started is still cleaning up.
+            let inner: str = cleans_up("$dir/wrapped")
+            let _ = started_named("wrapper", "cat <<'END' | sh &\n$inner\nEND\nwait")
+            assert !there("$dir/closed")
+        }
+        assert there("$dir/closed")
+        assert there("$dir/wrapped")
+    }
+}
+
+test "a child that ignores SIGTERM is killed after 5 seconds" {
+    provide { std.sys.Host } {
+        let pid: str = "".clone()
+        let since: u64 = 0
+        provide { bdd.child.Process } {
+            pid = pid_in(started("trap '' TERM; echo ready $$$$; exec sleep 600", 10000))
+            since = std.perf.now_ns()
+        }
+        let ms: u64 = (std.perf.now_ns() - since) / 1000000
+        assert ms >= 5000 && ms < 15000
+        assert gone(pid)
+    }
+}
