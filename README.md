@@ -404,6 +404,70 @@ The tag works wherever Gherkin tags are inherited from: on a `Feature`, a `Rule`
 an `Examples` table. A scenario that is left with no driver (both tags, or a tag for the driver
 the project does not run) is refused.
 
+## A record of a run
+
+A project can keep a record of what its scenarios did, in the
+[Cucumber Messages](https://github.com/cucumber/messages) format: each scenario and step, its
+result and time, and files its steps attach. Anything that reads Cucumber's record can show it,
+such as Cucumber's [HTML formatter](https://github.com/cucumber/html-formatter).
+
+Name a folder for it in `bdd.Project` (or pass `--record DIR` to `tool.main`):
+
+```blood
+        program: "main()".clone(),
+        record: "record".clone(),
+```
+
+The tests write to the real file system and read the clock, so the package that holds them needs
+`.Clock` in its `test_caps` if it sets `caps`, and `.Fs` in `caps` or `test_caps`. Then generate,
+test, and collect, **from one folder**: `record` is relative to where the tests run.
+
+```sh
+blood run greet.gen.main
+GREET_BIN="$PWD/../greet-bin" blood test
+blood run greet.gen.main -- --collect    # writes record/record.ndjson
+```
+
+`blood test` has nothing that runs after the last test, so each test writes a part of its own in
+`record/parts/`, and `--collect` joins them and removes them. It holds the scenarios that ran
+since the last collect, so a run of one scenario gives a record of one. Collect whether the tests
+passed or not.
+
+Without `record`, nothing is written or timed, and the generated file has nothing of this in it,
+except an empty `bdd.NoRecord` provider around a scenario whose step asks for `bdd.Record`.
+
+**Attaching a file.** A step asks for `bdd.Record` and gives the bytes, a name and a media type.
+An `image/…` is shown as a picture.
+
+```blood
+/// @step a picture of the screen is attached
+pub fn picture() needs { Driver, bdd.Record } {
+    if !bdd.Record.on() { return }        // taking it may be slow
+    let png: Vec<u8> = Driver.screenshot()
+    bdd.Record.attach("screen.png", "image/png", png.view_of())
+}
+```
+
+**Reading it.**
+
+- Both drivers run every scenario, so the record has each feature file twice, as
+  `in-process/features/…` and `binary/features/…`, and each scenario also has the tag
+  `@in-process` or `@binary`.
+- A step that failed is `FAILED`, with the message; the steps after it, which never ran, are
+  `SKIPPED`. A step during which the test ended is `FAILED` too.
+- A test that ended early with no failed step, because a driver's set-up or clean-up failed, has
+  one more `FAILED` entry, a hook, that says so. What went wrong is in the output of `blood test`.
+- A trap or an `assert` ends the test there: its step is `FAILED` without a message.
+
+**What the record does not have**, because a test cannot produce it from inside `blood test`:
+
+- One record written by the run itself: nothing runs after the last test, hence `--collect`.
+- The output of a test (`dbg`, stderr) and the message of a trap: a test cannot read its own.
+- Step definitions and the highlighting of arguments, which Cucumber's runners add. A sentence
+  that matches nothing or twice is refused before there is a test, so nothing is ever
+  `UNDEFINED`, `AMBIGUOUS` or `PENDING`, and there are no retries.
+- The CPU, which is `unknown` (reading it needs an FFI grant), and the version of Blood.
+
 ## Picking scenarios
 
 A scenario's ID is its `@ID-…` tag; without one it is `<file>-l<line>`. Every test is tagged
@@ -457,7 +521,8 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 | `greetergen/` | The greeter's generator, a package of its own |
 
 The parser passes all 65 feature files of Cucumber's parser testdata (53 good and 12 bad; syntax
-trees, pickles and error messages): `blood run conformance.main`.
+trees, pickles and error messages): `blood run conformance.main`. `gherkin` also writes those as
+Cucumber Messages (`gherkin.document_json`, `gherkin.pickle_json`), which the record of a run uses.
 
 ```sh
 blood pkg fetch   # once: the property tests use Blood's verify package

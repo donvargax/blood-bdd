@@ -78,21 +78,21 @@ pub fn run(root: str) -> Report needs { std.sys.Fs } fails { std.sys.IoError, st
                     r.failed.push("$folder/$name errors: parsed without an error")
                 } else {
                     let ast: Vec<str> = Vec.new<str>()
-                    ast.push(document_json(document, uri))
+                    ast.push(gherkin.document_json(document, uri, ""))
                     check(mut r, "$folder/$name ast", ast, "$path.ast.ndjson")?
                     let pickles: Vec<str> = Vec.new<str>()
-                    for p in gherkin.pickles(document) { pickles.push(pickle_json(p, uri)) }
+                    for p in gherkin.pickles(document) { pickles.push(gherkin.pickle_json(p, uri, "")) }
                     check(mut r, "$folder/$name pickles", pickles, "$path.pickles.ndjson")?
                 }
             } catch {
                 gherkin.Invalid { errors } => {
                     if folder == "good" {
                         r.checks = r.checks + 1
-                        let why: str = if errors.is_empty() { "".clone() } else { error_json(errors[0], uri) }
+                        let why: str = if errors.is_empty() { "".clone() } else { gherkin.error_json(errors[0], uri) }
                         r.failed.push("$folder/$name: refused: $why")
                     } else {
                         let got: Vec<str> = Vec.new<str>()
-                        for e in errors { got.push(error_json(e, uri)) }
+                        for e in errors { got.push(gherkin.error_json(e, uri)) }
                         check(mut r, "$folder/$name errors", got, "$path.errors.ndjson")?
                     }
                 }

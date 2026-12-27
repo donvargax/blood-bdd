@@ -32,11 +32,20 @@ priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
     std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.err.clone() })
 }
 
+/// The folder `name` is in, `.` for a bare name.
+priv fn folder_of(name: str) -> str {
+    let parts: Vec<str> = name.split("/")
+    if parts.len() < 2 { return ".".clone() }
+    let _ = try { parts.pop()? } catch { _ => "".clone() }
+    std.text.join(parts, "/")
+}
+
 pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
     let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn write_file(name: str, text: str) {
         try {
             std.sys.Fs.make_dir_all("features")?
+            std.sys.Fs.make_dir_all(folder_of(name))?
             std.sys.write_text(name, text)?
         } catch { _ => { let _ = dbg("cannot write $name") } }
     }
@@ -57,6 +66,7 @@ pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.s
     fn write_file(name: str, text: str) {
         try {
             std.sys.Fs.make_dir_all(std.path.join(dir, "features"))?
+            std.sys.Fs.make_dir_all(std.path.join(dir, folder_of(name)))?
             std.sys.write_text(std.path.join(dir, name), text)?
         } catch { _ => { let _ = dbg("cannot write $name") } }
     }
@@ -213,6 +223,48 @@ pub fn check_only_without_entry(driver: str) needs { Driver } {
 /// @step I run the generator with no program
 pub fn run_without_program() needs { Driver } {
     Driver.generator(["--namespace".clone(), "demo".clone()])
+}
+
+priv fn recording(dir: str, collect: bool) needs { Driver } {
+    let args: Vec<str> = flags()
+    args.push("--record".clone())
+    args.push(dir.clone())
+    if collect { args.push("--collect".clone()) }
+    Driver.generator(args)
+}
+
+/// @step I generate recording to {string}
+pub fn generate_recording(dir: str) needs { Driver } {
+    recording(dir, false)
+}
+
+/// @step I collect the record in {string}
+pub fn collect_record(dir: str) needs { Driver } {
+    recording(dir, true)
+}
+
+/// @step I collect with no record folder
+pub fn collect_without_folder() needs { Driver } {
+    let args: Vec<str> = flags()
+    args.push("--collect".clone())
+    Driver.generator(args)
+}
+
+/// @step the file {string} has:
+pub fn file_has(name: str, rows: Vec<Vec<str>>) needs { Driver } fails { bdd.Failed } {
+    let text: str = Driver.read_file(name)
+    for i in 1..rows.len() { bdd.expect_contains(name, text, rows[i][0])? }
+}
+
+/// @step the file {string} does not have {string}
+pub fn file_lacks(name: str, part: str) needs { Driver } fails { bdd.Failed } {
+    let text: str = Driver.read_file(name)
+    bdd.check(!text.contains(part), "$name has $part: $text")?
+}
+
+/// @step there is no file {string}
+pub fn no_such_file(name: str) needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.has_file(name), "$name is there")?
 }
 
 /// @step it succeeds

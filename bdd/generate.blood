@@ -18,6 +18,9 @@ pub struct Project {
     pub ns: str,
     pub program: str,
     pub only: Only = .Both,
+    /// A folder for a record of each run, in the Cucumber Messages format: see `record.blood`.
+    /// Empty, the generated tests record nothing.
+    pub record: str = "",
 }
 
 /// Why nothing was written: every problem found.
@@ -31,6 +34,8 @@ priv struct Case {
     calls: Vec<str>,
     needs_row: Vec<str>,
     fails_row: Vec<str>,
+    path: str,
+    pickle: gherkin.Pickle,
 }
 
 priv fn lower_dashed(s: str, other: str) -> str {
@@ -62,7 +67,7 @@ priv fn table_literal(rows: Vec<Vec<str>>) -> str {
     "[${std.text.join(out, ", ")}]"
 }
 
-priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut case: Case, mut problems: Vec<str>) {
+priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, recording: bool, mut case: Case, mut problems: Vec<str>) {
     let at: str = "$path:${step.location.line}"
     let found: Vec<u64> = Vec.new<u64>()
     for i in 0..defs.len() {
@@ -101,7 +106,12 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut case: 
     if step.doc_string is .Some(text) { args.push(literal(text.content)) }
     if table && !step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
     let may_fail: str = if defs[d].fails_row.is_empty() { "".clone() } else { "?".clone() }
-    case.calls.push("    bdd_at = ${literal("$at: ${step.text}")}\n    ${defs[d].call}(${std.text.join(args, ", ")})$may_fail\n")
+    let call: str = "    ${defs[d].call}(${std.text.join(args, ", ")})$may_fail\n"
+    if recording {
+        call = "    bdd.Record.begin()\n$call    bdd.Record.passed()\n"
+        add_once(mut case.needs_row, "bdd.Record")
+    }
+    case.calls.push("    bdd_at = ${literal("$at: ${step.text}")}\n$call")
     for n in defs[d].needs_row { add_once(mut case.needs_row, n) }
     for f in defs[d].fails_row { add_once(mut case.fails_row, f) }
 }
@@ -127,7 +137,7 @@ priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
     out
 }
 
-priv fn read_feature(path: str, source: str, defs: Vec<Def>, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<str>) {
+priv fn read_feature(path: str, source: str, defs: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<str>) {
     try {
         let document: gherkin.Document = gherkin.parse(source)?
         let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
@@ -171,6 +181,8 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, project_drivers: Ve
                 calls: Vec.new<str>(),
                 needs_row: Vec.new<str>(),
                 fails_row: Vec.new<str>(),
+                path: path.clone(),
+                pickle: pickle.clone(),
             }
             for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
             add_once(mut case.tags, lower_dashed(scenario_case, "-"))
@@ -179,7 +191,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, project_drivers: Ve
             for t in pickle.tags { tags.push(t.name[1..t.name.len()].clone()) }
             case.drivers = drivers_of(project_drivers, tags)
             if case.drivers.is_empty() { problems.push("$at: no driver is left to run it: $name") }
-            for step in pickle.steps { add_step(path, step, defs, mut case, mut problems) }
+            for step in pickle.steps { add_step(path, step, defs, recording, mut case, mut problems) }
             for other in cases {
                 if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
                     problems.push("$at: ${case.name} is used twice")
@@ -205,6 +217,20 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     // `provide` must have run before the failure is raised below.
     out.push("    if true {\n")
     let depth: u64 = 2
+    let recording: bool = !project.record.is_empty()
+    if recording || case.needs_row.contains("bdd.Record") {
+        // Outside the driver's providers, so that the record is written to the real file system.
+        if recording {
+            out.push("        provide { std.sys.Host } {\n")
+            out.push("        provide { bdd.Recorder(${literal(project.record)}, ${literal("${lower_dashed(case.name, "_")}.${driver.name}")}) } {\n")
+        } else {
+            out.push("        provide { bdd.NoRecord } {\n")
+        }
+        // A block of its own, so that the driver's outermost `defer` runs before the record ends.
+        out.push("        if true {\n")
+        depth = 3
+    }
+    let outside: u64 = depth
     for line in driver.lines {
         indent(mut out, depth)
         out.push(line)
@@ -231,6 +257,10 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     out.push("bdd_failure = \"$$bdd_at: $$msg\"\n")
     indent(mut out, depth + 2)
     out.push("let _ = dbg(bdd_failure.clone())\n")
+    if recording {
+        indent(mut out, depth + 2)
+        out.push("bdd.Record.failed(bdd_failure.clone())\n")
+    }
     indent(mut out, depth + 1)
     out.push("}\n")
     if other {
@@ -239,11 +269,21 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     }
     indent(mut out, depth)
     out.push("}\n")
-    while depth > 1 {
+    while depth > outside {
         depth = depth - 1
         indent(mut out, depth)
         out.push("}\n")
     }
+    if depth == 3 {
+        out.push("        }\n")
+        if recording {
+            out.push("        let bdd_unrecorded: str = bdd.Record.finish()\n")
+            out.push("        if !bdd_unrecorded.is_empty() { let _ = dbg(bdd_unrecorded) }\n")
+            out.push("        }\n")
+        }
+        out.push("        }\n")
+    }
+    out.push("    }\n")
     // After every provider has closed, so that their clean-up has run.
     out.push("    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }\n}\n\n")
 }
@@ -306,8 +346,10 @@ priv fn names_of(only: Only) -> Vec<str> {
     out
 }
 
-/// The test file's text.
-pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
+priv struct Read { steps: Steps, cases: Vec<Case> }
+
+/// The steps files and the feature files, or why they cannot be used.
+priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
     let problems: Vec<str> = Vec.new<str>()
     let steps: Steps = no_steps()
     for path in project.steps {
@@ -326,13 +368,19 @@ pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, s
     feature_files(project.features, mut files)?
     let cases: Vec<Case> = Vec.new<Case>()
     for path in files {
-        read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, project_drivers, mut cases, mut problems)
+        read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, !project.record.is_empty(), project_drivers, mut cases, mut problems)
     }
     if cases.is_empty() && problems.is_empty() { problems.push("no scenario in any feature file") }
     if !problems.is_empty() { fail Refused { problems } }
+    Read { steps, cases }
+}
+
+/// The test file's text.
+pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
+    let read: Read = read_project(project)?
     let out: str = "// Generated by blood-bdd from the feature files. Edit those and the steps, not this.\n"
     out.push("namespace ${project.ns}\n\n")
-    for case in cases { write_case(project, case, steps.drivers, mut out) }
+    for case in read.cases { write_case(project, case, read.steps.drivers, mut out) }
     while out.ends_with("\n\n") { out = out[0..out.len() - 1].clone() }
     out
 }

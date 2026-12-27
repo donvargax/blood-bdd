@@ -1,13 +1,15 @@
 /// The two ways to run the generator: a `Project` written in the caller's `main`, or flags.
 namespace bdd
 
-priv const USAGE: str = "usage: [--check] --namespace NS --program CALL --out FILE --steps FILE... [--only in-process|binary] FEATURE... (--program may be left out with --only)"
+priv const USAGE: str = "usage: [--check] [--record DIR [--collect]] --namespace NS --program CALL --out FILE --steps FILE... [--only in-process|binary] FEATURE... (--program may be left out with --only)"
 
-/// For a project's own `main`, which passes its arguments: the only one there is is `--check`.
+/// For a project's own `main`, which passes its arguments: `--check`, or `--collect` after a
+/// recorded run.
 pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     if args.is_empty() { return run(project, false) }
     if args.len() == 1 && args[0] == "--check" { return run(project, true) }
-    std.sys.Stdio.eprintln("usage: [--check]")
+    if args.len() == 1 && args[0] == "--collect" { return collect(project) }
+    std.sys.Stdio.eprintln("usage: [--check | --collect]")
     2
 }
 
@@ -21,10 +23,12 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
         program: "".clone(),
     }
     let check: bool = false
+    let collecting: bool = false
     let i: u64 = 0
     while i < args.len() {
         let flag: str = args[i].clone()
         if flag == "--check" { check = true }
+        else if flag == "--collect" { collecting = true }
         else if !flag.starts_with("--") { project.features.push(flag) }
         else if i + 1 >= args.len() { return usage() }
         else {
@@ -34,6 +38,7 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
             else if flag == "--out" { project.out = value }
             else if flag == "--namespace" { project.ns = value }
             else if flag == "--program" { project.program = value }
+            else if flag == "--record" { project.record = value }
             else if flag == "--only" {
                 if value == "in-process" { project.only = .InProcess }
                 else if value == "binary" { project.only = .Binary }
@@ -48,6 +53,7 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     // Only a project that runs one driver may have no program to name. One that still says so in
     // a steps file goes on, to be told where the setting went.
     if project.program.is_empty() && project.only is .Both && !has_only_line(project) { return usage() }
+    if collecting { return if check { usage() } else { collect(project) } }
     run(project, check)
 }
 

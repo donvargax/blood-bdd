@@ -327,3 +327,69 @@ Feature: Generating tests from feature files
       | quoted both kinds     | 1      | features/b.feature:4: no step matches: I greet "the "best" of Jo                      | single quotes    |
       | quoted then literal   | 1      | features/b.feature:4: no step matches: I write "say "hi" in English" in "notes" (a value in double quotes cannot hold a double quote: put single quotes around it) | no such text |
       | quoted literal single | 0      |                                                                                       | no step matches  |
+
+  @ID-GEN-24
+  Scenario: Only a project that sets a record folder gets tests that record
+    When I generate
+    Then the generated file does not contain "bdd.Record"
+    When I generate recording to "rec"
+    Then it succeeds
+    And the generated file contains, in this order:
+      | line                                                                                 |
+      | bdd.Record.begin()                                                                   |
+      | bdd.Record.passed()                                                                  |
+      | provide { bdd.Recorder("rec".clone(), "id_add_01.in-process".clone()) } {            |
+      | bdd.Record.failed(bdd_failure.clone())                                               |
+      | let bdd_unrecorded: str = bdd.Record.finish()                                        |
+      | provide { bdd.Recorder("rec".clone(), "id_add_01.binary".clone()) } {                |
+
+  @ID-GEN-25
+  Scenario: A record tells a failed step from one that never ran, and holds what was attached
+    Given the file "rec/parts/id_add_01.in-process" holds:
+      """
+      start 1000000000
+      begin 0 1100000000
+      passed 0 1200000000
+      begin 1 1300000000
+      attach 1 1350000000 c2hvdC5wbmc= aW1hZ2UvcG5n iVBORw0KGgo=
+      failed 1 1400000000 Ym9vbQ==
+      finish 1500000000
+      """
+    When I collect the record in "rec"
+    Then it succeeds
+    And there is no file "rec/parts/id_add_01.in-process"
+    And the file "rec/record.ndjson" has:
+      | line                                                                                                                   |
+      | "uri":"in-process/features/a.feature","data":                                                                          |
+      | "name":"@in-process"                                                                                                   |
+      | "testStepId":"in-process:ID-ADD-01:0","testStepResult":{"status":"PASSED","duration":{"seconds":0,"nanos":100000000}}  |
+      | "fileName":"shot.png","mediaType":"image/png","contentEncoding":"BASE64","body":"iVBORw0KGgo="                         |
+      | "testStepId":"in-process:ID-ADD-01:1","testStepResult":{"status":"FAILED","message":"boom"                             |
+      | "testStepId":"in-process:ID-ADD-01:2","testStepResult":{"status":"SKIPPED"                                             |
+      | "success":false                                                                                                        |
+    And the file "rec/record.ndjson" does not have "binary/features"
+    And the file "rec/record.ndjson" does not have "hookId"
+
+  @ID-GEN-26
+  Scenario: A test that ended early with no failed step says so in the record
+    Given the file "rec/parts/id_add_01.binary" holds:
+      """
+      start 1000000000
+      """
+    When I collect the record in "rec"
+    Then it succeeds
+    And the file "rec/record.ndjson" has:
+      | line                                                                    |
+      | "testStepId":"binary:ID-ADD-01:0","testStepResult":{"status":"SKIPPED"  |
+      | "hookId":"driver"                                                       |
+      | a driver's set-up or clean-up failed                                    |
+      | "success":false                                                         |
+
+  @ID-GEN-27
+  Scenario: There is nothing to collect without a record folder or a recorded run
+    When I collect with no record folder
+    Then it is refused
+    And it says "no record folder is set"
+    When I collect the record in "rec"
+    Then it is refused
+    And it says "nothing was recorded in rec"

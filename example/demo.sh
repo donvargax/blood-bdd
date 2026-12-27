@@ -2,7 +2,8 @@
 # Everything this example shows, run from a copy of the repository in a new temporary folder:
 # the generated file is current; every scenario passes both ways; one row can be picked; a fault
 # in the wiring fails only the built program's tests; and a step that fails on purpose still runs
-# each driver's clean-up, stopping a child process; and a server started by a Given step is gone
+# each driver's clean-up, stopping a child process; a recorded run tells a failed step from one
+# that never ran and holds a picture; and a server started by a Given step is gone
 # after a pass, after a failed step and after it exits by itself. Exits 1 if any of that is not so.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -40,6 +41,34 @@ expect "one example row, both drivers" "$(counts row passed)" passed=2
 test_with broken "$work/bin/cart-broken" . || true
 expect "broken wiring: failing in-process tests" "$(grep -c 'assert failed.*\[in-process\]' "$work/broken.log" || true)" 0
 expect "broken wiring: failing binary tests" "$(grep -c 'assert failed.*\[binary\]' "$work/broken.log" || true)" 7
+
+echo "== a record of a run"
+mkdir "$work/keep"
+cp gen.blood package.blood features/cart.feature "$work/keep/"
+sed -i 's|^        program: "main()".clone(),$|&\n        record: "record".clone(),|' gen.blood
+sed -i 's|test_caps: \[.Process\]|test_caps: [.Process, .Clock]|' package.blood
+cat >>features/cart.feature <<'FEATURE'
+
+  @ID-DEMO-00
+  Scenario: The second step here is wrong
+    When I run "add apple 1"
+    Then the exit code is 9
+    And stdout is "added 1 apple"
+FEATURE
+blood run cart.gen.main
+test_with record "$work/bin/cart" --tag id-demo-00,id-cart-02 || true
+blood run cart.gen.main -- --collect
+# How often TEXT is in the record.
+recorded() { grep -o "$1" record/record.ndjson | wc -l | tr -d ' '; }
+expect "scenarios run, both drivers" "$(recorded '"testCaseFinished"')" 4
+expect "failed steps" "$(recorded '"status":"FAILED"')" 2
+expect "steps that never ran" "$(recorded '"status":"SKIPPED"')" 2
+expect "pictures attached" "$(recorded '"mediaType":"image/svg+xml"')" 2
+expect "the feature once for each driver" "$(recorded '"uri":"[a-z-]*/features/cart.feature","data"')" 2
+expect "parts left after collecting" "$(ls record/parts 2>/dev/null | wc -l | tr -d ' ')" 0
+cp "$work/keep/gen.blood" "$work/keep/package.blood" .
+cp "$work/keep/cart.feature" features/
+blood run cart.gen.main
 
 echo "== a step that fails on purpose"
 cat >>features/cart.feature <<'FEATURE'

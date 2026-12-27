@@ -2506,3 +2506,239 @@ test "ID-GEN-23-r6 A step that only its inner double quotes stop from matching s
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
 }
+
+fn sc_id_gen_24(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:333: I generate".clone()
+    i_generate()
+    bdd_at = "tool/features/generate.feature:334: the generated file does not contain \"bdd.Record\"".clone()
+    output_lacks("bdd.Record".clone())?
+    bdd_at = "tool/features/generate.feature:335: I generate recording to \"rec\"".clone()
+    generate_recording("rec".clone())
+    bdd_at = "tool/features/generate.feature:336: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:337: the generated file contains, in this order:".clone()
+    output_contains_in_order([["line".clone()], ["bdd.Record.begin()".clone()], ["bdd.Record.passed()".clone()], ["provide { bdd.Recorder(\"rec\".clone(), \"id_add_01.in-process\".clone()) } {".clone()], ["bdd.Record.failed(bdd_failure.clone())".clone()], ["let bdd_unrecorded: str = bdd.Record.finish()".clone()], ["provide { bdd.Recorder(\"rec\".clone(), \"id_add_01.binary\".clone()) } {".clone()]])?
+}
+
+@tag("id-gen-24", "in-process")
+test "ID-GEN-24 Only a project that sets a record folder gets tests that record [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_24(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-24", "binary")
+test "ID-GEN-24 Only a project that sets a record folder gets tests that record [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_24(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_25(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:348: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
+    file_holds("rec/parts/id_add_01.in-process".clone(), "start 1000000000\nbegin 0 1100000000\npassed 0 1200000000\nbegin 1 1300000000\nattach 1 1350000000 c2hvdC5wbmc= aW1hZ2UvcG5n iVBORw0KGgo=\nfailed 1 1400000000 Ym9vbQ==\nfinish 1500000000".clone())
+    bdd_at = "tool/features/generate.feature:358: I collect the record in \"rec\"".clone()
+    collect_record("rec".clone())
+    bdd_at = "tool/features/generate.feature:359: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:360: there is no file \"rec/parts/id_add_01.in-process\"".clone()
+    no_such_file("rec/parts/id_add_01.in-process".clone())?
+    bdd_at = "tool/features/generate.feature:361: the file \"rec/record.ndjson\" has:".clone()
+    file_has("rec/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"in-process/features/a.feature\",\"data\":".clone()], ["\"name\":\"@in-process\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:0\",\"testStepResult\":{\"status\":\"PASSED\",\"duration\":{\"seconds\":0,\"nanos\":100000000}}".clone()], ["\"fileName\":\"shot.png\",\"mediaType\":\"image/png\",\"contentEncoding\":\"BASE64\",\"body\":\"iVBORw0KGgo=\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:1\",\"testStepResult\":{\"status\":\"FAILED\",\"message\":\"boom\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:2\",\"testStepResult\":{\"status\":\"SKIPPED\"".clone()], ["\"success\":false".clone()]])?
+    bdd_at = "tool/features/generate.feature:370: the file \"rec/record.ndjson\" does not have \"binary/features\"".clone()
+    file_lacks("rec/record.ndjson".clone(), "binary/features".clone())?
+    bdd_at = "tool/features/generate.feature:371: the file \"rec/record.ndjson\" does not have \"hookId\"".clone()
+    file_lacks("rec/record.ndjson".clone(), "hookId".clone())?
+}
+
+@tag("id-gen-25", "in-process")
+test "ID-GEN-25 A record tells a failed step from one that never ran, and holds what was attached [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_25(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-25", "binary")
+test "ID-GEN-25 A record tells a failed step from one that never ran, and holds what was attached [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_25(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_26(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:375: the file \"rec/parts/id_add_01.binary\" holds:".clone()
+    file_holds("rec/parts/id_add_01.binary".clone(), "start 1000000000".clone())
+    bdd_at = "tool/features/generate.feature:379: I collect the record in \"rec\"".clone()
+    collect_record("rec".clone())
+    bdd_at = "tool/features/generate.feature:380: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:381: the file \"rec/record.ndjson\" has:".clone()
+    file_has("rec/record.ndjson".clone(), [["line".clone()], ["\"testStepId\":\"binary:ID-ADD-01:0\",\"testStepResult\":{\"status\":\"SKIPPED\"".clone()], ["\"hookId\":\"driver\"".clone()], ["a driver's set-up or clean-up failed".clone()], ["\"success\":false".clone()]])?
+}
+
+@tag("id-gen-26", "in-process")
+test "ID-GEN-26 A test that ended early with no failed step says so in the record [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_26(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-26", "binary")
+test "ID-GEN-26 A test that ended early with no failed step says so in the record [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_26(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_27(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:390: I collect with no record folder".clone()
+    collect_without_folder()
+    bdd_at = "tool/features/generate.feature:391: it is refused".clone()
+    refused()?
+    bdd_at = "tool/features/generate.feature:392: it says \"no record folder is set\"".clone()
+    says("no record folder is set".clone())?
+    bdd_at = "tool/features/generate.feature:393: I collect the record in \"rec\"".clone()
+    collect_record("rec".clone())
+    bdd_at = "tool/features/generate.feature:394: it is refused".clone()
+    refused()?
+    bdd_at = "tool/features/generate.feature:395: it says \"nothing was recorded in rec\"".clone()
+    says("nothing was recorded in rec".clone())?
+}
+
+@tag("id-gen-27", "in-process")
+test "ID-GEN-27 There is nothing to collect without a record folder or a recorded run [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_27(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-27", "binary")
+test "ID-GEN-27 There is nothing to collect without a record folder or a recorded run [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_27(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}

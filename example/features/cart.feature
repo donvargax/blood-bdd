@@ -28,6 +28,7 @@ Feature: A shopping cart kept in a file
       bread 1
       total 450
       """
+    And a picture of the cart is attached
 
   @ID-CART-03
   Scenario Outline: Refused changes leave the cart alone

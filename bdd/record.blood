@@ -1,0 +1,294 @@
+/// The record of a run, in the Cucumber Messages format. `blood test` has no hook before or after
+/// a run, so each generated test writes its events to a part of its own, `DIR/parts/CASE.DRIVER`,
+/// one line each as they happen; `collect` reads the parts and the feature files afterwards and
+/// writes `DIR/record.ndjson`. A library cannot `dbg`, so a write that failed is told by `finish`.
+namespace bdd
+
+/// What a step declares in its `needs` row to attach a file to the record. `begin`, `passed`,
+/// `failed` and `finish` are the generated test's.
+pub service Record {
+    /// Whether this run is recorded: ask before taking a costly picture.
+    fn on() -> bool
+    /// Attaches a file to the step that is running.
+    fn attach(name: str, media_type: str, data: [u8])
+    fn begin()
+    fn passed()
+    fn failed(message: str)
+    /// What could not be written, or empty.
+    fn finish() -> str
+}
+
+/// For a project that records nothing but has steps that attach.
+pub layer NoRecord: Record {
+    fn on() -> bool { false }
+    fn attach(name: str, media_type: str, data: [u8]) {}
+    fn begin() {}
+    fn passed() {}
+    fn failed(message: str) {}
+    fn finish() -> str { "".clone() }
+}
+
+priv struct Writing { steps: u64, trouble: str }
+
+priv fn part_path(dir: str, part: str) -> str { std.path.join(std.path.join(dir, "parts"), part) }
+
+priv fn base64(text: str) -> str { std.enc.base64_str(std.bytes.of_str(text).view_of(), std.enc.Base64.Standard) }
+
+priv fn now() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns }
+
+priv fn append(path: str, line: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Append)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.write_all(fd, "$line\n")?
+}
+
+priv fn start(dir: str, part: str) -> std.sync.Shared<std.sync.Mutex<Writing>> needs { std.sys.Fs, std.sys.Clock } {
+    let trouble: str = "".clone()
+    try {
+        std.sys.Fs.make_dir_all(std.path.join(dir, "parts"))?
+        std.sys.write_text(part_path(dir, part), "start ${now()}\n")?
+    } catch { std.sys.IoError { path, .. } => { trouble = "cannot write the record: $path".clone() } }
+    std.sync.Shared.new_mutex<Writing>(Writing { steps: 0, trouble })
+}
+
+priv fn note(state: std.sync.Shared<std.sync.Mutex<Writing>>, path: str, line: str) needs { std.sys.Fs } {
+    try { append(path, line)? } catch {
+        std.sys.IoError { path, .. } => {
+            std.sync.Shared.with_mutex<Writing, ()>(state, |mut w: Writing| -> () {
+                w.trouble = "cannot write the record: $path".clone()
+            })
+        }
+    }
+}
+
+priv fn begun(state: std.sync.Shared<std.sync.Mutex<Writing>>) -> u64 {
+    std.sync.Shared.with_mutex<Writing, u64>(state, |mut w: Writing| -> u64 { w.steps })
+}
+
+/// The step events are about: the one begun last.
+priv fn current(state: std.sync.Shared<std.sync.Mutex<Writing>>) -> u64 {
+    let n: u64 = begun(state)
+    if n == 0 { 0 } else { n - 1 }
+}
+
+pub layer Recorder(move dir: str, move part: str): Record needs { std.sys.Fs, std.sys.Clock } {
+    let state: std.sync.Shared<std.sync.Mutex<Writing>> = start(dir, part)
+    fn on() -> bool { true }
+    fn attach(name: str, media_type: str, data: [u8]) {
+        let body: str = std.enc.base64_str(data, std.enc.Base64.Standard)
+        note(state, part_path(dir, part), "attach ${current(state)} ${now()} ${base64(name)} ${base64(media_type)} $body")
+    }
+    fn begin() {
+        let n: u64 = begun(state)
+        std.sync.Shared.with_mutex<Writing, ()>(state, |mut w: Writing| -> () { w.steps = w.steps + 1 })
+        note(state, part_path(dir, part), "begin $n ${now()}")
+    }
+    fn passed() { note(state, part_path(dir, part), "passed ${current(state)} ${now()}") }
+    fn failed(message: str) {
+        note(state, part_path(dir, part), "failed ${current(state)} ${now()} ${base64(message)}")
+    }
+    fn finish() -> str {
+        note(state, part_path(dir, part), "finish ${now()}")
+        std.sync.Shared.with_mutex<Writing, str>(state, |mut w: Writing| -> str { w.trouble.clone() })
+    }
+}
+
+// ---- putting the parts together ----
+
+priv struct Attached { at: i64, name: str, media_type: str, body: str }
+
+priv struct StepRun {
+    begun: Option<i64>,
+    ended: Option<i64>,
+    failure: Option<str>,
+    attached: Vec<Attached>,
+}
+
+priv struct CaseRun { start: i64, last: i64, finished: bool, steps: Vec<StepRun> }
+
+priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { _ => 0 } }
+
+priv fn time(field: str) -> i64 { try { std.num.parse_i64(field)? } catch { _ => 0 } }
+
+priv fn text_of(field: str) -> str {
+    let bytes: Vec<u8> = try { std.enc.base64_decode_vec(std.bytes.of_str(field).view_of(), std.enc.Base64.Standard)? }
+        catch { std.Malformed { .. } => Vec.new<u8>() }
+    std.bytes.to_str(bytes.view_of()) ?? "".clone()
+}
+
+priv fn read_part(source: str, count: u64) -> CaseRun {
+    let steps: Vec<StepRun> = Vec.new<StepRun>()
+    for _i in 0..count {
+        steps.push(StepRun { begun: .None, ended: .None, failure: .None, attached: Vec.new<Attached>() })
+    }
+    let run: CaseRun = CaseRun { start: 0, last: 0, finished: false, steps }
+    for line in source.lines() {
+        let f: Vec<str> = std.text.split(line, " ")
+        if f.len() < 2 { continue }
+        if f[0] == "start" || f[0] == "finish" {
+            let at: i64 = time(f[1])
+            if f[0] == "start" { run.start = at } else { run.finished = true }
+            run.last = at
+            continue
+        }
+        if f.len() < 3 || number(f[1]) >= count { continue }
+        let i: u64 = number(f[1])
+        let at: i64 = time(f[2])
+        run.last = at
+        if f[0] == "begin" { run.steps[i].begun = .Some(at) }
+        else if f[0] == "passed" { run.steps[i].ended = .Some(at) }
+        else if f[0] == "failed" && f.len() == 4 {
+            run.steps[i].ended = .Some(at)
+            run.steps[i].failure = .Some(text_of(f[3]))
+        } else if f[0] == "attach" && f.len() == 6 {
+            run.steps[i].attached.push(Attached { at, name: text_of(f[3]), media_type: text_of(f[4]), body: f[5].clone() })
+        }
+    }
+    run
+}
+
+priv fn json(text: str) -> str { std.json.encode(text.clone()) }
+
+priv fn stamp(ns: i64) -> str {
+    let n: i64 = if ns < 0 { 0 } else { ns }
+    "{\"seconds\":${n / 1000000000},\"nanos\":${n % 1000000000}}"
+}
+
+priv struct Total { start: i64, end: i64, success: bool, hooked: bool }
+
+priv fn step_finished(run_id: str, step_id: str, status: str, message: str, took: i64, at: i64) -> str {
+    let why: str = if message.is_empty() { "".clone() } else { ",\"message\":${json(message)}" }
+    "{\"testStepFinished\":{\"testCaseStartedId\":${json(run_id)},\"testStepId\":${json(step_id)},\"testStepResult\":{\"status\":\"$status\"$why,\"duration\":${stamp(took)}},\"timestamp\":${stamp(at)}}}"
+}
+
+priv fn step_started(run_id: str, step_id: str, at: i64) -> str {
+    "{\"testStepStarted\":{\"testCaseStartedId\":${json(run_id)},\"testStepId\":${json(step_id)},\"timestamp\":${stamp(at)}}}"
+}
+
+/// The test case and what happened in it. A step that never began is `SKIPPED`; one that began and
+/// did not end is `FAILED`. A test that ended early with no failed step (a driver's set-up or
+/// clean-up) gets a hook step that says so.
+priv fn case_messages(case: Case, driver: str, prefix: str, run: CaseRun, mut total: Total, mut out: Vec<str>) {
+    let key: str = "$driver:${case.name}"
+    let run_id: str = "run:$key"
+    let ids: Vec<str> = Vec.new<str>()
+    let steps: Vec<str> = Vec.new<str>()
+    for i in 0..case.pickle.steps.len() {
+        ids.push("$key:$i")
+        steps.push("{\"id\":${json(ids[i])},\"pickleStepId\":${json("$prefix${case.pickle.steps[i].id}")},\"stepDefinitionIds\":[]}")
+    }
+    let failed: bool = false
+    for s in run.steps {
+        if s.failure is .Some(_) || (s.begun is .Some(_) && !(s.ended is .Some(_))) { failed = true }
+    }
+    let hook: bool = !run.finished && !failed
+    if hook { steps.push("{\"id\":${json("$key:hook")},\"hookId\":\"driver\"}") }
+    if failed || hook { total.success = false }
+    if total.start == 0 || run.start < total.start { total.start = run.start }
+    if run.last > total.end { total.end = run.last }
+    out.push("{\"testCase\":{\"id\":${json("case:$key")},\"pickleId\":${json("$prefix${case.pickle.id}")},\"testSteps\":[${std.text.join(steps, ",")}],\"testRunStartedId\":\"run\"}}")
+    out.push("{\"testCaseStarted\":{\"id\":${json(run_id)},\"testCaseId\":${json("case:$key")},\"attempt\":0,\"timestamp\":${stamp(run.start)}}}")
+    for i in 0..run.steps.len() {
+        let began: i64 = run.steps[i].begun ?? run.last
+        let ended: i64 = run.steps[i].ended ?? run.last
+        out.push(step_started(run_id, ids[i], began))
+        for a in run.steps[i].attached {
+            out.push("{\"attachment\":{\"testCaseStartedId\":${json(run_id)},\"testStepId\":${json(ids[i])},\"fileName\":${json(a.name)},\"mediaType\":${json(a.media_type)},\"contentEncoding\":\"BASE64\",\"body\":${json(a.body)},\"timestamp\":${stamp(a.at)}}}")
+        }
+        let status: str = "PASSED".clone()
+        let message: str = "".clone()
+        if !(run.steps[i].begun is .Some(_)) { status = "SKIPPED".clone() }
+        else if run.steps[i].failure is .Some(why) {
+            status = "FAILED".clone()
+            message = why.clone()
+        } else if !(run.steps[i].ended is .Some(_)) {
+            status = "FAILED".clone()
+            message = "the test ended during this step".clone()
+        }
+        out.push(step_finished(run_id, ids[i], status, message, ended - began, ended))
+    }
+    if hook {
+        out.push(step_started(run_id, "$key:hook", run.last))
+        out.push(step_finished(run_id, "$key:hook", "FAILED", "the test ended before it finished: a driver's set-up or clean-up failed; see the output of blood test", 0, run.last))
+        total.hooked = true
+    }
+    out.push("{\"testCaseFinished\":{\"testCaseStartedId\":${json(run_id)},\"willBeRetried\":false,\"timestamp\":${stamp(run.last)}}}")
+}
+
+priv fn os_name() -> str {
+    match std.os.target() {
+        .Linux => "linux".clone(),
+        .MacOs => "macos".clone(),
+        .Windows => "windows".clone(),
+        .Wasm => "wasm".clone(),
+    }
+}
+
+/// The messages of a record, or `.None` when no scenario left a part. Each driver gets the feature
+/// files to itself, under `DRIVER/path`: a viewer shows one result for a scenario of a document.
+priv fn messages(project: Project, cases: Vec<Case>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let documents: Vec<str> = Vec.new<str>()
+    let runs: Vec<str> = Vec.new<str>()
+    let total: Total = Total { start: 0, end: 0, success: true, hooked: false }
+    for driver in names_of(project.only) {
+        let paths: Vec<str> = Vec.new<str>()
+        for case in cases { add_once(mut paths, case.path) }
+        for path in paths {
+            let uri: str = "$driver/$path"
+            let prefix: str = "$driver:$path:"
+            let pickles: Vec<str> = Vec.new<str>()
+            for case in cases {
+                if case.path != path || !case.drivers.contains(driver) { continue }
+                let part: str = part_path(project.record, "${lower_dashed(case.name, "_")}.$driver")
+                if !std.sys.Fs.exists(part)? { continue }
+                let pickle: gherkin.Pickle = case.pickle.clone()
+                pickle.tags.push(gherkin.PickleTag { ast_node_id: pickle.ast_node_ids[0].clone(), name: "@$driver" })
+                pickles.push(gherkin.pickle_json(pickle, uri, prefix))
+                case_messages(case, driver, prefix, read_part(std.sys.Fs.read_text(part)?, case.pickle.steps.len()), mut total, mut runs)
+            }
+            if pickles.is_empty() { continue }
+            let source: str = std.sys.Fs.read_text(path)?
+            documents.push("{\"source\":{\"uri\":${json(uri)},\"data\":${json(source)},\"mediaType\":\"text/x.cucumber.gherkin+plain\"}}")
+            // It parsed when the cases were read.
+            try { documents.push(gherkin.document_json(gherkin.parse(source)?, uri, prefix)) } catch { gherkin.Invalid { .. } => {} }
+            for p in pickles { documents.push(p.clone()) }
+        }
+    }
+    if runs.is_empty() { return .None }
+    let out: Vec<str> = Vec.new<str>()
+    out.push("{\"meta\":{\"protocolVersion\":\"35.0.0\",\"implementation\":{\"name\":\"blood-bdd\"},\"cpu\":{\"name\":\"unknown\"},\"os\":{\"name\":\"${os_name()}\"},\"runtime\":{\"name\":\"Blood\"}}}")
+    for line in documents { out.push(line.clone()) }
+    out.push("{\"testRunStarted\":{\"id\":\"run\",\"timestamp\":${stamp(total.start)}}}")
+    if total.hooked {
+        out.push("{\"hook\":{\"id\":\"driver\",\"name\":\"driver set-up and clean-up\",\"type\":\"AFTER_TEST_CASE\",\"sourceReference\":{}}}")
+    }
+    for line in runs { out.push(line.clone()) }
+    out.push("{\"testRunFinished\":{\"testRunStartedId\":\"run\",\"success\":${total.success},\"timestamp\":${stamp(total.end)}}}")
+    .Some(out)
+}
+
+/// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts, so the
+/// next record starts empty. The exit status: 0, or 1 when nothing was written.
+pub fn collect(project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    if project.record.is_empty() {
+        std.sys.Stdio.eprintln("blood-bdd: nothing to collect: no record folder is set (record in bdd.Project, or --record)")
+        return 1
+    }
+    try {
+        let read: Read = read_project(project)?
+        let .Some(lines) = messages(project, read.cases)? else {
+            std.sys.Stdio.eprintln("blood-bdd: nothing was recorded in ${project.record}: generate, then run blood test from this folder")
+            return 1
+        }
+        std.sys.write_text(std.path.join(project.record, "record.ndjson"), "${std.text.join(lines, "\n")}\n")?
+        std.sys.Fs.remove_tree(std.path.join(project.record, "parts"))?
+        0
+    } catch {
+        Refused { problems } => {
+            for p in problems { std.sys.Stdio.eprintln("blood-bdd: $p") }
+            1
+        }
+        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("blood-bdd: cannot use $path"); 1 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("blood-bdd: a file is not UTF-8"); 1 }
+    }
+}

@@ -1,8 +1,9 @@
-/// The document, pickles and errors written as Cucumber's messages are in `testdata`: keys in
-/// order, empty optional values left out.
-namespace conformance
+/// The document, pickles and errors written as Cucumber Messages envelopes, one line each, as in
+/// `testdata`: keys in order, empty optional values left out. `prefix` goes in front of every id,
+/// so that the documents of one message stream can keep their ids apart; `""` leaves them as is.
+namespace gherkin
 
-priv struct Out { text: str, sep: bool }
+priv struct Out { text: str, sep: bool, prefix: str }
 
 priv fn Out.raw(mut o: Out, part: str) {
     o.text.push(part)
@@ -41,13 +42,24 @@ priv fn Out.field(mut o: Out, name: str, value: str) {
     o.string(value)
 }
 
+priv fn Out.id(mut o: Out, name: str, value: str) {
+    o.field(name, "${o.prefix}$value")
+}
+
+priv fn Out.ids(mut o: Out, name: str, values: Vec<str>) {
+    o.key(name)
+    o.open("[")
+    for v in values { o.string("${o.prefix}$v") }
+    o.close("]")
+}
+
 priv fn Out.number(mut o: Out, name: str, value: u64) {
     o.key(name)
     o.raw("$value")
     o.sep = true
 }
 
-priv fn Out.location(mut o: Out, at: gherkin.Location) {
+priv fn Out.location(mut o: Out, at: Location) {
     o.key("location")
     o.open("{")
     if at.column > 0 { o.number("column", at.column) }
@@ -55,12 +67,12 @@ priv fn Out.location(mut o: Out, at: gherkin.Location) {
     o.close("}")
 }
 
-priv fn Out.tags(mut o: Out, tags: [gherkin.Tag]) {
+priv fn Out.tags(mut o: Out, tags: [Tag]) {
     o.key("tags")
     o.open("[")
     for t in tags {
         o.open("{")
-        o.field("id", t.id)
+        o.id("id", t.id)
         o.location(t.location)
         o.field("name", t.name)
         o.close("}")
@@ -68,7 +80,7 @@ priv fn Out.tags(mut o: Out, tags: [gherkin.Tag]) {
     o.close("]")
 }
 
-priv fn Out.row(mut o: Out, r: gherkin.TableRow) {
+priv fn Out.row(mut o: Out, r: TableRow) {
     o.open("{")
     o.key("cells")
     o.open("[")
@@ -79,12 +91,12 @@ priv fn Out.row(mut o: Out, r: gherkin.TableRow) {
         o.close("}")
     }
     o.close("]")
-    o.field("id", r.id)
+    o.id("id", r.id)
     o.location(r.location)
     o.close("}")
 }
 
-priv fn Out.steps(mut o: Out, steps: [gherkin.Step]) {
+priv fn Out.steps(mut o: Out, steps: [Step]) {
     o.key("steps")
     o.open("[")
     for s in steps {
@@ -108,7 +120,7 @@ priv fn Out.steps(mut o: Out, steps: [gherkin.Step]) {
             if !d.media_type.is_empty() { o.field("mediaType", d.media_type) }
             o.close("}")
         }
-        o.field("id", s.id)
+        o.id("id", s.id)
         o.field("keyword", s.keyword)
         o.field("keywordType", s.keyword_type)
         o.location(s.location)
@@ -118,7 +130,7 @@ priv fn Out.steps(mut o: Out, steps: [gherkin.Step]) {
     o.close("]")
 }
 
-priv fn Out.scenario(mut o: Out, s: gherkin.Scenario) {
+priv fn Out.scenario(mut o: Out, s: Scenario) {
     o.open("{")
     o.field("description", s.description)
     o.key("examples")
@@ -126,7 +138,7 @@ priv fn Out.scenario(mut o: Out, s: gherkin.Scenario) {
     for e in s.examples {
         o.open("{")
         o.field("description", e.description)
-        o.field("id", e.id)
+        o.id("id", e.id)
         o.field("keyword", e.keyword)
         o.location(e.location)
         o.field("name", e.name)
@@ -142,7 +154,7 @@ priv fn Out.scenario(mut o: Out, s: gherkin.Scenario) {
         o.close("}")
     }
     o.close("]")
-    o.field("id", s.id)
+    o.id("id", s.id)
     o.field("keyword", s.keyword)
     o.location(s.location)
     o.field("name", s.name)
@@ -151,7 +163,7 @@ priv fn Out.scenario(mut o: Out, s: gherkin.Scenario) {
     o.close("}")
 }
 
-priv fn Out.children(mut o: Out, children: [gherkin.Child]) {
+priv fn Out.children(mut o: Out, children: [Child]) {
     o.key("children")
     o.open("[")
     for child in children {
@@ -161,7 +173,7 @@ priv fn Out.children(mut o: Out, children: [gherkin.Child]) {
                 o.key("background")
                 o.open("{")
                 o.field("description", b.description)
-                o.field("id", b.id)
+                o.id("id", b.id)
                 o.field("keyword", b.keyword)
                 o.location(b.location)
                 o.field("name", b.name)
@@ -177,7 +189,7 @@ priv fn Out.children(mut o: Out, children: [gherkin.Child]) {
                 o.open("{")
                 o.children(r.children.view_of())
                 o.field("description", r.description)
-                o.field("id", r.id)
+                o.id("id", r.id)
                 o.field("keyword", r.keyword)
                 o.location(r.location)
                 o.field("name", r.name)
@@ -190,8 +202,8 @@ priv fn Out.children(mut o: Out, children: [gherkin.Child]) {
     o.close("]")
 }
 
-pub fn document_json(d: gherkin.Document, uri: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false }
+pub fn document_json(d: Document, uri: str, prefix: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false, prefix: prefix.clone() }
     o.open("{")
     o.key("gherkinDocument")
     o.open("{")
@@ -245,20 +257,13 @@ priv fn Out.table(mut o: Out, rows: Vec<Vec<str>>, index: u64) {
     o.close("}")
 }
 
-priv fn Out.strings(mut o: Out, name: str, values: Vec<str>) {
-    o.key(name)
-    o.open("[")
-    for v in values { o.string(v) }
-    o.close("]")
-}
-
-pub fn pickle_json(p: gherkin.Pickle, uri: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false }
+pub fn pickle_json(p: Pickle, uri: str, prefix: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false, prefix: prefix.clone() }
     o.open("{")
     o.key("pickle")
     o.open("{")
-    o.strings("astNodeIds", p.ast_node_ids)
-    o.field("id", p.id)
+    o.ids("astNodeIds", p.ast_node_ids)
+    o.id("id", p.id)
     o.field("language", p.language)
     o.location(p.location)
     o.field("name", p.name)
@@ -284,8 +289,8 @@ pub fn pickle_json(p: gherkin.Pickle, uri: str) -> str {
             }
             o.close("}")
         }
-        o.strings("astNodeIds", s.ast_node_ids)
-        o.field("id", s.id)
+        o.ids("astNodeIds", s.ast_node_ids)
+        o.id("id", s.id)
         o.field("text", s.text)
         o.field("type", s.kind)
         o.close("}")
@@ -295,7 +300,7 @@ pub fn pickle_json(p: gherkin.Pickle, uri: str) -> str {
     o.open("[")
     for t in p.tags {
         o.open("{")
-        o.field("astNodeId", t.ast_node_id)
+        o.id("astNodeId", t.ast_node_id)
         o.field("name", t.name)
         o.close("}")
     }
@@ -306,8 +311,8 @@ pub fn pickle_json(p: gherkin.Pickle, uri: str) -> str {
     o.text.clone()
 }
 
-pub fn error_json(e: gherkin.ParseError, uri: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false }
+pub fn error_json(e: ParseError, uri: str) -> str {
+    let o: Out = Out { text: "".clone(), sep: false, prefix: "".clone() }
     o.open("{")
     o.key("parseError")
     o.open("{")
