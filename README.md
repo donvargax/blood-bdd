@@ -232,6 +232,12 @@ A sentence that ends in `:` takes what is written below the step, as further par
 table as `Vec<Vec<str>>` (header row included), a doc string as `str` (no final newline), both in
 the order written. The compiler checks every call, in the generated file.
 
+A step may live in a namespace other than the generated file's (`ns` in `bdd.Project`), in this
+package or in one it depends on. The generator then calls it by its full name, and writes a short
+name in its `needs` row in full too: `needs { Notes }` in `namespace drive` becomes `drive.Notes`.
+Everything else is copied as you wrote it, so write full names (`drive.Missing`) in a step's
+`fails` row and in the driver blocks below.
+
 **Fail with `bdd`, never `assert`.** In Blood, a failed `assert` ends the test where it stands:
 no `defer` runs and no layer cleans up. Use these, and give the step `fails { bdd.Failed }`:
 

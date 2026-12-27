@@ -281,3 +281,32 @@ Feature: Generating tests from feature files
     Then the exit status is 2
     And it says "usage:"
     And there is no generated file
+
+  @ID-GEN-22
+  Scenario: A step in another namespace may write a short name in its needs row
+    Given the file "steps_tests.blood" holds:
+      """
+      // @driver in-process
+      // provide { drive.Fake }
+      // @end
+      // @driver binary
+      // provide { drive.Real }
+      // @end
+      namespace drive
+
+      /// @step a count of {int}
+      pub fn count(n: u64) needs { Notes, std.sys.Fs } {}
+
+      /// @step I add {int}
+      pub fn add(n: u64) needs { drive.Notes, Tally<u64>, other.Log } {}
+
+      namespace demo
+
+      /// @step the count is {int}
+      pub fn is_count(n: u64) needs { Clock } {}
+      """
+    When I generate
+    Then it succeeds
+    And the generated file contains:
+      | line                                                                                        |
+      | fn sc_id_add_01(mut bdd_at: str) needs { drive.Notes, std.sys.Fs, drive.Tally<u64>, other.Log, Clock } |
