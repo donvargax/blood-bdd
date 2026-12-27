@@ -21,7 +21,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@3f22768dc6382ed4960dc44fae322d6aa708b9a3 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -165,8 +165,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@3f22768dc6382ed4960dc44fae322d6aa708b9a3 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@3f22768dc6382ed4960dc44fae322d6aa708b9a3 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -273,7 +273,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@3f22768dc6382ed4960dc44fae322d6aa708b9a3 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
