@@ -2,7 +2,8 @@
 /// configuration, waits until it says it is ready, and the layer stops it on clean-up. A layer can
 /// own a linear `std.sys.IoChild` as the one element of a `Vec` in a `Shared` mutex: an `Option`
 /// there cannot be replaced, and a `Vec` has `push_linear`, `pop_linear` and `drain_with`.
-namespace bdd
+/// A package of its own: in `bdd` it made every project grant `.Process` or fail `blood check`.
+namespace bdd.child
 
 /// How a child ended. `stderr` is the last 2000 bytes of what it wrote there.
 pub struct Exited {
@@ -14,9 +15,9 @@ pub service Child {
     /// Starts `cmd` and returns the first line of its stdout that contains `ready`. Fails when the
     /// program cannot be run, when it exits first (the message has its status and stderr), and when
     /// no such line comes in `within_ms`. One child at a time: the one before is stopped.
-    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { Failed }
+    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed }
     /// `.None` when the child is still running after `wait_ms`. Fails when none was started.
-    fn exited(wait_ms: u64) -> Option<Exited> fails { Failed }
+    fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed }
 }
 
 /// Real processes. The child gets its own process group and a pipe on stdin, and is killed with
@@ -25,7 +26,7 @@ pub layer Process: Child needs { std.sys.Process } {
     let held: std.sync.Shared<std.sync.Mutex<Held>> = new_held()
     defer stop_all(move held)
 
-    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { Failed } {
+    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
         std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
             h.said = "".clone()
             try {
@@ -36,7 +37,7 @@ pub layer Process: Child needs { std.sys.Process } {
         let child: std.sys.IoChild = try {
             std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
         } catch {
-            std.sys.IoError { kind, .. } => { fail Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
+            std.sys.IoError { kind, .. } => { fail bdd.Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
         }
         let waited: Waited = wait_ready(mut child, ready, within_ms)
         // Held whatever happened, so that clean-up stops it and `exited` can be asked.
@@ -47,15 +48,15 @@ pub layer Process: Child needs { std.sys.Process } {
         match waited {
             .Line(line) => line.clone(),
             .Ended(how) => {
-                fail Failed {
+                fail bdd.Failed {
                     msg: "${cmd.program} exited with ${how.status} before a line with \"$ready\"; stderr: ${how.stderr}",
                 }
             }
-            .Silent => { fail Failed { msg: "${cmd.program} printed no line with \"$ready\" in $within_ms ms" } }
+            .Silent => { fail bdd.Failed { msg: "${cmd.program} printed no line with \"$ready\" in $within_ms ms" } }
         }
     }
 
-    fn exited(wait_ms: u64) -> Option<Exited> fails { Failed } {
+    fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed } {
         let seen: Seen = std.sync.Shared.with_mutex<Held, Seen>(held, |mut h: Held| -> Seen {
             try {
                 let child: std.sys.IoChild = std.Vec.pop_linear(mut h.children)?
@@ -72,7 +73,7 @@ pub layer Process: Child needs { std.sys.Process } {
             } catch { _ => .Never }
         })
         match seen {
-            .Never => { fail Failed { msg: "no child was started".clone() } }
+            .Never => { fail bdd.Failed { msg: "no child was started".clone() } }
             .Running => .None,
             .Gone(how) => .Some(how.clone()),
         }

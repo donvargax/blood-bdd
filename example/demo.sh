@@ -9,7 +9,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/repo" "$work/bin" "$work/seen"
-(cd "$repo" && cp -r workspace.blood package.lock gherkin bdd tool conformance example greeter greetergen testdata "$work/repo/")
+(cd "$repo" && cp -r workspace.blood package.lock gherkin bdd child tool conformance example greeter greetergen testdata "$work/repo/")
 git init -q "$work/repo" # Blood keeps its cache outside the checkout it works in.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$work/cache}"
 cd "$work/repo/example"

@@ -59,21 +59,21 @@ pub layer InProcess: Driver {
     }
 }
 
-/// The built server, as a child that `bdd.Child` owns and stops.
-pub layer Binary(move bin: str): Driver needs { bdd.Child, std.sys.Net } {
+/// The built server, as a child that `bdd.child.Child` owns and stops.
+pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
     let seen: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn serve(greeting: str) fails { bdd.Failed } {
         let cmd: std.sys.Command = std.sys.command(bin)
         cmd.args.push("--greeting".clone())
         cmd.args.push(greeting.clone())
-        let line: str = bdd.Child.start(cmd, "listening on ", 10000)?
+        let line: str = bdd.child.Child.start(cmd, "listening on ", 10000)?
         keep_port(seen, port_in(line)?)
     }
     fn get(path: str) fails { bdd.Failed } {
         let text: str = try { ask(kept_port(seen), path)? } catch {
             std.sys.IoError { kind, .. } => {
                 // Why it did not answer: it may be gone.
-                if bdd.Child.exited(1000)? is .Some(e) {
+                if bdd.child.Child.exited(1000)? is .Some(e) {
                     fail bdd.Failed { msg: "the server exited with ${e.status}; stderr: ${e.stderr}" }
                 }
                 fail bdd.Failed { msg: "cannot ask for $path: ${std.text.show(kind)}" }
@@ -88,7 +88,7 @@ pub layer Binary(move bin: str): Driver needs { bdd.Child, std.sys.Net } {
     fn code() -> u64 { kept_code(seen) }
     fn body() -> str { kept_body(seen) }
     fn stopped() -> u64 fails { bdd.Failed } {
-        let .Some(e) = bdd.Child.exited(5000)? else { fail bdd.Failed { msg: "the server is still running".clone() } }
+        let .Some(e) = bdd.child.Child.exited(5000)? else { fail bdd.Failed { msg: "the server is still running".clone() } }
         match e.status {
             .Code(c) => c.to_u64(),
             _ => { fail bdd.Failed { msg: "the server ended with ${e.status}".clone() } }
@@ -130,7 +130,7 @@ pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
 // @driver binary
 // provide { std.sys.Host }
 // let bin: str = program_path()?
-// provide { bdd.Process, Binary(move bin) }
+// provide { bdd.child.Process, Binary(move bin) }
 // @end
 
 // ---- the steps ----

@@ -3,5 +3,8 @@ Package {
     entry: "greeter.main"
     caps: [.Env, .Net, .Stdio]
     test_caps: [.Fs, .Process]
-    test_deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
+    test_deps: [
+        Dep { name: "bdd", caps: [.Fs, .Stdio] }
+        Dep { name: "bdd.child", caps: [.Fs, .Process, .Stdio] }
+    ]
 }

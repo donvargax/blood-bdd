@@ -33,7 +33,7 @@ test "ID-GREET-01-r1 The server says what it was configured to say [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
-            provide { bdd.Process, Binary(move bin) } {
+            provide { bdd.child.Process, Binary(move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_greet_01_r1(mut bdd_at)? } catch {
@@ -80,7 +80,7 @@ test "ID-GREET-01-r2 The server says what it was configured to say [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
-            provide { bdd.Process, Binary(move bin) } {
+            provide { bdd.child.Process, Binary(move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_greet_01_r2(mut bdd_at)? } catch {
@@ -127,7 +127,7 @@ test "ID-GREET-02 An unknown page [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
-            provide { bdd.Process, Binary(move bin) } {
+            provide { bdd.child.Process, Binary(move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_greet_02(mut bdd_at)? } catch {
@@ -176,7 +176,7 @@ test "ID-GREET-03 The server stops when asked [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
-            provide { bdd.Process, Binary(move bin) } {
+            provide { bdd.child.Process, Binary(move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_greet_03(mut bdd_at)? } catch {
