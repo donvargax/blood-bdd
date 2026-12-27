@@ -1,0 +1,152 @@
+/// The steps, one set for both drivers, and the two drivers. A step reaches the program only
+/// through `Driver`, and fails with `bdd.check` or `bdd.expect_eq`, never `assert`.
+namespace cart
+
+pub service Driver {
+    fn write_file(name: str, text: str)
+    fn read_file(name: str) -> str
+    fn has_file(name: str) -> bool
+    fn run_program(args: Vec<str>)
+    fn status() -> u64
+    fn out() -> str
+    fn err() -> str
+}
+
+priv struct Seen { status: u64, out: str, err: str }
+
+priv fn new_seen() -> std.sync.Shared<std.sync.Mutex<Seen>> {
+    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, out: "".clone(), err: "".clone() })
+}
+
+priv fn keep(c: std.sync.Shared<std.sync.Mutex<Seen>>, status: u64, out: str, err: str) {
+    std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () {
+        s.status = status
+        s.out = out.clone()
+        s.err = err.clone()
+    })
+}
+
+priv fn kept_status(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> u64 { std.sync.Shared.with_mutex<Seen, u64>(c, |mut s: Seen| -> u64 { s.status }) }
+priv fn kept_out(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str { std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.out.clone() }) }
+priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str { std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.err.clone() }) }
+
+/// In process: `run` called directly, the files in `std.sys.MemFs`, the output captured.
+pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
+    let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn write_file(name: str, text: str) {
+        try { std.sys.write_text(name, text)? } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>".clone() } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
+    fn run_program(args: Vec<str>) {
+        std.sys.Stdio.CaptureControl.clear_stdout()
+        std.sys.Stdio.CaptureControl.clear_stderr()
+        let code: u8 = run(args.view_of())
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
+        keep(last, code.to_u64(), out, err)
+    }
+    fn status() -> u64 { kept_status(last) }
+    fn out() -> str { kept_out(last) }
+    fn err() -> str { kept_err(last) }
+}
+
+/// The built program: a real folder, real files, a real process.
+pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
+    let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn write_file(name: str, text: str) {
+        try { std.sys.write_text(std.path.join(dir, name), text)? } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    fn read_file(name: str) -> str {
+        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>".clone() }
+    }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { _ => false } }
+    fn run_program(args: Vec<str>) {
+        let cmd: std.sys.Command = std.sys.command(bin)
+        for a in args { cmd.args.push(a.clone()) }
+        cmd.cwd = dir.clone()
+        try {
+            let o: std.sys.Output = std.sys.Process.run_status(cmd)?
+            let code: u64 = match o.status { .Code(c) => c.to_u64(), _ => 998 }
+            keep(last, code, o.stdout, o.stderr)
+        } catch { _ => { let _ = dbg("cannot run $bin") } }
+    }
+    fn status() -> u64 { kept_status(last) }
+    fn out() -> str { kept_out(last) }
+    fn err() -> str { kept_err(last) }
+}
+
+/// The built program under test, from `CART_BIN`. Unset is a failure, never a skip.
+pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
+    let .Some(path) = std.sys.Env.var("CART_BIN") else {
+        fail bdd.Failed { msg: "CART_BIN is not set: build the program and name it".clone() }
+    }
+    path
+}
+
+// ---- the drivers: what the generator writes around each scenario ----
+
+// @driver in-process
+// provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess }
+// @end
+
+// @driver binary
+// provide { std.sys.Host }
+// let bin: str = program_path()?
+// let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+// let dir: str = folder.keep()
+// defer std.sys.Fs.remove_tree(dir.clone())?
+// provide { Binary(move dir.clone(), move bin) }
+// @end
+
+// ---- the steps ----
+
+/// @step an empty folder
+pub fn empty_folder() needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.has_file("cart.txt"), "cart.txt is there already")?
+}
+
+/// @step the cart file contains:
+pub fn cart_file_contains(text: str) needs { Driver } {
+    Driver.write_file("cart.txt", "$text\n")
+}
+
+/// @step I run {string}
+pub fn i_run(line: str) needs { Driver } {
+    Driver.run_program(line.split(" "))
+}
+
+/// @step the exit code is {int}
+pub fn exit_code_is(code: u64) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("exit code (stderr: ${Driver.err()})", Driver.status(), code)?
+}
+
+/// @step stdout is {string}
+pub fn stdout_is_line(line: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("stdout", Driver.out(), "$line\n")?
+}
+
+/// @step stdout is:
+pub fn stdout_is(text: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("stdout", Driver.out(), "$text\n")?
+}
+
+/// @step stderr contains {string}
+pub fn stderr_contains(part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_contains("stderr", Driver.err(), part)?
+}
+
+/// @step the cart file is:
+pub fn cart_file_is(text: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("cart.txt", Driver.read_file("cart.txt"), "$text\n")?
+}
+
+/// @step the file {string} contains {string}
+pub fn file_contains(name: str, part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_contains(name, Driver.read_file(name), part)?
+}
+
+/// @step there is no file {string}
+pub fn no_file(name: str) needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.has_file(name), "$name is there")?
+}

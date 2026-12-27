@@ -1,0 +1,64 @@
+/// The program itself: arguments in, the cart file read and written, text out, an exit status.
+/// `main` only calls `run`, so the in-process scenarios call the same `run`.
+namespace cart
+
+/// 0 done, 1 refused by the cart's rules or a bad cart file, 2 wrong usage.
+pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let path: str = "cart.txt".clone()
+    let first: u64 = 0
+    if args.len() >= 2 && args[0] == "--file" {
+        path = args[1].clone()
+        first = 2
+    }
+    if first >= args.len() { return usage() }
+    let verb: str = args[first].clone()
+    let rest: u64 = args.len() - first - 1
+
+    let text: str = "".clone()
+    if try { std.sys.Fs.exists(path)? } catch { _ => { return complain("cannot read the cart file", 1) } } {
+        text = try { std.sys.Fs.read_text(path)? } catch { _ => { return complain("cannot read the cart file", 1) } }
+    }
+    let .Some(c) = parse(text) else { return complain("the cart file is damaged", 1) }
+
+    if verb == "show" && rest == 0 {
+        return say("${render(c)}total ${c.total()}\n")
+    }
+    if verb == "clear" && rest == 0 {
+        return change(path, c, .Clear, "cleared\n")
+    }
+    if (verb == "add" || verb == "remove") && rest == 2 {
+        let .Some(sku) = sku_from(args[first + 1]) else { return complain("unknown item ${args[first + 1]}", 1) }
+        let n: u64 = try { std.num.parse_u64(args[first + 2])? } catch { _ => { return usage() } }
+        if verb == "add" {
+            return change(path, c, .Add { sku, n }, "added $n ${sku.name()}\n")
+        }
+        return change(path, c, .Remove { sku, n }, "removed $n ${sku.name()}\n")
+    }
+    usage()
+}
+
+priv fn change(path: str, c: Cart, ch: Change, done: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    match apply(c, ch) {
+        .Ok(next) => {
+            try { std.sys.write_text(path, render(next))? } catch { _ => { return complain("cannot write the cart file", 1) } }
+            say(done)
+        }
+        .Err(.OverLimit) => complain("a cart holds at most $LIMIT of one item", 1),
+        .Err(.NotEnough) => complain("the cart does not hold that many", 1),
+        .Err(.Zero) => complain("the quantity must be at least 1", 1),
+    }
+}
+
+priv fn say(text: str) -> u8 needs { std.sys.Stdio } {
+    try { let _ = std.sys.Stdio.write_out(text)? } catch { _ => { return 1 } }
+    0
+}
+
+priv fn complain(text: str, status: u8) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("cart: $text")
+    status
+}
+
+priv fn usage() -> u8 needs { std.sys.Stdio } {
+    complain("usage: cart [--file PATH] add|remove ITEM N | show | clear", 2)
+}

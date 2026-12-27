@@ -1,0 +1,8 @@
+Package {
+    name: "cart"
+    entry: "cart.main"
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: [.Process]
+    deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

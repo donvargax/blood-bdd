@@ -1,0 +1,63 @@
+/// The domain's stateful property: any sequence of changes, each through the stored form, agrees
+/// with a reference cart written independently as three counters.
+namespace cart
+
+priv fn draw_change(mut t: std.Tape) -> Change {
+    let sku: Sku = match t.pick(3) { 0 => Sku.Apple, 1 => Sku.Pear, _ => Sku.Bread }
+    // Small numbers mostly, sometimes near the limit, so both refusals are reached.
+    let n: u64 = if t.bool() { t.pick(4) } else { 96 + t.pick(6) }
+    match t.pick(8) {
+        0 => Change.Clear,
+        1 | 2 | 3 => Change.Remove { sku, n },
+        _ => Change.Add { sku, n },
+    }
+}
+
+test "cart agrees with the reference over any sequence of changes" {
+    verify.property(seed: 7, trials: 500) { mut t =>
+        let real: Cart = Cart {}
+        let ref_qty: Vec<u64> = [0u64, 0u64, 0u64]
+        let steps: u64 = t.pick(12)
+        let agree: bool = true
+        for _i in 0..steps {
+            let ch: Change = draw_change(mut t)
+            let loaded: Cart = parse(render(real)) ?? Cart { apple: 100000 }
+            let got = apply(loaded, ch)
+            // The reference: whether it is allowed, and the counters after.
+            let allowed: bool = match ch {
+                .Add { sku, n } => {
+                    let i: u64 = index(sku)
+                    let ok: bool = n >= 1 && ref_qty[i] + n <= 99
+                    if ok { ref_qty[i] = ref_qty[i] + n }
+                    ok
+                }
+                .Remove { sku, n } => {
+                    let i: u64 = index(sku)
+                    let ok: bool = n >= 1 && n <= ref_qty[i]
+                    if ok { ref_qty[i] = ref_qty[i] - n }
+                    ok
+                }
+                .Clear => {
+                    ref_qty[0] = 0
+                    ref_qty[1] = 0
+                    ref_qty[2] = 0
+                    true
+                }
+            }
+            match got {
+                .Ok(next) => {
+                    real = next
+                    if !allowed { agree = false }
+                }
+                .Err(_) => { if allowed { agree = false } }
+            }
+            if real.apple != ref_qty[0] || real.pear != ref_qty[1] || real.bread != ref_qty[2] { agree = false }
+            if real.total() != ref_qty[0] * 50 + ref_qty[1] * 70 + ref_qty[2] * 300 { agree = false }
+        }
+        agree
+    }
+}
+
+priv fn index(s: Sku) -> u64 {
+    match s { .Apple => 0, .Pear => 1, .Bread => 2 }
+}

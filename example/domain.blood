@@ -1,0 +1,86 @@
+/// The cart's rules, pure: no files, no output. `domain_tests.blood` holds the stateful property.
+namespace cart
+
+/// The most of one item a cart may hold.
+pub const LIMIT: u64 = 99
+
+@derive(Copy, Eq, Show)
+pub enum Sku { Apple, Pear, Bread }
+
+pub fn Sku.name(s: Sku) -> str {
+    match s { .Apple => "apple", .Pear => "pear", .Bread => "bread" }
+}
+
+pub fn Sku.cents(s: Sku) -> u64 {
+    match s { .Apple => 50, .Pear => 70, .Bread => 300 }
+}
+
+pub fn sku_from(name: str) -> Option<Sku> {
+    if name == "apple" { .Some(.Apple) }
+    else if name == "pear" { .Some(.Pear) }
+    else if name == "bread" { .Some(.Bread) }
+    else { .None }
+}
+
+@derive(Copy, Eq, Show)
+pub struct Cart { pub apple: u64 = 0, pub pear: u64 = 0, pub bread: u64 = 0 }
+
+pub fn Cart.qty(c: Cart, s: Sku) -> u64 {
+    match s { .Apple => c.apple, .Pear => c.pear, .Bread => c.bread }
+}
+
+pub fn Cart.with(c: Cart, s: Sku, n: u64) -> Cart {
+    match s {
+        .Apple => Cart { apple: n, pear: c.pear, bread: c.bread },
+        .Pear => Cart { apple: c.apple, pear: n, bread: c.bread },
+        .Bread => Cart { apple: c.apple, pear: c.pear, bread: n },
+    }
+}
+
+pub fn Cart.total(c: Cart) -> u64 {
+    c.apple * Sku.Apple.cents() + c.pear * Sku.Pear.cents() + c.bread * Sku.Bread.cents()
+}
+
+@derive(Copy, Show)
+pub enum Change { Add { sku: Sku, n: u64 }, Remove { sku: Sku, n: u64 }, Clear }
+
+@derive(Copy, Eq, Show)
+pub enum Refusal { OverLimit, NotEnough, Zero }
+
+pub fn apply(c: Cart, change: Change) -> Result<Cart, Refusal> {
+    match change {
+        .Add { sku, n } => {
+            if n == 0 { return .Err(.Zero) }
+            if n > LIMIT - c.qty(sku) { return .Err(.OverLimit) }
+            .Ok(c.with(sku, c.qty(sku) + n))
+        }
+        .Remove { sku, n } => {
+            if n == 0 { return .Err(.Zero) }
+            if n > c.qty(sku) { return .Err(.NotEnough) }
+            .Ok(c.with(sku, c.qty(sku) - n))
+        }
+        .Clear => .Ok(Cart {}),
+    }
+}
+
+/// The stored form: one `name qty` line per item held.
+pub fn render(c: Cart) -> str {
+    let out: str = "".clone()
+    for s in [Sku.Apple, Sku.Pear, Sku.Bread] {
+        if c.qty(s) > 0 { out.push("${s.name()} ${c.qty(s)}\n") }
+    }
+    out
+}
+
+pub fn parse(text: str) -> Option<Cart> {
+    let c: Cart = Cart {}
+    for line in text.lines() {
+        let words = line.split(" ")
+        if words.len() != 2 { return .None }
+        let .Some(sku) = sku_from(words[0]) else { return .None }
+        let n: u64 = try { std.num.parse_u64(words[1])? } catch { _ => { return .None } }
+        if n == 0 || n > LIMIT || c.qty(sku) != 0 { return .None }
+        c = c.with(sku, n)
+    }
+    .Some(c)
+}

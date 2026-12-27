@@ -1,0 +1,6 @@
+/// The wiring the in-process scenarios cannot see: arguments from the system, exit status back.
+namespace cart
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    run(std.os.args())
+}

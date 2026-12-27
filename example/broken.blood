@@ -1,0 +1,8 @@
+/// The same program with one deliberate fault in its wiring: the exit status is dropped. Build it
+/// as `cart.broken.main` and give it to the scenarios to see that only the built program shows it.
+namespace cart.broken
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let _ = cart.run(std.os.args())
+    0
+}
