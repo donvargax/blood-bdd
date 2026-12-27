@@ -1,7 +1,10 @@
 # The release, called by ci.yml on a push to main once every check is green. git-cliff reads the
 # commits since the last tag (cliff.toml), chooses the version and writes the notes; when no commit
 # calls for one, nothing is published. A release is a tag and its notes, since Blood installs a
-# library from the tag. GitHub creates the tag as it publishes the release.
+# library from the tag, and records the version the package declares there. So the tag is on a
+# commit of this workflow's own, which writes the new version into each package.blood and goes to
+# main together with the tag. If main has moved on meanwhile, the push is refused whole and the
+# newer commit's run releases.
 on:
   workflow_call:
 
@@ -41,4 +44,11 @@ jobs:
           echo "Releasing $next (last: ${last:-none})." | tee -a "$GITHUB_STEP_SUMMARY"
           git cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
-          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --notes-file "$RUNNER_TEMP/notes.md"
+          sh .github/versions.sh set "$next"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore(release): $next"
+          sh .github/versions.sh check "$next" # the tree the tag will name
+          git tag "$next"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$next"
+          gh release create "$next" --verify-tag --title "$next" --notes-file "$RUNNER_TEMP/notes.md"

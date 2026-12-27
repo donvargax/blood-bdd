@@ -485,7 +485,11 @@ The commit subjects since the last tag choose the version, so write them as
 A change to the documentation alone is `docs:` and releases nothing: it is read on `main`. The
 largest step among the commits wins. The rule is applied by
 [git-cliff](https://git-cliff.org/) with [`cliff.toml`](cliff.toml), which also writes the notes.
-The `version` in each `package.blood` is not the release's version: the tag is.
+The release also writes its version into each `package.blood` that carries one, so your
+`package.lock` records the same version as the tag you installed (`v0.2.0` and earlier record
+`0.1.0`). It does that in a `chore(release): …` commit, which it pushes to `main` with the tag:
+pull after a release, and don't edit those versions by hand. CI fails if one differs from the
+last tag.
 
 ## Licence
 

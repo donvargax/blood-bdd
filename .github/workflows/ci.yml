@@ -30,6 +30,10 @@ jobs:
       BLOOD_TOOLCHAIN: local # the compiler installed below, whatever the workspace pins
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the last tag, for the version check
+      - name: Package versions match the last release
+        run: sh .github/versions.sh check "$(git describe --tags --abbrev=0 --match 'v[0-9]*')"
       - name: Install Blood
         env:
           VERSION: ${{ matrix.blood }}
