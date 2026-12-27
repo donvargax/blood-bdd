@@ -3,7 +3,7 @@
 namespace cart.gen
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(bdd.Project {
+    bdd.project_main(std.os.args(), bdd.Project {
         steps: ["steps_tests.blood".clone()],
         features: ["features".clone()],
         out: "scenarios_tests.blood".clone(),

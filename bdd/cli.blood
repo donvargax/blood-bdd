@@ -3,9 +3,8 @@ namespace bdd
 
 priv const USAGE: str = "usage: [--check] --namespace NS --program CALL --out FILE --steps FILE... FEATURE..."
 
-/// For a project's own `main`: its only argument is `--check`.
-pub fn project_main(project: Project) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    let args: Vec<str> = std.os.args()
+/// For a project's own `main`, which passes its arguments: the only one there is is `--check`.
+pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     if args.is_empty() { return run(project, false) }
     if args.len() == 1 && args[0] == "--check" { return run(project, true) }
     std.sys.Stdio.eprintln("usage: [--check]")
