@@ -57,12 +57,10 @@ test "ID-CLI-13 A project's own generator has the same codes and problems" {
         assert not_here.contains(r#""rule":"flags.unknown""#)
         let word: str = project_run(["--json".clone(), "check".clone()], 80)
         assert word.contains(r#""rule":"args.unexpected""#)
-        let unset: str = project_run(["--collect".clone(), "--json".clone()], 80)
-        assert unset.contains(r#""rule":"record.unset""#)
         let help: str = project_run(["-h".clone()], 0)
-        assert help.contains("usage: [--check | --collect] [--json]")
+        assert help.contains("usage: [--check] [--json]")
         let object: str = project_run(["--help".clone(), "--json".clone()], 0)
-        assert object.starts_with(r#"{"schema":1,"ok":true,"help":"usage: [--check | --collect] [--json]"#)
+        assert object.starts_with(r#"{"schema":1,"ok":true,"help":"usage: [--check] [--json]"#)
         assert object.lines().len() == 1
     }
 }
@@ -77,5 +75,29 @@ test "ID-CLI-14 A file that is not UTF-8 is a usage error" {
         let out: str = project_run(["--json".clone()], 80)
         assert out.contains(r#""rule":"input.not-utf8""#)
         assert out.contains(r#""file":"a.feature""#)
+    }
+}
+
+@tag("id-cli-19")
+test "ID-CLI-19 A project's own collector is an entry apart, with the same codes" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
+        let project: bdd.Project = bdd.Project {
+            steps: ["steps_tests.blood".clone()],
+            features: ["a.feature".clone()],
+            out: "out_tests.blood".clone(),
+            ns: "demo".clone(),
+            program: "app.entry()".clone(),
+        }
+        assert bdd.collect_main(["--json".clone()], project) == 80
+        assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"record.unset""#)
+        std.sys.Stdio.CaptureControl.clear_stdout()
+        project.record = "rec".clone()
+        assert bdd.collect_main(["--json".clone()], project) == 82
+        assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"record.empty""#)
+        std.sys.Stdio.CaptureControl.clear_stdout()
+        assert bdd.collect_main(["--check".clone(), "--json".clone()], project) == 80
+        assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"flags.unknown""#)
     }
 }

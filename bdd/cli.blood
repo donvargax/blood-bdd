@@ -1,19 +1,18 @@
-/// The two ways to run the generator: a `Project` written in the caller's `main`, or flags. Both
+/// The two ways to run the generator: a `Project` written in the caller's `main`, or flags; and the
+/// same two for collecting a record, which is an entry of its own, not a flag or a command. All
 /// read their arguments with `read_args` and end through `bdd.exitcode`. The rules are in
 /// docs/CLI.md: change it, the help here and the README with the command line.
 namespace bdd
 
-priv const PROJECT_USAGE: str = "usage: [--check | --collect] [--json]"
+priv const PROJECT_USAGE: str = "usage: [--check] [--json]"
 
-priv const USAGE: str = "usage: [--check | --collect] [--json] [--record DIR] --namespace NS --program CALL --out FILE --steps FILE... [--only in-process|binary] FEATURE... (--program may be left out with --only)"
+priv const USAGE: str = "usage: [--check] [--json] --namespace NS --program CALL --out FILE --steps FILE... [--only in-process|binary] [--record DIR] FEATURE... (--program may be left out with --only)"
 
 priv const COMMON_FLAGS: str = r#"
   --check     Write nothing: compare the file with what would be written, and exit 1 if it is stale.
-  --collect   After a recorded run: join its parts into record.ndjson in the record folder, and
-              remove the parts it read. Not with --check.
   --json      Print one object on stdout, on success and for help too:
               {"schema":1,"ok":true,"help":"…"}
-              {"schema":1,"ok":true,"out":"FILE","mode":"write"}  (mode: write, check or collect)
+              {"schema":1,"ok":true,"out":"FILE","mode":"write"}  (mode: write or check)
               {"schema":1,"ok":false,"problems":[{"rule":"…","message":"…","fix":"…","exit":1,…}]}
   -h, --help  Print this and exit 0.
 "#
@@ -23,7 +22,7 @@ Exit codes:
   0    Success.
   1    A check said no: the features or steps are refused, or --check found a stale file.
   80   A usage error: a bad flag or argument, a path that cannot be used, a file not UTF-8.
-  82   A requirement not met: no permission to read or write a file, or nothing to collect.
+  82   A requirement not met: no permission to read or write a file.
   100  An internal error.
 A run with several problems exits with the first of 80, 100, 82, 1 that one of them has.
 A crash of the program itself (a Blood trap) exits 101.
@@ -35,7 +34,6 @@ Report problems at https://github.com/donvargax/blood-bdd/issues
 priv struct Args {
     help: bool,
     check: bool,
-    collect: bool,
     json: bool,
     flags: Vec<str>,
     values: Vec<str>,
@@ -54,7 +52,6 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
     let out: Args = Args {
         help: false,
         check: false,
-        collect: false,
         json: false,
         flags: Vec.new<str>(),
         values: Vec.new<str>(),
@@ -83,7 +80,7 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
         } catch { NotFound => {} }
         let takes: bool = false
         for flag in valued { if flag == name { takes = true } }
-        if name == "-h" || name == "--help" || name == "--check" || name == "--collect" || name == "--json" {
+        if name == "-h" || name == "--help" || name == "--check" || name == "--json" {
             if given is .Some(value) {
                 out.problems.push(usage_problem("flags.switch-value", "$name takes no value: $value", "flag", name))
                 // Whoever wrote --json=… reads the refusal as data.
@@ -91,9 +88,6 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
             } else if name == "--check" {
                 if out.check { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
                 out.check = true
-            } else if name == "--collect" {
-                if out.collect { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
-                out.collect = true
             } else if name == "--json" {
                 if out.json { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
                 out.json = true
@@ -141,15 +135,7 @@ priv fn refuse_line(problems: [bdd.exitcode.Problem], as_json: bool, usage: str)
     status
 }
 
-/// `--collect` reads a run's record; `--check` compares the file. One run does one of them.
-priv fn one_of_check_and_collect(mut line: Args) {
-    if line.check && line.collect {
-        line.problems.push(usage_problem("flags.conflict", "--check and --collect cannot both be given", "flag", "--collect"))
-    }
-}
-
-/// For a project's own `main`, which passes its arguments: `--check`, `--collect` (after a
-/// recorded run), `--json` and `--help`.
+/// For a project's own `main`, which passes its arguments: `--check`, `--json` and `--help`.
 pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let none: Vec<str> = Vec.new<str>()
     let line: Args = read_args(args, none.view_of(), "")
@@ -157,26 +143,12 @@ pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std
         return help("$PROJECT_USAGE\n\nWrites this project's test file from its feature files.\n$COMMON_FLAGS\nExample: blood run NAMESPACE.main -- --check\n$EXITS", line.json)
     }
     for word in line.positionals { line.problems.push(usage_problem("args.unexpected", "unexpected argument $word", "argument", word)) }
-    one_of_check_and_collect(mut line)
     if !line.problems.is_empty() { return refuse_line(line.problems.view_of(), line.json, PROJECT_USAGE) }
-    if line.collect { return collect_reporting(project, line.json) }
     run_reporting(project, line.check, line.json)
 }
 
-/// Everything given as flags.
-pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
-    let valued: [str; 6] = ["--steps", "--out", "--namespace", "--program", "--only", "--record"]
-    let line: Args = read_args(args, valued, "--steps")
-    if line.help {
-        return help("$USAGE\n\nWrites a test file from feature files. FEATURE is a .feature file or a folder of them.\n$COMMON_FLAGS  --namespace NS, --program CALL, --out FILE, --steps FILE (may be repeated),\n  --only in-process|binary, --record DIR (tests that record into DIR). --flag=value works too, and -- ends the flags.\n\nExample: blood run tool.main -- --namespace demo --program 'main()' --steps steps_tests.blood --out scenarios_tests.blood features\n$EXITS", line.json)
-    }
-    let project: Project = Project {
-        steps: Vec.new<str>(),
-        features: line.positionals.clone(),
-        out: "".clone(),
-        ns: "".clone(),
-        program: "".clone(),
-    }
+/// Puts the values of the flags into `project`.
+priv fn fill(mut project: Project, mut line: Args) {
     for i in 0..line.flags.len() {
         let flag: str = line.flags[i].clone()
         let value: str = line.values[i].clone()
@@ -193,7 +165,23 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
                 bdd.exitcode.text("value", value)))
         }
     }
-    one_of_check_and_collect(mut line)
+}
+
+/// Everything given as flags.
+pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let valued: [str; 6] = ["--steps", "--out", "--namespace", "--program", "--only", "--record"]
+    let line: Args = read_args(args, valued, "--steps")
+    if line.help {
+        return help("$USAGE\n\nWrites a test file from feature files. FEATURE is a .feature file or a folder of them.\n$COMMON_FLAGS  --namespace NS, --program CALL, --out FILE, --steps FILE (may be repeated),\n  --only in-process|binary, --record DIR (the tests record into DIR). --flag=value works too, and -- ends the flags.\n\nExample: blood run tool.main -- --namespace demo --program 'main()' --steps steps_tests.blood --out scenarios_tests.blood features\n$EXITS", line.json)
+    }
+    let project: Project = Project {
+        steps: Vec.new<str>(),
+        features: line.positionals.clone(),
+        out: "".clone(),
+        ns: "".clone(),
+        program: "".clone(),
+    }
+    fill(mut project, mut line)
     // Missing flags are only worth saying about a line that could be read.
     if line.problems.is_empty() {
         if project.steps.is_empty() { line.problems.push(usage_problem("flags.missing", "--steps is missing", "flag", "--steps")) }
@@ -204,14 +192,82 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
         if project.program.is_empty() && project.only is .Both && !has_only_line(project) {
             line.problems.push(usage_problem("flags.missing", "--program is missing", "flag", "--program"))
         }
-        if line.collect && project.record.is_empty() {
-            line.problems.push(usage_problem("flags.missing", "--record is missing", "flag", "--record"))
-        }
         if project.features.is_empty() {
             line.problems.push(bdd.exitcode.problem("args.missing", "no FEATURE is named", "Run with --help for the flags.", bdd.exitcode.USAGE))
         }
     }
     if !line.problems.is_empty() { return refuse_line(line.problems.view_of(), line.json, USAGE) }
-    if line.collect { return collect_reporting(project, line.json) }
     run_reporting(project, line.check, line.json)
+}
+
+priv const COLLECT_PROJECT_USAGE: str = "usage: [--json]"
+
+priv const COLLECT_USAGE: str = "usage: [--json] --record DIR --namespace NS --steps FILE... [--only in-process|binary] FEATURE..."
+
+priv const COLLECT_FLAGS: str = r#"
+  --json      Print one object on stdout, on success and for help too:
+              {"schema":1,"ok":true,"help":"…"}
+              {"schema":1,"ok":true,"out":"DIR/record.ndjson","mode":"collect"}
+              {"schema":1,"ok":false,"problems":[{"rule":"…","message":"…","fix":"…","exit":1,…}]}
+  -h, --help  Print this and exit 0.
+"#
+
+priv const COLLECT_EXITS: str = r#"
+Exit codes:
+  0    Success.
+  1    A check said no: the features or steps are refused.
+  80   A usage error: a bad flag or argument, no record folder, a path that cannot be used, a file
+       not UTF-8.
+  82   A requirement not met: nothing to collect, or no permission to read or write a file.
+  100  An internal error.
+A run with several problems exits with the first of 80, 100, 82, 1 that one of them has.
+A crash of the program itself (a Blood trap) exits 101.
+
+Report problems at https://github.com/donvargax/blood-bdd/issues
+"#
+
+/// `--check` is the generator's: `read_args` knows it for every line.
+priv fn no_check(mut line: Args) {
+    if line.check { line.problems.push(usage_problem("flags.unknown", "unknown flag --check", "flag", "--check")) }
+}
+
+/// Collects a recorded run for a project's own `main`, one apart from the generator's.
+pub fn collect_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let none: Vec<str> = Vec.new<str>()
+    let line: Args = read_args(args, none.view_of(), "")
+    if line.help {
+        return help("$COLLECT_PROJECT_USAGE\n\nJoins the parts a recorded run left into record.ndjson, and removes the parts it read.\n$COLLECT_FLAGS\nExample: blood run NAMESPACE.collect.main\n$COLLECT_EXITS", line.json)
+    }
+    no_check(mut line)
+    for word in line.positionals { line.problems.push(usage_problem("args.unexpected", "unexpected argument $word", "argument", word)) }
+    if !line.problems.is_empty() { return refuse_line(line.problems.view_of(), line.json, COLLECT_PROJECT_USAGE) }
+    collect_reporting(project, line.json)
+}
+
+/// Collects a recorded run, everything given as flags.
+pub fn collect_cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let valued: [str; 4] = ["--steps", "--namespace", "--only", "--record"]
+    let line: Args = read_args(args, valued, "--steps")
+    if line.help {
+        return help("$COLLECT_USAGE\n\nJoins the parts a recorded run left into DIR/record.ndjson, and removes the parts it read.\nFEATURE is as for the generator.\n$COLLECT_FLAGS  --record DIR, --namespace NS, --steps FILE (may be repeated), --only in-process|binary.\n\nExample: blood run tool.collect.main -- --record record --namespace demo --steps steps_tests.blood features\n$COLLECT_EXITS", line.json)
+    }
+    let project: Project = Project {
+        steps: Vec.new<str>(),
+        features: line.positionals.clone(),
+        out: "".clone(),
+        ns: "".clone(),
+        program: "".clone(),
+    }
+    no_check(mut line)
+    fill(mut project, mut line)
+    if line.problems.is_empty() {
+        if project.record.is_empty() { line.problems.push(usage_problem("flags.missing", "--record is missing", "flag", "--record")) }
+        if project.steps.is_empty() { line.problems.push(usage_problem("flags.missing", "--steps is missing", "flag", "--steps")) }
+        if project.ns.is_empty() { line.problems.push(usage_problem("flags.missing", "--namespace is missing", "flag", "--namespace")) }
+        if project.features.is_empty() {
+            line.problems.push(bdd.exitcode.problem("args.missing", "no FEATURE is named", "Run with --help for the flags.", bdd.exitcode.USAGE))
+        }
+    }
+    if !line.problems.is_empty() { return refuse_line(line.problems.view_of(), line.json, COLLECT_USAGE) }
+    collect_reporting(project, line.json)
 }

@@ -1,7 +1,8 @@
 /// The record of a run, in the Cucumber Messages format. `blood test` has no hook before or after
 /// a run, so each generated test writes its events to a part of its own, `DIR/parts/CASE.DRIVER`,
-/// one line each as they happen; `collect` reads the parts and the feature files afterwards and
-/// writes `DIR/record.ndjson`. A library cannot `dbg`, so a write that failed is told by `finish`.
+/// one line each as they happen; collecting reads the parts and the feature files afterwards and
+/// writes `DIR/record.ndjson`. The layer that writes the parts is the package `bdd.recorder`: it
+/// needs `.Clock`, and a package's `caps` are asked of everyone who installs it, so `bdd` must not.
 namespace bdd
 
 /// What a step declares in its `needs` row to attach a file to the record. `begin`, `passed`,
@@ -28,70 +29,8 @@ pub layer NoRecord: Record {
     fn finish() -> str { "".clone() }
 }
 
-priv struct Writing { steps: u64, trouble: str }
-
-priv fn part_path(dir: str, part: str) -> str { std.path.join(std.path.join(dir, "parts"), part) }
-
-priv fn base64(text: str) -> str { std.enc.base64_str(std.bytes.of_str(text).view_of(), std.enc.Base64.Standard) }
-
-priv fn now() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns }
-
-priv fn append(path: str, line: str) needs { std.sys.Fs } fails { std.sys.IoError } {
-    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Append)?
-    defer std.sys.Fs.close_quiet(move fd)
-    std.sys.Fs.write_all(fd, "$line\n")?
-}
-
-priv fn start(dir: str, part: str) -> std.sync.Shared<std.sync.Mutex<Writing>> needs { std.sys.Fs, std.sys.Clock } {
-    let trouble: str = "".clone()
-    try {
-        std.sys.Fs.make_dir_all(std.path.join(dir, "parts"))?
-        std.sys.write_text(part_path(dir, part), "start ${now()}\n")?
-    } catch { std.sys.IoError { path, .. } => { trouble = "cannot write the record: $path".clone() } }
-    std.sync.Shared.new_mutex<Writing>(Writing { steps: 0, trouble })
-}
-
-priv fn note(state: std.sync.Shared<std.sync.Mutex<Writing>>, path: str, line: str) needs { std.sys.Fs } {
-    try { append(path, line)? } catch {
-        std.sys.IoError { path, .. } => {
-            std.sync.Shared.with_mutex<Writing, ()>(state, |mut w: Writing| -> () {
-                w.trouble = "cannot write the record: $path".clone()
-            })
-        }
-    }
-}
-
-priv fn begun(state: std.sync.Shared<std.sync.Mutex<Writing>>) -> u64 {
-    std.sync.Shared.with_mutex<Writing, u64>(state, |mut w: Writing| -> u64 { w.steps })
-}
-
-/// The step events are about: the one begun last.
-priv fn current(state: std.sync.Shared<std.sync.Mutex<Writing>>) -> u64 {
-    let n: u64 = begun(state)
-    if n == 0 { 0 } else { n - 1 }
-}
-
-pub layer Recorder(move dir: str, move part: str): Record needs { std.sys.Fs, std.sys.Clock } {
-    let state: std.sync.Shared<std.sync.Mutex<Writing>> = start(dir, part)
-    fn on() -> bool { true }
-    fn attach(name: str, media_type: str, data: [u8]) {
-        let body: str = std.enc.base64_str(data, std.enc.Base64.Standard)
-        note(state, part_path(dir, part), "attach ${current(state)} ${now()} ${base64(name)} ${base64(media_type)} $body")
-    }
-    fn begin() {
-        let n: u64 = begun(state)
-        std.sync.Shared.with_mutex<Writing, ()>(state, |mut w: Writing| -> () { w.steps = w.steps + 1 })
-        note(state, part_path(dir, part), "begin $n ${now()}")
-    }
-    fn passed() { note(state, part_path(dir, part), "passed ${current(state)} ${now()}") }
-    fn failed(message: str) {
-        note(state, part_path(dir, part), "failed ${current(state)} ${now()} ${base64(message)}")
-    }
-    fn finish() -> str {
-        note(state, part_path(dir, part), "finish ${now()}")
-        std.sync.Shared.with_mutex<Writing, str>(state, |mut w: Writing| -> str { w.trouble.clone() })
-    }
-}
+/// Where a test writes its events, and where `collect` looks for them.
+pub fn part_path(dir: str, part: str) -> str { std.path.join(std.path.join(dir, "parts"), part) }
 
 // ---- putting the parts together ----
 
@@ -269,12 +208,7 @@ priv fn messages(project: Project, cases: Vec<Case>, mut used: Vec<str>) -> Opti
 }
 
 /// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts it
-/// read, so the next record starts empty. Says what is wrong on stderr and returns the exit
-/// status, one of `bdd.exitcode`'s.
-pub fn collect(project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
-    collect_reporting(project, false)
-}
-
+/// read, so the next record starts empty. Gives the exit status, one of `bdd.exitcode`'s.
 priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
     let out: str = std.path.join(project.record, "record.ndjson")

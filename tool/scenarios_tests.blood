@@ -43,10 +43,11 @@ test "ID-CLI-01 Success is one object with --json [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_01(mut bdd_at)? } catch {
@@ -101,10 +102,11 @@ test "ID-CLI-02-r1 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r1(mut bdd_at)? } catch {
@@ -159,10 +161,11 @@ test "ID-CLI-02-r2 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r2(mut bdd_at)? } catch {
@@ -217,10 +220,11 @@ test "ID-CLI-02-r3 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r3(mut bdd_at)? } catch {
@@ -275,10 +279,11 @@ test "ID-CLI-02-r4 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r4(mut bdd_at)? } catch {
@@ -333,10 +338,11 @@ test "ID-CLI-02-r5 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r5(mut bdd_at)? } catch {
@@ -391,10 +397,11 @@ test "ID-CLI-02-r6 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r6(mut bdd_at)? } catch {
@@ -449,10 +456,11 @@ test "ID-CLI-02-r7 A refused command line is exit 80 and names what was wrong [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_02_r7(mut bdd_at)? } catch {
@@ -505,10 +513,11 @@ test "ID-CLI-03-r1 A line that lacks something is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_03_r1(mut bdd_at)? } catch {
@@ -561,10 +570,11 @@ test "ID-CLI-03-r2 A line that lacks something is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_03_r2(mut bdd_at)? } catch {
@@ -617,10 +627,11 @@ test "ID-CLI-03-r3 A line that lacks something is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_03_r3(mut bdd_at)? } catch {
@@ -673,10 +684,11 @@ test "ID-CLI-03-r4 A line that lacks something is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_03_r4(mut bdd_at)? } catch {
@@ -729,10 +741,11 @@ test "ID-CLI-03-r5 A line that lacks something is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_03_r5(mut bdd_at)? } catch {
@@ -789,10 +802,11 @@ test "ID-CLI-04 Without --json the problem is for a person, on stderr [binary]" 
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_04(mut bdd_at)? } catch {
@@ -849,10 +863,11 @@ test "ID-CLI-05-r1 Help is on stdout and exit 0, wherever it is asked for [binar
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_05_r1(mut bdd_at)? } catch {
@@ -909,10 +924,11 @@ test "ID-CLI-05-r2 Help is on stdout and exit 0, wherever it is asked for [binar
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_05_r2(mut bdd_at)? } catch {
@@ -961,10 +977,11 @@ test "ID-CLI-06 A flag takes its value after = too, and -- ends the flags [binar
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_06(mut bdd_at)? } catch {
@@ -1021,10 +1038,11 @@ test "ID-CLI-07-r1 What the features or steps cannot make a test of is exit 1 [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_07_r1(mut bdd_at)? } catch {
@@ -1081,10 +1099,11 @@ test "ID-CLI-07-r2 What the features or steps cannot make a test of is exit 1 [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_07_r2(mut bdd_at)? } catch {
@@ -1141,10 +1160,11 @@ test "ID-CLI-07-r3 What the features or steps cannot make a test of is exit 1 [b
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_07_r3(mut bdd_at)? } catch {
@@ -1197,10 +1217,11 @@ test "ID-CLI-08 A stale generated file is exit 1 under --check [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_08(mut bdd_at)? } catch {
@@ -1253,10 +1274,11 @@ test "ID-CLI-09-r1 A path that is not there is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_09_r1(mut bdd_at)? } catch {
@@ -1309,10 +1331,11 @@ test "ID-CLI-09-r2 A path that is not there is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_09_r2(mut bdd_at)? } catch {
@@ -1365,10 +1388,11 @@ test "ID-CLI-09-r3 A path that is not there is exit 80 [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_09_r3(mut bdd_at)? } catch {
@@ -1423,10 +1447,11 @@ test "ID-CLI-10 A run with several problems exits with the first in the preceden
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_10(mut bdd_at)? } catch {
@@ -1481,10 +1506,11 @@ test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_11(mut bdd_at)? } catch {
@@ -1539,10 +1565,11 @@ test "ID-CLI-12 A failure the generator cannot classify is an internal fault, ex
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_12(mut bdd_at)? } catch {
@@ -1597,10 +1624,11 @@ test "ID-CLI-15-r1 With --json, help is one object too [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_15_r1(mut bdd_at)? } catch {
@@ -1655,10 +1683,11 @@ test "ID-CLI-15-r2 With --json, help is one object too [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_15_r2(mut bdd_at)? } catch {
@@ -1713,10 +1742,11 @@ test "ID-CLI-15-r3 With --json, help is one object too [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_15_r3(mut bdd_at)? } catch {
@@ -1738,14 +1768,14 @@ fn sc_id_cli_16(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given a count of 1".clone())
     bdd_at = "tool/features/cli.feature:159: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/id_add_01.in-process".clone(), "start 1000000000\nfinish 1500000000".clone())
-    bdd_at = "tool/features/cli.feature:164: I generate with the arguments \"--record rec --collect --json\" added".clone()
-    generate_adding("--record rec --collect --json".clone())
+    bdd_at = "tool/features/cli.feature:164: I collect with the arguments \"--json\" added".clone()
+    collect_adding("--json".clone())
     bdd_at = "tool/features/cli.feature:165: the exit status is 0".clone()
     exit_status(0)?
     bdd_at = "tool/features/cli.feature:166: it prints only the line '{\"schema\":1,\"ok\":true,\"out\":\"rec/record.ndjson\",\"mode\":\"collect\"}'".clone()
     prints_only("{\"schema\":1,\"ok\":true,\"out\":\"rec/record.ndjson\",\"mode\":\"collect\"}".clone())?
-    bdd_at = "tool/features/cli.feature:167: I generate with the arguments \"--record rec --collect --json\" added".clone()
-    generate_adding("--record rec --collect --json".clone())
+    bdd_at = "tool/features/cli.feature:167: I collect with the arguments \"--json\" added".clone()
+    collect_adding("--json".clone())
     bdd_at = "tool/features/cli.feature:168: the exit status is 82".clone()
     exit_status(82)?
     bdd_at = "tool/features/cli.feature:169: it prints '\"rule\":\"record.empty\"'".clone()
@@ -1777,10 +1807,11 @@ test "ID-CLI-16 Collecting is one object with --json, and so is having nothing t
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_cli_16(mut bdd_at)? } catch {
@@ -1795,28 +1826,28 @@ test "ID-CLI-16 Collecting is one object with --json, and so is having nothing t
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
 }
 
-fn sc_id_cli_17(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+fn sc_id_cli_17_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     bdd_at = "tool/features/cli.feature:4: the usual steps file".clone()
     usual_steps()
     bdd_at = "tool/features/cli.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given a count of 1".clone())
-    bdd_at = "tool/features/cli.feature:174: I generate with the arguments \"--record rec --check --collect --json\" added".clone()
-    generate_adding("--record rec --check --collect --json".clone())
+    bdd_at = "tool/features/cli.feature:174: I generate with the arguments \"--json --collect\" added".clone()
+    generate_adding("--json --collect".clone())
     bdd_at = "tool/features/cli.feature:175: the exit status is 80".clone()
     exit_status(80)?
-    bdd_at = "tool/features/cli.feature:176: it prints '\"rule\":\"flags.conflict\"'".clone()
-    prints("\"rule\":\"flags.conflict\"".clone())?
+    bdd_at = "tool/features/cli.feature:176: it prints '\"rule\":\"flags.unknown\"'".clone()
+    prints("\"rule\":\"flags.unknown\"".clone())?
     bdd_at = "tool/features/cli.feature:177: it prints '\"exit\":80,\"flag\":\"--collect\"'".clone()
     prints("\"exit\":80,\"flag\":\"--collect\"".clone())?
 }
 
-@tag("id-cli-17", "in-process")
-test "ID-CLI-17 One run does not both check and collect [in-process]" {
+@tag("id-cli-17", "id-cli-17-r1", "in-process")
+test "ID-CLI-17-r1 The generator and the collector refuse each other's flags [in-process]" {
     let bdd_failure: str = "".clone()
     if true {
         provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
             let bdd_at: str = "".clone()
-            try { sc_id_cli_17(mut bdd_at)? } catch {
+            try { sc_id_cli_17_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
                     bdd_failure = "$bdd_at: $msg"
                     let _ = dbg(bdd_failure.clone())
@@ -1827,19 +1858,134 @@ test "ID-CLI-17 One run does not both check and collect [in-process]" {
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
 }
 
-@tag("id-cli-17", "binary")
-test "ID-CLI-17 One run does not both check and collect [binary]" {
+@tag("id-cli-17", "id-cli-17-r1", "binary")
+test "ID-CLI-17-r1 The generator and the collector refuse each other's flags [binary]" {
     let bdd_failure: str = "".clone()
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
-                try { sc_id_cli_17(mut bdd_at)? } catch {
+                try { sc_id_cli_17_r1(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_cli_17_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/cli.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/cli.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given a count of 1".clone())
+    bdd_at = "tool/features/cli.feature:174: I collect with the arguments \"--json --check\" added".clone()
+    collect_adding("--json --check".clone())
+    bdd_at = "tool/features/cli.feature:175: the exit status is 80".clone()
+    exit_status(80)?
+    bdd_at = "tool/features/cli.feature:176: it prints '\"rule\":\"flags.unknown\"'".clone()
+    prints("\"rule\":\"flags.unknown\"".clone())?
+    bdd_at = "tool/features/cli.feature:177: it prints '\"exit\":80,\"flag\":\"--check\"'".clone()
+    prints("\"exit\":80,\"flag\":\"--check\"".clone())?
+}
+
+@tag("id-cli-17", "id-cli-17-r2", "in-process")
+test "ID-CLI-17-r2 The generator and the collector refuse each other's flags [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cli_17_r2(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-cli-17", "id-cli-17-r2", "binary")
+test "ID-CLI-17-r2 The generator and the collector refuse each other's flags [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cli_17_r2(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_cli_18(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/cli.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/cli.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given a count of 1".clone())
+    bdd_at = "tool/features/cli.feature:186: the file \"collect/a.feature\" holds:".clone()
+    file_holds("collect/a.feature".clone(), "Feature: Named like the entry\n\n  Scenario: s\n    Given a count of 1".clone())
+    bdd_at = "tool/features/cli.feature:193: I generate with the arguments \"collect\" added".clone()
+    generate_adding("collect".clone())
+    bdd_at = "tool/features/cli.feature:194: the exit status is 0".clone()
+    exit_status(0)?
+    bdd_at = "tool/features/cli.feature:195: the generated file contains:".clone()
+    output_contains([["line".clone()], ["a-l3 s [binary]".clone()]])?
+}
+
+@tag("id-cli-18", "in-process")
+test "ID-CLI-18 A feature folder may be called collect [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cli_18(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-cli-18", "binary")
+test "ID-CLI-18 A feature folder may be called collect [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cli_18(mut bdd_at)? } catch {
                     bdd.Failed { msg } => {
                         bdd_failure = "$bdd_at: $msg"
                         let _ = dbg(bdd_failure.clone())
@@ -1887,10 +2033,11 @@ test "ID-GEN-01 A scenario becomes one test for each driver [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_01(mut bdd_at)? } catch {
@@ -1939,10 +2086,11 @@ test "ID-GEN-02 The project chooses the namespace and the program entry [binary]
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_02(mut bdd_at)? } catch {
@@ -1991,10 +2139,11 @@ test "ID-GEN-03 A driver's lines are written around the scenario in order [binar
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_03(mut bdd_at)? } catch {
@@ -2045,10 +2194,11 @@ test "ID-GEN-04 Every example row has its own tag [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_04(mut bdd_at)? } catch {
@@ -2097,10 +2247,11 @@ test "ID-GEN-05 A step that fails can clean up, because its failure is returned 
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_05(mut bdd_at)? } catch {
@@ -2151,10 +2302,11 @@ test "ID-GEN-06 A table and a doc string are passed to the step [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_06(mut bdd_at)? } catch {
@@ -2209,10 +2361,11 @@ test "ID-GEN-07-r1 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r1(mut bdd_at)? } catch {
@@ -2267,10 +2420,11 @@ test "ID-GEN-07-r2 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r2(mut bdd_at)? } catch {
@@ -2325,10 +2479,11 @@ test "ID-GEN-07-r3 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r3(mut bdd_at)? } catch {
@@ -2383,10 +2538,11 @@ test "ID-GEN-07-r4 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r4(mut bdd_at)? } catch {
@@ -2441,10 +2597,11 @@ test "ID-GEN-07-r5 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r5(mut bdd_at)? } catch {
@@ -2499,10 +2656,11 @@ test "ID-GEN-07-r6 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r6(mut bdd_at)? } catch {
@@ -2557,10 +2715,11 @@ test "ID-GEN-07-r7 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r7(mut bdd_at)? } catch {
@@ -2615,10 +2774,11 @@ test "ID-GEN-07-r8 What cannot be generated is refused, and nothing is written [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_07_r8(mut bdd_at)? } catch {
@@ -2671,10 +2831,11 @@ test "ID-GEN-08-r1 A steps file that cannot work is refused [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_08_r1(mut bdd_at)? } catch {
@@ -2727,10 +2888,11 @@ test "ID-GEN-08-r2 A steps file that cannot work is refused [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_08_r2(mut bdd_at)? } catch {
@@ -2781,10 +2943,11 @@ test "ID-GEN-09 A generated file that is current passes the check [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_09(mut bdd_at)? } catch {
@@ -2841,10 +3004,11 @@ test "ID-GEN-10 A generated file that is stale fails the check and is left alone
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_10(mut bdd_at)? } catch {
@@ -2897,10 +3061,11 @@ test "ID-GEN-11 A check before anything was generated fails [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_11(mut bdd_at)? } catch {
@@ -2951,10 +3116,11 @@ test "ID-GEN-12 Flags that are missing are a usage error [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_12(mut bdd_at)? } catch {
@@ -3009,10 +3175,11 @@ test "ID-GEN-13-r1 A project that runs one driver gets one test for each scenari
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_13_r1(mut bdd_at)? } catch {
@@ -3067,10 +3234,11 @@ test "ID-GEN-13-r2 A project that runs one driver gets one test for each scenari
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_13_r2(mut bdd_at)? } catch {
@@ -3125,10 +3293,11 @@ test "ID-GEN-13-r3 A project that runs one driver gets one test for each scenari
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_13_r3(mut bdd_at)? } catch {
@@ -3183,10 +3352,11 @@ test "ID-GEN-13-r4 A project that runs one driver gets one test for each scenari
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_13_r4(mut bdd_at)? } catch {
@@ -3243,10 +3413,11 @@ test "ID-GEN-14 The check agrees with a project that runs one driver [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_14(mut bdd_at)? } catch {
@@ -3301,10 +3472,11 @@ test "ID-GEN-15-r1 A tagged scenario gets one test and its neighbour two [binary
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_15_r1(mut bdd_at)? } catch {
@@ -3359,10 +3531,11 @@ test "ID-GEN-15-r2 A tagged scenario gets one test and its neighbour two [binary
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_15_r2(mut bdd_at)? } catch {
@@ -3417,10 +3590,11 @@ test "ID-GEN-16-r1 A scenario that would run under no driver is refused [binary]
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_16_r1(mut bdd_at)? } catch {
@@ -3475,10 +3649,11 @@ test "ID-GEN-16-r2 A scenario that would run under no driver is refused [binary]
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_16_r2(mut bdd_at)? } catch {
@@ -3533,10 +3708,11 @@ test "ID-GEN-17-r1 A project that runs one driver needs no program entry [binary
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_17_r1(mut bdd_at)? } catch {
@@ -3591,10 +3767,11 @@ test "ID-GEN-17-r2 A project that runs one driver needs no program entry [binary
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_17_r2(mut bdd_at)? } catch {
@@ -3647,10 +3824,11 @@ test "ID-GEN-18 A project that runs both drivers still needs its program entry [
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_18(mut bdd_at)? } catch {
@@ -3705,10 +3883,11 @@ test "ID-GEN-19-r1 A steps file that still says // @only is told where the setti
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_19_r1(mut bdd_at)? } catch {
@@ -3763,10 +3942,11 @@ test "ID-GEN-19-r2 A steps file that still says // @only is told where the setti
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_19_r2(mut bdd_at)? } catch {
@@ -3821,10 +4001,11 @@ test "ID-GEN-19-r3 A steps file that still says // @only is told where the setti
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_19_r3(mut bdd_at)? } catch {
@@ -3879,10 +4060,11 @@ test "ID-GEN-19-r4 A steps file that still says // @only is told where the setti
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_19_r4(mut bdd_at)? } catch {
@@ -3935,10 +4117,11 @@ test "ID-GEN-20 A driver that does not exist is a usage error [binary]" {
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_20(mut bdd_at)? } catch {
@@ -3991,10 +4174,11 @@ test "ID-GEN-22 A step in another namespace may write a short name in its needs 
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_22(mut bdd_at)? } catch {
@@ -4049,10 +4233,11 @@ test "ID-GEN-23-r1 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r1(mut bdd_at)? } catch {
@@ -4107,10 +4292,11 @@ test "ID-GEN-23-r2 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r2(mut bdd_at)? } catch {
@@ -4165,10 +4351,11 @@ test "ID-GEN-23-r3 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r3(mut bdd_at)? } catch {
@@ -4223,10 +4410,11 @@ test "ID-GEN-23-r4 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r4(mut bdd_at)? } catch {
@@ -4281,10 +4469,11 @@ test "ID-GEN-23-r5 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r5(mut bdd_at)? } catch {
@@ -4339,10 +4528,11 @@ test "ID-GEN-23-r6 A step that only its inner double quotes stop from matching s
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_23_r6(mut bdd_at)? } catch {
@@ -4371,7 +4561,7 @@ fn sc_id_gen_24(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     bdd_at = "tool/features/generate.feature:336: it succeeds".clone()
     succeeds()?
     bdd_at = "tool/features/generate.feature:337: the generated file contains, in this order:".clone()
-    output_contains_in_order([["line".clone()], ["bdd.Record.begin()".clone()], ["bdd.Record.passed()".clone()], ["provide { bdd.Recorder(\"rec\".clone(), \"id_add_01.in-process\".clone()) } {".clone()], ["bdd.Record.failed(bdd_failure.clone())".clone()], ["let bdd_unrecorded: str = bdd.Record.finish()".clone()], ["provide { bdd.Recorder(\"rec\".clone(), \"id_add_01.binary\".clone()) } {".clone()]])?
+    output_contains_in_order([["line".clone()], ["bdd.Record.begin()".clone()], ["bdd.Record.passed()".clone()], ["provide { bdd.recorder.Recorder(\"rec\".clone(), \"id_add_01.in-process\".clone()) } {".clone()], ["bdd.Record.failed(bdd_failure.clone())".clone()], ["let bdd_unrecorded: str = bdd.Record.finish()".clone()], ["provide { bdd.recorder.Recorder(\"rec\".clone(), \"id_add_01.binary\".clone()) } {".clone()]])?
 }
 
 @tag("id-gen-24", "in-process")
@@ -4397,10 +4587,11 @@ test "ID-GEN-24 Only a project that sets a record folder gets tests that record 
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_24(mut bdd_at)? } catch {
@@ -4459,10 +4650,11 @@ test "ID-GEN-25 A record tells a failed step from one that never ran, and holds 
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_25(mut bdd_at)? } catch {
@@ -4515,10 +4707,11 @@ test "ID-GEN-26 A test that ended early with no failed step says so in the recor
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_26(mut bdd_at)? } catch {
@@ -4575,10 +4768,11 @@ test "ID-GEN-27 There is nothing to collect without a record folder or a recorde
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_27(mut bdd_at)? } catch {
@@ -4635,10 +4829,11 @@ test "ID-GEN-28 Collecting removes the parts it read and leaves every other file
     if true {
         provide { std.sys.Host } {
             let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir.clone())?
-            provide { Binary(move dir.clone(), move bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = "".clone()
                 try { sc_id_gen_28(mut bdd_at)? } catch {

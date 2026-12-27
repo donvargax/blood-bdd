@@ -13,7 +13,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.3.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.4.0`.
 
 ## From nothing to a passing scenario
 
@@ -22,7 +22,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -180,8 +180,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -298,7 +298,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -425,30 +425,70 @@ A project can keep a record of what its scenarios did, in the
 result and time, and files its steps attach. Anything that reads Cucumber's record can show it,
 such as Cucumber's [HTML formatter](https://github.com/cucumber/html-formatter).
 
-Name a folder for it in `bdd.Project` (or pass `--record DIR` to `tool.main`):
+**1. Add the recorder.** The tests record through a package of its own, `bdd.recorder`, so that only
+a project that records grants `.Clock`. The commands and files below go on from
+[the first scenario](#from-nothing-to-a-passing-scenario), inside `greet/`:
 
-```blood
-        program: "main()".clone(),
-        record: "record".clone(),
+```sh
+blood pkg add github:donvargax/blood-bdd@v0.4.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
 ```
 
-The tests write to the real file system and read the clock, so the package that holds them needs
-`.Clock` in its `test_caps` if it sets `caps`, and `.Fs` in `caps` or `test_caps`. Then generate,
-test, and collect, **from one folder**: `record` is relative to where the tests run.
+Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` also needs `.Fs` in
+`caps` or `test_caps` and `.Clock` in `test_caps`.
+
+**2. Name a folder** for the record in `bdd.Project`, and put the settings in a function, so that the
+collector can read them too. `gen.blood` becomes:
+
+```blood
+namespace greet.gen
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.project_main(std.os.args(), project())
+}
+
+pub fn project() -> bdd.Project {
+    bdd.Project {
+        steps: ["steps_tests.blood".clone()],
+        features: ["features".clone()],
+        out: "scenarios_tests.blood".clone(),
+        ns: "greet".clone(),
+        program: "main()".clone(),
+        record: "record".clone(),
+    }
+}
+```
+
+**3. Add the collector**, `collect.blood`:
+
+```blood
+namespace greet.collect
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.collect_main(std.os.args(), greet.gen.project())
+}
+```
+
+**4. Generate, test and collect, from one folder**: `record` is relative to where the tests run.
 
 ```sh
 blood run greet.gen.main
+blood build greet.main -o ../greet-bin
 GREET_BIN="$PWD/../greet-bin" blood test
-blood run greet.gen.main -- --collect    # writes record/record.ndjson
+blood run greet.collect.main          # writes record/record.ndjson
 ```
 
 `blood test` has nothing that runs after the last test, so each test writes a part of its own in
-`record/parts/`, and `--collect` joins them and removes the parts it read, nothing else. It holds the scenarios that ran
-since the last collect, so a run of one scenario gives a record of one. Collect whether the tests
-passed or not. `--collect` exits 0, or 82 when there is no part to collect; it takes `--json`,
-and its other codes are [the generator's](docs/CLI.md).
+`record/parts/`, and the collector joins them and removes the parts it read, nothing else. The record
+holds the scenarios that ran since the last collect, so a run of one scenario gives a record of one.
+Collect whether the tests passed or not. The collector exits 0, or 82 when there is no part to
+collect; it takes `--json`, and its other codes are [the generator's](docs/CLI.md).
 
-With `tool.main`, pass the same `--record DIR` when you generate, check and collect.
+With [the generator in a package of its own](#the-generator-in-a-package-of-its-own), add
+`bdd.recorder` to the program's package (`greet`), keep `project()` in `greetgen`, put the collector in
+`greetgen/collect.blood` as `namespace greetgen.collect`, and run it from the workspace folder.
+
+With `tool.main`, pass `--record DIR` when you generate and check, and collect with
+`tool.collect.main`, which takes `--record`, `--namespace`, `--steps`, `--only` and the features.
 
 **Blood's cache.** A test whose verdict Blood has cached (`cached=1` in its summary) does not run,
 and a test that does not run writes no part: its scenario would be missing from the record, not
@@ -484,7 +524,7 @@ pub fn picture() needs { Driver, bdd.Record } {
 
 **What the record does not have**, because a test cannot produce it from inside `blood test`:
 
-- One record written by the run itself: nothing runs after the last test, hence `--collect`.
+- One record written by the run itself: nothing runs after the last test, hence the collector.
 - The output of a test (`dbg`, stderr) and the message of a trap: a test cannot read its own.
 - Step definitions and the highlighting of arguments, which Cucumber's runners add. A sentence
   that matches nothing or twice is refused before there is a test, so nothing is ever
@@ -514,7 +554,7 @@ in `exitcode/`. It depends on nothing else here and needs no capability, so any 
 use it without the generator. It is there from v0.3.0:
 
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.3.0 --path exitcode --name bdd.exitcode
+blood pkg add github:donvargax/blood-bdd@v0.4.0 --path exitcode --name bdd.exitcode
 ```
 
 Collect the problems of a run, print them, and return their status from `main`. Nothing in the
@@ -565,7 +605,8 @@ are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `
 | Folder | What it is |
 |---|---|
 | `gherkin/` | The parser and pickles: `gherkin.parse(text)?`, `gherkin.pickles(document)` |
-| `bdd/` | The generator and what steps use to fail |
+| `bdd/` | The generator, the collector and what steps use to fail |
+| `recorder/` | `bdd.recorder`: what tests that record write through |
 | `exitcode/` | `bdd.exitcode`: exit codes and problems for a command line that scripts read |
 | `child/` | `bdd.child`: a program that keeps running, for tests that start a server |
 | `tool/` | The generator as a program taking flags, and its own scenarios, run both ways |
@@ -581,9 +622,10 @@ Cucumber Messages (`gherkin.document_json`, `gherkin.pickle_json`), which the re
 ```sh
 blood pkg fetch   # once: the property tests use Blood's verify package
 blood build tool.main -o /tmp/blood-bdd
+blood build tool.collect.main -o /tmp/blood-bdd-collect
 blood build cart.main -o /tmp/cart
 blood build greeter.main -o /tmp/greeter
-BDD_BIN=/tmp/blood-bdd CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
+BDD_BIN=/tmp/blood-bdd BDD_COLLECT_BIN=/tmp/blood-bdd-collect CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
 sh example/demo.sh
 ```
 

@@ -74,9 +74,10 @@ jobs:
       - name: Tests
         run: |
           blood build tool.main -o "$RUNNER_TEMP/blood-bdd"
+          blood build tool.collect.main -o "$RUNNER_TEMP/blood-bdd-collect"
           blood build cart.main -o "$RUNNER_TEMP/cart"
           blood build greeter.main -o "$RUNNER_TEMP/greeter"
-          BDD_BIN="$RUNNER_TEMP/blood-bdd" CART_BIN="$RUNNER_TEMP/cart" GREETER_BIN="$RUNNER_TEMP/greeter" blood test
+          BDD_BIN="$RUNNER_TEMP/blood-bdd" BDD_COLLECT_BIN="$RUNNER_TEMP/blood-bdd-collect" CART_BIN="$RUNNER_TEMP/cart" GREETER_BIN="$RUNNER_TEMP/greeter" blood test
       - name: Demo
         run: sh example/demo.sh
 

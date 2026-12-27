@@ -10,7 +10,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/repo" "$work/bin" "$work/seen"
-(cd "$repo" && cp -r workspace.blood package.lock gherkin exitcode bdd child tool conformance example greeter greetergen testdata "$work/repo/")
+(cd "$repo" && cp -r workspace.blood package.lock gherkin exitcode bdd child recorder tool conformance example greeter greetergen testdata "$work/repo/")
 git init -q "$work/repo" # Blood keeps its cache outside the checkout it works in.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$work/cache}"
 cd "$work/repo/example"
@@ -47,6 +47,7 @@ mkdir "$work/keep"
 cp gen.blood package.blood features/cart.feature "$work/keep/"
 sed -i 's|^        program: "main()".clone(),$|&\n        record: "record".clone(),|' gen.blood
 sed -i 's|test_caps: \[.Process\]|test_caps: [.Process, .Clock]|' package.blood
+sed -i 's|^    test_deps: \[|&Dep { name: "bdd.recorder", caps: [.Fs, .Clock, .Stdio] }, |' package.blood
 cat >>features/cart.feature <<'FEATURE'
 
   @ID-DEMO-00
@@ -57,7 +58,7 @@ cat >>features/cart.feature <<'FEATURE'
 FEATURE
 blood run cart.gen.main
 test_with record "$work/bin/cart" --tag id-demo-00,id-cart-02 || true
-blood run cart.gen.main -- --collect
+blood run cart.collect.main
 # How often TEXT is in the record.
 recorded() { grep -o "$1" record/record.ndjson | wc -l | tr -d ' '; }
 expect "scenarios run, both drivers" "$(recorded '"testCaseFinished"')" 4

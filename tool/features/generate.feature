@@ -338,10 +338,10 @@ Feature: Generating tests from feature files
       | line                                                                                 |
       | bdd.Record.begin()                                                                   |
       | bdd.Record.passed()                                                                  |
-      | provide { bdd.Recorder("rec".clone(), "id_add_01.in-process".clone()) } {            |
+      | provide { bdd.recorder.Recorder("rec".clone(), "id_add_01.in-process".clone()) } {            |
       | bdd.Record.failed(bdd_failure.clone())                                               |
       | let bdd_unrecorded: str = bdd.Record.finish()                                        |
-      | provide { bdd.Recorder("rec".clone(), "id_add_01.binary".clone()) } {                |
+      | provide { bdd.recorder.Recorder("rec".clone(), "id_add_01.binary".clone()) } {                |
 
   @ID-GEN-25
   Scenario: A record tells a failed step from one that never ran, and holds what was attached

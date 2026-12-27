@@ -1,0 +1,6 @@
+/// `blood run cart.collect.main` joins a recorded run into the record. Run it from this folder.
+namespace cart.collect
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.collect_main(std.os.args(), cart.gen.project())
+}

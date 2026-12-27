@@ -161,17 +161,37 @@ Feature: What a script reads from the generator: the exit code and the problem
       start 1000000000
       finish 1500000000
       """
-    When I generate with the arguments "--record rec --collect --json" added
+    When I collect with the arguments "--json" added
     Then the exit status is 0
     And it prints only the line '{"schema":1,"ok":true,"out":"rec/record.ndjson","mode":"collect"}'
-    When I generate with the arguments "--record rec --collect --json" added
+    When I collect with the arguments "--json" added
     Then the exit status is 82
     And it prints '"rule":"record.empty"'
     And it prints '"exit":82,"file":"rec"'
 
   @ID-CLI-17
-  Scenario: One run does not both check and collect
-    When I generate with the arguments "--record rec --check --collect --json" added
+  Scenario Outline: The generator and the collector refuse each other's flags
+    When I <run> with the arguments "--json <added>" added
     Then the exit status is 80
-    And it prints '"rule":"flags.conflict"'
-    And it prints '"exit":80,"flag":"--collect"'
+    And it prints '"rule":"flags.unknown"'
+    And it prints '"exit":80,"flag":"<added>"'
+
+    Examples:
+      | run      | added     |
+      | generate | --collect |
+      | collect  | --check   |
+
+  @ID-CLI-18
+  Scenario: A feature folder may be called collect
+    Given the file "collect/a.feature" holds:
+      """
+      Feature: Named like the entry
+
+        Scenario: s
+          Given a count of 1
+      """
+    When I generate with the arguments "collect" added
+    Then the exit status is 0
+    And the generated file contains:
+      | line                |
+      | a-l3 s [binary]     |

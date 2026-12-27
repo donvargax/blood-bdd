@@ -11,6 +11,7 @@ pub service Driver {
     fn read_file(name: str) -> str
     fn has_file(name: str) -> bool
     fn generator(args: Vec<str>)
+    fn collector(args: Vec<str>)
     fn status() -> u64
     fn said() -> str
     fn printed() -> str
@@ -90,12 +91,20 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
         let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
         keep(last, status.to_u64(), out, err)
     }
+    fn collector(args: Vec<str>) {
+        std.sys.Stdio.CaptureControl.clear_stderr()
+        std.sys.Stdio.CaptureControl.clear_stdout()
+        let status: u8 = bdd.collect_cli(args.view_of())
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+        keep(last, status.to_u64(), out, err)
+    }
     fn status() -> u64 { kept_status(last) }
     fn said() -> str { kept_err(last) }
     fn printed() -> str { kept_out(last) }
 }
 
-pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
+pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
     let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn write_file(name: str, text: str) {
         try {
@@ -126,6 +135,16 @@ pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.s
             keep(last, status, o.stdout, o.stderr)
         } catch { _ => { let _ = dbg("cannot run $bin") } }
     }
+    fn collector(args: Vec<str>) {
+        let cmd: std.sys.Command = std.sys.command(collect_bin)
+        for a in args { cmd.args.push(a.clone()) }
+        cmd.cwd = dir.clone()
+        try {
+            let o: std.sys.Output = std.sys.Process.run_status(cmd)?
+            let status: u64 = match o.status { .Code(c) => c.to_u64(), _ => 998 }
+            keep(last, status, o.stdout, o.stderr)
+        } catch { _ => { let _ = dbg("cannot run $collect_bin") } }
+    }
     fn status() -> u64 { kept_status(last) }
     fn said() -> str { kept_err(last) }
     fn printed() -> str { kept_out(last) }
@@ -138,6 +157,13 @@ pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
     path
 }
 
+pub fn collector_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
+    let .Some(path) = std.sys.Env.var("BDD_COLLECT_BIN") else {
+        fail bdd.Failed { msg: "BDD_COLLECT_BIN is not set: build tool.collect.main and name it".clone() }
+    }
+    path
+}
+
 // @driver in-process
 // provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess }
 // @end
@@ -145,10 +171,11 @@ pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
 // @driver binary
 // provide { std.sys.Host }
 // let bin: str = program_path()?
+// let collect_bin: str = collector_path()?
 // let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
 // let dir: str = folder.keep()
 // defer std.sys.Fs.remove_tree(dir.clone())?
-// provide { Binary(move dir.clone(), move bin) }
+// provide { Binary(move dir.clone(), move bin, move collect_bin) }
 // @end
 
 priv fn flags() -> Vec<str> {
@@ -268,29 +295,35 @@ pub fn run_without_program() needs { Driver } {
     Driver.generator(["--namespace".clone(), "demo".clone()])
 }
 
-priv fn recording(dir: str, collect: bool) needs { Driver } {
+/// @step I generate recording to {string}
+pub fn generate_recording(dir: str) needs { Driver } {
     let args: Vec<str> = flags()
     args.push("--record".clone())
     args.push(dir.clone())
-    if collect { args.push("--collect".clone()) }
     Driver.generator(args)
 }
 
-/// @step I generate recording to {string}
-pub fn generate_recording(dir: str) needs { Driver } {
-    recording(dir, false)
+priv fn collect_flags(dir: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for a in ["--record", dir.clone(), "--namespace", "demo", "--steps", "steps_tests.blood", "features"] { out.push(a.clone()) }
+    out
 }
 
 /// @step I collect the record in {string}
 pub fn collect_record(dir: str) needs { Driver } {
-    recording(dir, true)
+    Driver.collector(collect_flags(dir))
+}
+
+/// @step I collect with the arguments {string} added
+pub fn collect_adding(line: str) needs { Driver } {
+    let args: Vec<str> = collect_flags("rec")
+    for word in words(line) { args.push(word.clone()) }
+    Driver.collector(args)
 }
 
 /// @step I collect with no record folder
 pub fn collect_without_folder() needs { Driver } {
-    let args: Vec<str> = flags()
-    args.push("--collect".clone())
-    Driver.generator(args)
+    Driver.collector(["--namespace".clone(), "demo".clone(), "--steps".clone(), "steps_tests.blood".clone(), "features".clone()])
 }
 
 /// @step the file {string} has:

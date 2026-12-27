@@ -1,7 +1,8 @@
 # CLI design
 
 blood-bdd's command line is the generator, run as a project's own program (`bdd.project_main`) or
-as `tool.main` with flags. It follows the CLI rules of
+as `tool.main` with flags. Collecting the record of a run is an entry of its own, the project's own
+(`bdd.collect_main`) or `tool.collect.main` (`bdd.collect_cli`). It follows the CLI rules of
 [itos's docs/CLI.md](https://github.com/donvargax/itos/blob/main/docs/CLI.md), rules 1 to 43, with
 the exit codes and problems of
 [itos-cc's docs/CLI.md](https://github.com/donvargax/itos-cc/blob/main/docs/CLI.md). Change this page
@@ -23,9 +24,9 @@ They, the problem format and the precedence order are the package [`bdd.exitcode
 | 0 | Success. | Written, current under `--check`, collected, or help. |
 | 1 | A check said no. | The features or steps are refused, or `--check` found a stale file. |
 | 75 | A failure that may pass when run again unchanged. | Never. |
-| 80 | A usage or config error. | A bad flag or argument, `--collect` with no record folder, a path that cannot be used, a file that is not UTF-8. |
+| 80 | A usage or config error. | A bad flag or argument, collecting with no record folder, a path that cannot be used, a file that is not UTF-8. |
 | 81 | An unknown command. | Never: it has no commands. |
-| 82 | A requirement not met. | No permission to read or write a file, or nothing to `--collect`. |
+| 82 | A requirement not met. | No permission to read or write a file, or nothing to collect. |
 | 100 | An internal error. | A system failure the generator cannot classify. |
 | 130 | Interrupted. | See below. |
 
@@ -50,7 +51,7 @@ command line included:
 {"schema":1,"ok":false,"problems":[{"rule":"step.unmatched","message":"…","fix":"…","exit":1,"file":"features/a.feature","line":4,"step":"I fly"}]}
 ```
 
-`mode` is `write`, `check` or `collect`; under `collect`, `out` is the record file. `help` is the text that `--help` prints without `--json`, for people
+`mode` is `write` or `check`, and `collect` from the collector, whose `out` is the record file. `help` is the text that `--help` prints without `--json`, for people
 like any plain output. A later release only adds keys. A problem has a stable `rule`, a
 `message`, a `fix`, its own `exit` code and its subject keys beside them, as in
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457); `rule`, `message`, `fix` and `exit` are never
@@ -64,8 +65,7 @@ subject keys.
 | `flags.value-invalid` | 80 | `flag`, `value` |
 | `args.unexpected` | 80 | `argument` |
 | `args.missing` | 80 | none |
-| `flags.conflict` (`--check` with `--collect`) | 80 | `flag` |
-| `record.unset` (`--collect` in a project that sets no `record`) | 80 | none |
+| `record.unset` (collecting in a project that sets no `record`) | 80 | none |
 | `record.empty` (no part to collect) | 82 | `file` |
 | `path.unusable` (not there, or of the wrong kind) | 80 | `file` |
 | `input.not-utf8` | 80 | `file` |
@@ -108,12 +108,13 @@ Also:
 
 ## Recording
 
-`--collect` joins the parts a recorded run left into `record.ndjson` and removes the parts it
-read; it takes the project's own entry as well as `tool.main`, and not with `--check`.
-`--record DIR` is `tool.main`'s only: the folder `bdd.Project` calls `record`. With `tool.main`,
-pass the same `--record` when generating, checking and collecting; `--collect` without it is
-`flags.missing`. The record is for a viewer, not part of the contract above: its format is
-[Cucumber Messages](https://github.com/cucumber/messages).
+The generator's `--record DIR` (the `record` of `bdd.Project`) makes tests that record. The
+collector joins the parts their run left into `record.ndjson` and removes the parts it read. It is
+an entry of its own because the generator has no commands, and a flag must not select another
+action (rule 18). The project's collector takes `--json` and `--help`; `tool.collect.main` takes
+those and `--record`, `--namespace`, `--steps`, `--only` and the features, each meaning what it
+does to the generator. The record file is for a viewer and no part of the contract above: its format
+is [Cucumber Messages](https://github.com/cucumber/messages).
 
 ## The rules
 
@@ -136,7 +137,7 @@ pass the same `--record` when generating, checking and collecting; `--collect` w
 | 15 | Long flags, few one-letter ones | Follows: `-h` is the only one. |
 | 16 | Standard flag names | Follows: `--json`, `--help`. |
 | 17 | A flag means the same everywhere | Follows in both entry points. |
-| 18 | A flag changes an action, never selects another | Partly: `--check` compares what would be written, but `--collect` does another job. |
+| 18 | A flag changes an action, never selects another | Follows: `--check` compares what would be written. |
 | 19 | `--flag=value` and `--flag value` | Follows. |
 | 20 | Unknown flag or missing value exits 2 | Follows, with 80. A switch given a value and a flag given twice too. |
 | 21 | A value is never read as a flag | Follows: a value that starts with `-` needs `--flag=value`. |
@@ -172,5 +173,4 @@ pass the same `--record` when generating, checking and collecting; `--collect` w
 | 25 | `--namespace` and `--program` are not checked. | They are Blood code. The generator reads Blood as text and does not parse it; the compiler refuses the file if they are wrong. |
 | 29, 31 | A crash exits 101, not 100, and prints no object. | A Blood program cannot catch a trap. |
 | 29 | An interrupt prints no object. | The generator installs no signal handler: it runs briefly and replaces its one file whole, so an interrupt leaves nothing half done. |
-| 18 | `--collect` selects another action. | A command would be the right shape, and the generator has none: adding commands is a redesign of the command line. |
 | Shell completion | No `completion <shell>` command. | There are no commands, and it runs as `blood run … -- …`, so a shell has no program name of its own to complete for. |

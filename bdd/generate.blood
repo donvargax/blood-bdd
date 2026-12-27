@@ -265,7 +265,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
         // Outside the driver's providers, so that the record is written to the real file system.
         if recording {
             out.push("        provide { std.sys.Host } {\n")
-            out.push("        provide { bdd.Recorder(${literal(project.record)}, ${literal("${lower_dashed(case.name, "_")}.${driver.name}")}) } {\n")
+            out.push("        provide { bdd.recorder.Recorder(${literal(project.record)}, ${literal("${lower_dashed(case.name, "_")}.${driver.name}")}) } {\n")
         } else {
             out.push("        provide { bdd.NoRecord } {\n")
         }

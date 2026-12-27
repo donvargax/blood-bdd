@@ -3,11 +3,15 @@
 namespace cart.gen
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(std.os.args(), bdd.Project {
+    bdd.project_main(std.os.args(), project())
+}
+
+pub fn project() -> bdd.Project {
+    bdd.Project {
         steps: ["steps_tests.blood".clone()],
         features: ["features".clone()],
         out: "scenarios_tests.blood".clone(),
         ns: "cart".clone(),
         program: "main()".clone(),
-    })
+    }
 }

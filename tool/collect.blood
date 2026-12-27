@@ -1,0 +1,6 @@
+/// Collects a recorded run, everything given as flags: `blood run tool.collect.main -- ...`.
+namespace tool.collect
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.collect_cli(std.os.args())
+}
