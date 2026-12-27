@@ -14,7 +14,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -158,8 +158,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -257,32 +257,50 @@ cleaned up and that a child process was stopped.
 ## A program that keeps running
 
 A server usually cannot start in the driver: a Given step says how to configure it. A layer of
-yours cannot hold the linear `std.sys.IoChild` in a plain field, so `bdd` has one that owns it.
-Provide `bdd.Process` in the binary driver, and start the child from your own layer when the step
-comes:
+yours cannot hold the linear `std.sys.IoChild` in a plain field, so there is one that owns it.
+
+It is a second package, `bdd.child`, so that only a project with a server has to grant `.Process`.
+Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, from the workspace
+folder (with one package, run the command inside it, without the subshell):
+
+```sh
+(cd greet && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+```
+
+It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
+`.Fs` and `.Process` in its `test_caps`. The greeter's server needs the network, so its
+`package.blood` has these, besides the two `test_deps`:
+
+```blood
+    caps: [.Env, .Net, .Stdio]
+    test_caps: [.Fs, .Process]
+```
+
+Provide `bdd.child.Process` in the binary driver, and start the child from your own layer when the
+step comes:
 
 ```blood
 // @driver binary
 // provide { std.sys.Host }
 // let bin: str = program_path()?
-// provide { bdd.Process, Binary(move bin) }
+// provide { bdd.child.Process, Binary(move bin) }
 // @end
 ```
 
 ```blood
-pub layer Binary(move bin: str): Driver needs { bdd.Child, std.sys.Net } {
+pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
     fn serve(greeting: str) fails { bdd.Failed } {
         let cmd: std.sys.Command = std.sys.command(bin)
         cmd.args.push("--greeting".clone())
         cmd.args.push(greeting.clone())
-        let line: str = bdd.Child.start(cmd, "listening on ", 10000)?
+        let line: str = bdd.child.Child.start(cmd, "listening on ", 10000)?
         // … keep the port the line names
     }
     // …
 }
 ```
 
-| `bdd.Child` | What it does |
+| `bdd.child.Child` | What it does |
 |---|---|
 | `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the child before. |
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
@@ -291,17 +309,16 @@ The child and its process group are killed where the `provide` closes, after a p
 failed step. When a request to the server fails, ask why and put the answer in the failure:
 
 ```blood
-if bdd.Child.exited(1000)? is .Some(e) {
+if bdd.child.Child.exited(1000)? is .Some(e) {
     fail bdd.Failed { msg: "the server exited with ${e.status}; stderr: ${e.stderr}" }
 }
 ```
 
-- A package that sets `caps` needs `.Process` in its `test_caps` to provide `bdd.Process`.
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
 - The line must end in a newline, so a program that buffers its output has to flush it.
 - The child's output is read only by `start` and `exited`. A program that writes much more than
-  64 KiB between those calls stops until it is read: ask `bdd.Child.exited(100)?` between requests.
+  64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` between requests.
 - A request that the server never answers waits for as long as your client does.
 
 [`greeter/steps_tests.blood`](greeter/steps_tests.blood) is the whole thing, with the in-process
@@ -328,7 +345,7 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 - A trap (an index out of bounds, an overflow) or an `assert` anywhere, including inside your
   driver layers or the program run in process, ends the test with **no teardown**. The check for
   `assert` only reads your steps files.
-- So after a trap, a child of `bdd.Process` can keep running. Two things prevent that, both
+- So after a trap, a child of `bdd.child.Process` can keep running. Two things prevent that, both
   outside `bdd`. A program that exits when its stdin closes goes with the test, since the child's
   stdin is a pipe from it. Or, on Linux, start it through `setpriv`, which covers the program
   itself and not its own children:
@@ -352,6 +369,7 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 |---|---|
 | `gherkin/` | The parser and pickles: `gherkin.parse(text)?`, `gherkin.pickles(document)` |
 | `bdd/` | The generator and what steps use to fail |
+| `child/` | `bdd.child`: a program that keeps running, for tests that start a server |
 | `tool/` | The generator as a program taking flags, and its own scenarios, run both ways |
 | `conformance/` | The parser against Cucumber's own parser testdata |
 | `example/` | A cart kept in a file, with a deliberately broken second `main` |
