@@ -13,7 +13,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.2.1`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.3.0`.
 
 ## From nothing to a passing scenario
 
@@ -22,7 +22,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -133,8 +133,22 @@ The scenario runs twice and passes twice. Commit
 `scenarios_tests.blood` if you like; either way, check in CI that it is current:
 
 ```sh
-blood run greet.gen.main -- --check   # exit 1 if a feature or steps file changed since
+blood run greet.gen.main -- --check   # exit 1 if the file is stale; other statuses below
 ```
+
+The generator's exit status says what kind of failure it was, and `--json` prints it as data:
+
+| Status | Meaning |
+|---|---|
+| 0 | Written, or current under `--check` |
+| 1 | The features or steps are refused, or the file is stale |
+| 80 | A bad command line, a path that cannot be used, or a file not UTF-8 |
+| 82 | No permission to read or write a file |
+| 100 | An internal error |
+
+A crash of the generator itself exits 101. A run with several problems exits with the first of 80,
+100, 82 and 1 that one of them has. [docs/CLI.md](docs/CLI.md) has the problem rules, and what
+changed from v0.2.1, where a refused command line was 2 and every other failure 1.
 
 **Build before you test.** A test cannot know whether the binary it is given was built from the
 sources in front of it.
@@ -166,8 +180,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -284,7 +298,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.3.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -420,6 +434,36 @@ The project's `program` entry (`main()`, or `main()?` if it can fail) is written
 binary test where it never runs. It only tells Blood that those tests depend on the program, so
 `blood test main.blood` selects them.
 
+## Exit codes for your own program
+
+The codes, the precedence order and the problem format are a package of their own, `bdd.exitcode`,
+in `exitcode/`. It depends on nothing else here and needs no capability, so any Blood program can
+use it without the generator. It is there from v0.3.0:
+
+```sh
+blood pkg add github:donvargax/blood-bdd@v0.3.0 --path exitcode --name bdd.exitcode
+```
+
+Collect the problems of a run, print them, and return their status from `main`. Nothing in the
+package prints, so it needs no grant; your program does the writing:
+
+```blood
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    problems.push(bdd.exitcode.about(
+        move bdd.exitcode.problem("config.missing", "there is no app.toml", "Write one.", bdd.exitcode.USAGE),
+        bdd.exitcode.text("file", "app.toml")))
+    std.sys.Stdio.eprintln(bdd.exitcode.plain("app", problems.view_of()))
+    bdd.exitcode.status(problems.view_of())
+}
+```
+
+`json(keys, problems)` is the `--json` object, with your command's own keys (`text`, `number`) and
+`problems` when there are any; print it on stdout, on success too. `plain(program, problems)` is
+each problem as `program: message` and `program: fix: …`. `status(problems)` is the code. The codes
+are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `REQUIREMENT` 82,
+`INTERNAL` 100 and `INTERRUPTED` 130. It does not read your command line or catch signals.
+
 ## What does not work yet
 
 - A trap (an index out of bounds, an overflow) or an `assert` anywhere, including inside your
@@ -449,6 +493,7 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 |---|---|
 | `gherkin/` | The parser and pickles: `gherkin.parse(text)?`, `gherkin.pickles(document)` |
 | `bdd/` | The generator and what steps use to fail |
+| `exitcode/` | `bdd.exitcode`: exit codes and problems for a command line that scripts read |
 | `child/` | `bdd.child`: a program that keeps running, for tests that start a server |
 | `tool/` | The generator as a program taking flags, and its own scenarios, run both ways |
 | `conformance/` | The parser against Cucumber's own parser testdata |

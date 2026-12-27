@@ -1,0 +1,117 @@
+/// Exit codes and problems for a command line that scripts read. A program collects `Problem`s,
+/// prints `json` or `plain` of them and returns their `status`. Nothing here prints, so the package
+/// needs no capability, and a package that depends on it needs no grant. The codes are
+/// square/exit's ranges and a problem follows RFC 9457: `rule`, `message`, `fix`, `exit` and flat
+/// subject keys. It depends on nothing else here; see the README for adding it to another program.
+namespace bdd.exitcode
+
+pub const SUCCESS: u8 = 0
+/// A check said no.
+pub const FAILED: u8 = 1
+/// It may pass when run again unchanged.
+pub const TEMPORARY: u8 = 75
+/// A usage or config error: a bad flag, argument or path.
+pub const USAGE: u8 = 80
+pub const UNKNOWN_COMMAND: u8 = 81
+/// The environment lacks something.
+pub const REQUIREMENT: u8 = 82
+/// A fault the program could not classify.
+pub const INTERNAL: u8 = 100
+pub const INTERRUPTED: u8 = 130
+
+pub enum Value { Text(str), Number(u64) }
+
+/// What a problem is about, or one of a command's own keys in its `--json` object.
+pub struct Key { pub name: str, pub value: Value }
+
+pub struct Problem {
+    /// A stable dotted lower-case id, which a script reads; `message` and `fix` are for people.
+    pub rule: str,
+    pub message: str,
+    pub fix: str,
+    pub exit: u8,
+    pub subject: Vec<Key>,
+}
+
+pub fn problem(rule: str, message: str, fix: str, exit: u8) -> Problem {
+    Problem { rule: rule.clone(), message: message.clone(), fix: fix.clone(), exit, subject: Vec.new<Key>() }
+}
+
+pub fn text(name: str, value: str) -> Key { Key { name: name.clone(), value: .Text(value.clone()) } }
+
+pub fn number(name: str, value: u64) -> Key { Key { name: name.clone(), value: .Number(value) } }
+
+/// A problem with one more subject key. `rule`, `message`, `fix` and `exit` are reserved: using
+/// one is the program's own fault, and the problem becomes an `internal` one.
+pub fn about(move p: Problem, move key: Key) -> Problem {
+    if key.name == "rule" || key.name == "message" || key.name == "fix" || key.name == "exit" {
+        return problem("internal", "a problem of ${p.rule} used the reserved key ${key.name}", "Report this as a bug.", INTERNAL)
+    }
+    p.subject.push(key)
+    p
+}
+
+/// The run's status: the first code in the precedence order that a problem has, not the highest.
+/// A code that is not in the order is a fault of the program, `INTERNAL`.
+pub fn status(problems: [Problem]) -> u8 {
+    if problems.is_empty() { return SUCCESS }
+    let order: [u8; 7] = [INTERRUPTED, USAGE, UNKNOWN_COMMAND, INTERNAL, REQUIREMENT, TEMPORARY, FAILED]
+    for p in problems {
+        let known: bool = false
+        for code in order { if p.exit == code { known = true } }
+        if !known { return INTERNAL }
+    }
+    for code in order {
+        for p in problems { if p.exit == code { return code } }
+    }
+    INTERNAL
+}
+
+priv fn push_key(mut out: str, key: Key) {
+    out.push(",")
+    out.push(std.json.encode(key.name.clone()))
+    out.push(":")
+    match key.value {
+        .Text(s) => { out.push(std.json.encode(s.clone())) }
+        .Number(n) => { std.text.push_u64(mut out, n) }
+    }
+}
+
+/// The one `--json` object: `schema`, `ok`, the command's own `keys`, and `problems` when any.
+pub fn json(keys: [Key], problems: [Problem]) -> str {
+    let out: str = "{\"schema\":1,\"ok\":".clone()
+    out.push(if status(problems) == SUCCESS { "true" } else { "false" })
+    for key in keys { push_key(mut out, key) }
+    if !problems.is_empty() {
+        out.push(",\"problems\":[")
+        let first: bool = true
+        for p in problems {
+            if !first { out.push(",") }
+            first = false
+            out.push("{\"rule\":")
+            out.push(std.json.encode(p.rule.clone()))
+            out.push(",\"message\":")
+            out.push(std.json.encode(p.message.clone()))
+            out.push(",\"fix\":")
+            out.push(std.json.encode(p.fix.clone()))
+            out.push(",\"exit\":")
+            std.text.push_u64(mut out, p.exit.to_u64())
+            for key in p.subject { push_key(mut out, key) }
+            out.push("}")
+        }
+        out.push("]")
+    }
+    out.push("}")
+    out
+}
+
+/// The same problems for a person: two lines each, both starting with `program`, with no newline
+/// after the last.
+pub fn plain(program: str, problems: [Problem]) -> str {
+    let out: str = "".clone()
+    for p in problems {
+        if !out.is_empty() { out.push("\n") }
+        out.push("$program: ${p.message}\n$program: fix: ${p.fix}")
+    }
+    out
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "bdd.exitcode"
+    version: "0.2.1"
+    caps: []
+}

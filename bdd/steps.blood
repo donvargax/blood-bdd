@@ -17,21 +17,22 @@ priv struct Driver { name: str, lines: Vec<str> }
 
 priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver>, says_only: bool }
 
-priv fn check_driver_name(at: str, name: str, mut problems: Vec<str>) {
+priv fn check_driver_name(path: str, line: u64, name: str, mut problems: Vec<bdd.exitcode.Problem>) {
     if name != "in-process" && name != "binary" {
-        problems.push("$at: unknown driver $name; there are in-process and binary")
+        problems.push(refusal("steps.driver-unknown", path, line, "unknown driver $name; there are in-process and binary", "Name one of the two."))
     }
 }
 
 /// The literal text around the `{…}` placeholders of a sentence: one more literal than kinds.
-priv fn parse_sentence(at: str, sentence: str, mut problems: Vec<str>, mut lits: Vec<str>, mut kinds: Vec<str>) {
+priv fn parse_sentence(path: str, line: u64, sentence: str, mut problems: Vec<bdd.exitcode.Problem>, mut lits: Vec<str>, mut kinds: Vec<str>) {
     let rest: str = sentence.clone()
     while true {
         let open: u64 = try { rest.find("{")? } catch { NotFound => { break } }
         let close: u64 = try { rest.find_from("}", open)? } catch { NotFound => { break } }
         let kind: str = rest[open + 1..close].clone()
         if !(kind == "int" || kind == "float" || kind == "word" || kind == "string") {
-            problems.push("$at: unknown placeholder {$kind}; there are {int}, {float}, {word} and {string}")
+            problems.push(refusal("steps.placeholder-unknown", path, line,
+                "unknown placeholder {$kind}; there are {int}, {float}, {word} and {string}", "Use one of the four."))
         }
         lits.push(rest[0..open].clone())
         kinds.push(kind)
@@ -150,14 +151,13 @@ priv fn directive(line: str) -> Option<str> {
 
 /// Adds one steps file's definitions and drivers. `namespace` is the generated file's: a step in
 /// another one is called, and its `needs` written, by full name.
-priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problems: Vec<str>) {
+priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problems: Vec<bdd.exitcode.Problem>) {
     let lines: Vec<str> = source.lines()
     let own: str = "".clone()
     let pending: Vec<str> = Vec.new<str>()
     let i: u64 = 0
     while i < lines.len() {
         let line: str = lines[i].trim().clone()
-        let at: str = "$path:${i + 1}"
         if line.starts_with("namespace ") {
             own = line[10..line.len()].trim().clone()
         } else if line.starts_with("/// @step ") {
@@ -182,7 +182,7 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             for sentence in pending {
                 let lits: Vec<str> = Vec.new<str>()
                 let kinds: Vec<str> = Vec.new<str>()
-                parse_sentence(at, sentence, mut problems, mut lits, mut kinds)
+                parse_sentence(path, i + 1, sentence, mut problems, mut lits, mut kinds)
                 into.defs.push(Def {
                     sentence: sentence.clone(),
                     call: call.clone(),
@@ -196,13 +196,18 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             pending.clear()
         } else if directive(line) is .Some(text) {
             if text.starts_with("@only ") {
-                problems.push("$at: // @only is gone: set only: .InProcess or .Binary in bdd.Project, or pass --only in-process or --only binary")
+                problems.push(refusal("steps.only-line", path, i + 1,
+                    "// @only is gone: set only: .InProcess or .Binary in bdd.Project, or pass --only in-process or --only binary",
+                    "Delete the line."))
                 into.says_only = true
             } else if text.starts_with("@driver ") {
                 let name: str = text[8..text.len()].trim().clone()
-                check_driver_name(at, name, mut problems)
+                check_driver_name(path, i + 1, name, mut problems)
+                let opened: u64 = i + 1
                 for d in into.drivers {
-                    if d.name == name { problems.push("$at: driver $name is defined twice") }
+                    if d.name == name {
+                        problems.push(refusal("steps.driver-repeated", path, opened, "driver $name is defined twice", "Keep one block."))
+                    }
                 }
                 let body: Vec<str> = Vec.new<str>()
                 let closed: bool = false
@@ -213,16 +218,22 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
                     if inner == "@end" { closed = true }
                     else if !inner.is_empty() { body.push(inner) }
                 }
-                if !closed { problems.push("$at: driver $name has no // @end") }
+                if !closed {
+                    problems.push(refusal("steps.driver-unclosed", path, opened, "driver $name has no // @end", "Close the block with // @end."))
+                }
                 into.drivers.push(Driver { name, lines: body })
             }
         }
         if ends_the_test(code_of(lines[i])) {
-            problems.push("$path:${i + 1}: assert ends the test without clean-up; use bdd.check or bdd.expect_eq")
+            problems.push(refusal("steps.assert", path, i + 1, "assert ends the test without clean-up; use bdd.check or bdd.expect_eq",
+                "Use bdd.check or bdd.expect_eq."))
         }
         i = i + 1
     }
-    for sentence in pending { problems.push("$path: no pub fn under @step $sentence") }
+    for sentence in pending {
+        problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.function-missing", "$path: no pub fn under @step $sentence",
+            "Put a pub fn under the sentence.", bdd.exitcode.FAILED), bdd.exitcode.text("file", path)))
+    }
 }
 
 /// The argument literals `text` gives `def`, or `.None` when it does not match. `loose` is only

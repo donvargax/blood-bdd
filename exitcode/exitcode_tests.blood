@@ -1,0 +1,34 @@
+namespace bdd.exitcode
+
+fn with_exits(codes: [u8]) -> u8 {
+    let problems: Vec<Problem> = Vec.new<Problem>()
+    for code in codes { problems.push(problem("a.rule", "m", "f", code)) }
+    status(problems.view_of())
+}
+
+test "a run exits with the first code of the precedence order, not the highest" {
+    assert with_exits([]) == 0
+    assert with_exits([FAILED, TEMPORARY, REQUIREMENT]) == 82
+    assert with_exits([REQUIREMENT, INTERNAL]) == 100
+    assert with_exits([INTERNAL, UNKNOWN_COMMAND, USAGE]) == 80
+    assert with_exits([USAGE, INTERRUPTED]) == 130
+    assert with_exits([FAILED, TEMPORARY]) == 75
+}
+
+test "a code outside the order is an internal fault" {
+    assert with_exits([USAGE, 2]) == 100
+}
+
+test "the object holds each problem with its subject keys flat, escaped" {
+    let p: Problem = about(about(problem("a.rule", "said \"no\"", "f", FAILED), text("file", "a.txt")), number("line", 4))
+    let problems: Vec<Problem> = Vec.new<Problem>()
+    problems.push(p)
+    let none: Vec<Key> = Vec.new<Key>()
+    assert json(none.view_of(), problems.view_of()) == r#"{"schema":1,"ok":false,"problems":[{"rule":"a.rule","message":"said \"no\"","fix":"f","exit":1,"file":"a.txt","line":4}]}"#
+}
+
+test "a reserved subject key is an internal fault" {
+    let p: Problem = about(problem("a.rule", "m", "f", FAILED), text("exit", "x"))
+    assert p.rule == "internal"
+    assert p.exit == 100
+}

@@ -2,5 +2,8 @@ Package {
     name: "bdd"
     version: "0.2.1"
     caps: [.Fs, .Stdio]
-    deps: [Dep { name: "gherkin", caps: [] }]
+    deps: [
+        Dep { name: "bdd.exitcode", caps: [] }
+        Dep { name: "gherkin", caps: [] }
+    ]
 }

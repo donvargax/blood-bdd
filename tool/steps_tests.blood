@@ -4,22 +4,28 @@ namespace tool
 
 pub service Driver {
     fn write_file(name: str, text: str)
+    /// Makes a file that the generator has no permission to read.
+    fn forbid(name: str)
+    /// Makes a file whose reading fails in a way the generator has no name for.
+    fn spoil(name: str)
     fn read_file(name: str) -> str
     fn has_file(name: str) -> bool
     fn generator(args: Vec<str>)
     fn status() -> u64
     fn said() -> str
+    fn printed() -> str
 }
 
-priv struct Seen { status: u64, err: str }
+priv struct Seen { status: u64, out: str, err: str }
 
 priv fn new_seen() -> std.sync.Shared<std.sync.Mutex<Seen>> {
-    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, err: "".clone() })
+    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, out: "".clone(), err: "".clone() })
 }
 
-priv fn keep(c: std.sync.Shared<std.sync.Mutex<Seen>>, status: u64, err: str) {
+priv fn keep(c: std.sync.Shared<std.sync.Mutex<Seen>>, status: u64, out: str, err: str) {
     std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () {
         s.status = status
+        s.out = out.clone()
         s.err = err.clone()
     })
 }
@@ -32,6 +38,25 @@ priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
     std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.err.clone() })
 }
 
+priv fn kept_out(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
+    std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.out.clone() })
+}
+
+/// In process the two faults are marks in a file's text, which `Faulty` turns into failures.
+priv const FORBIDDEN: str = "<may not be read>"
+priv const SPOILT: str = "<fails as it is read>"
+
+pub layer Faulty: std.sys.Fs needs { std.sys.Fs } {
+    fn read_text(path: str) -> str fails { std.sys.IoError, std.Malformed } {
+        let text: str = std.sys.Fs.read_text(path)?
+        if text == FORBIDDEN { fail std.sys.io(.Denied, path) }
+        // EIO, what Linux answers for a read it cannot make.
+        if text == SPOILT { fail std.sys.io(.Other { code: 5 }, path) }
+        text
+    }
+    ..
+}
+
 pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
     let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn write_file(name: str, text: str) {
@@ -40,16 +65,25 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
             std.sys.write_text(name, text)?
         } catch { _ => { let _ = dbg("cannot write $name") } }
     }
+    fn forbid(name: str) {
+        try { std.sys.write_text(name, FORBIDDEN[0..FORBIDDEN.len()].clone())? } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    fn spoil(name: str) {
+        try { std.sys.write_text(name, SPOILT[0..SPOILT.len()].clone())? } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
     fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>".clone() } }
     fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
     fn generator(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
+        std.sys.Stdio.CaptureControl.clear_stdout()
         let status: u8 = bdd.cli(args.view_of())
         let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
-        keep(last, status.to_u64(), err)
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+        keep(last, status.to_u64(), out, err)
     }
     fn status() -> u64 { kept_status(last) }
     fn said() -> str { kept_err(last) }
+    fn printed() -> str { kept_out(last) }
 }
 
 pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
@@ -59,6 +93,14 @@ pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.s
             std.sys.Fs.make_dir_all(std.path.join(dir, "features"))?
             std.sys.write_text(std.path.join(dir, name), text)?
         } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    // Links to files of Linux that fail for every user, root included: one no one may read, and
+    // the generator's own memory, unreadable at its start.
+    fn forbid(name: str) {
+        try { std.sys.Fs.symlink("/proc/sys/vm/drop_caches", std.path.join(dir, name))? } catch { _ => { let _ = dbg("cannot link $name") } }
+    }
+    fn spoil(name: str) {
+        try { std.sys.Fs.symlink("/proc/self/mem", std.path.join(dir, name))? } catch { _ => { let _ = dbg("cannot link $name") } }
     }
     fn read_file(name: str) -> str {
         try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>".clone() }
@@ -71,11 +113,12 @@ pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.s
         try {
             let o: std.sys.Output = std.sys.Process.run_status(cmd)?
             let status: u64 = match o.status { .Code(c) => c.to_u64(), _ => 998 }
-            keep(last, status, o.stderr)
+            keep(last, status, o.stdout, o.stderr)
         } catch { _ => { let _ = dbg("cannot run $bin") } }
     }
     fn status() -> u64 { kept_status(last) }
     fn said() -> str { kept_err(last) }
+    fn printed() -> str { kept_out(last) }
 }
 
 pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
@@ -86,7 +129,7 @@ pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
 }
 
 // @driver in-process
-// provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess }
+// provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess }
 // @end
 
 // @driver binary
@@ -264,5 +307,57 @@ pub fn output_contains_in_order(rows: Vec<Vec<str>>) needs { Driver } fails { bd
         at = try { text.find_from(rows[i][0], at)? } catch {
             NotFound => { fail bdd.Failed { msg: "not found after byte $at: ${rows[i][0]}" } }
         }
+    }
+}
+
+priv fn words(line: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for word in line.split(" ") { if !word.is_empty() { out.push(word.clone()) } }
+    out
+}
+
+/// @step I run the generator with {string}
+pub fn run_with(line: str) needs { Driver } {
+    Driver.generator(words(line))
+}
+
+/// @step I generate with the arguments {string} added
+pub fn generate_adding(line: str) needs { Driver } {
+    let args: Vec<str> = flags()
+    for word in words(line) { args.push(word.clone()) }
+    Driver.generator(args)
+}
+
+/// @step it prints {string}
+pub fn prints(part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_contains("stdout", Driver.printed(), part)?
+}
+
+/// @step it prints only the line {string}
+pub fn prints_only(line: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("stdout", Driver.printed(), "$line\n")?
+}
+
+/// @step it prints nothing
+pub fn prints_nothing() needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("stdout", Driver.printed(), "")?
+}
+
+/// @step the file {string} may not be read
+pub fn may_not_be_read(name: str) needs { Driver } {
+    Driver.forbid(name)
+}
+
+/// @step the file {string} fails as it is read
+pub fn fails_as_read(name: str) needs { Driver } {
+    Driver.spoil(name)
+}
+
+/// @step it prints one JSON object
+pub fn prints_one_object() needs { Driver } fails { bdd.Failed } {
+    let out: str = Driver.printed()
+    bdd.check(out.starts_with("{") && out.lines().len() == 1, "not one object on one line: $out")?
+    try { let _ = std.json.decode<std.json.Value>(out)? } catch {
+        std.json.Bad { .. } => { fail bdd.Failed { msg: "not JSON: $out" } }
     }
 }

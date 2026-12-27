@@ -163,7 +163,7 @@ Feature: Generating tests from feature files
   @ID-GEN-12
   Scenario: Flags that are missing are a usage error
     When I run the generator with no program
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
 
   @ID-GEN-13
@@ -256,7 +256,7 @@ Feature: Generating tests from feature files
   @ID-GEN-18
   Scenario: A project that runs both drivers still needs its program entry
     When I generate with no program entry
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
     And there is no generated file
 
@@ -278,7 +278,7 @@ Feature: Generating tests from feature files
   @ID-GEN-20
   Scenario: A driver that does not exist is a usage error
     When I generate running only "e2e"
-    Then the exit status is 2
+    Then the exit status is 80
     And it says "usage:"
     And there is no generated file
 
