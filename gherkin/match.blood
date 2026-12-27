@@ -296,3 +296,8 @@ priv fn match_line(mut p: Parser, kind: Kind, line: Line) -> Option<Token> {
         }
     }
 }
+
+/// Is `keyword` one of `language`'s words for an outline?
+pub fn is_outline(language: str, keyword: str) -> bool {
+    if dialect(language) is .Some(d) { keywords_of(d, "scenarioOutline").contains(keyword) } else { false }
+}

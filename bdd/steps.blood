@@ -1,0 +1,256 @@
+/// Reading a project's steps files: `/// @step` sentences with the functions under them, and the
+/// `// @driver NAME` ... `// @end` blocks. The files are read as text; the compiler checks the
+/// calls written from them.
+namespace bdd
+
+priv struct Def {
+    sentence: str,
+    call: str,
+    lits: Vec<str>,
+    kinds: Vec<str>,
+    takes_block: bool,
+    needs_row: Vec<str>,
+    fails_row: Vec<str>,
+}
+
+priv struct Driver { name: str, lines: Vec<str> }
+
+priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver> }
+
+/// The literal text around the `{…}` placeholders of a sentence: one more literal than kinds.
+priv fn parse_sentence(at: str, sentence: str, mut problems: Vec<str>, mut lits: Vec<str>, mut kinds: Vec<str>) {
+    let rest: str = sentence.clone()
+    while true {
+        let open: u64 = try { rest.find("{")? } catch { NotFound => { break } }
+        let close: u64 = try { rest.find_from("}", open)? } catch { NotFound => { break } }
+        let kind: str = rest[open + 1..close].clone()
+        if !(kind == "int" || kind == "float" || kind == "word" || kind == "string") {
+            problems.push("$at: unknown placeholder {$kind}; there are {int}, {float}, {word} and {string}")
+        }
+        lits.push(rest[0..open].clone())
+        kinds.push(kind)
+        rest = rest[close + 1..rest.len()].clone()
+    }
+    lits.push(rest)
+}
+
+/// Where the `{` at `open` is closed.
+priv fn closing(text: str, open: u64, left: u8, right: u8) -> u64 {
+    let depth: u64 = 0
+    for i in open..text.len() {
+        if text.byte(i) == left { depth = depth + 1 }
+        if text.byte(i) == right {
+            depth = depth - 1
+            if depth == 0 { return i }
+        }
+    }
+    text.len()
+}
+
+priv fn entries(row: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let depth: u64 = 0
+    let from: u64 = 0
+    for i in 0..row.len() {
+        let b: u8 = row.byte(i)
+        if b == '<' { depth = depth + 1 }
+        if b == '>' && depth > 0 { depth = depth - 1 }
+        if b == ',' && depth == 0 {
+            out.push(row[from..i].trim().clone())
+            from = i + 1
+        }
+    }
+    out.push(row[from..row.len()].trim().clone())
+    let kept: Vec<str> = Vec.new<str>()
+    for e in out { if !e.is_empty() { kept.push(e.clone()) } }
+    kept
+}
+
+/// The `needs` and `fails` rows of the signature that starts `head`, which may run on into the body.
+priv fn rows(head: str, mut needs_row: Vec<str>, mut fails_row: Vec<str>) {
+    let open: u64 = try { head.find("(")? } catch { NotFound => { return } }
+    let at: u64 = closing(head, open, '(', ')') + 1
+    while at < head.len() {
+        let brace: u64 = try { head.find_from("{", at)? } catch { NotFound => { return } }
+        let before: str = head[at..brace].trim().clone()
+        let needs_here: bool = before.ends_with("needs")
+        if !needs_here && !before.ends_with("fails") { return }
+        let end: u64 = closing(head, brace, '{', '}')
+        if end >= head.len() { return }
+        for e in entries(head[brace + 1..end]) {
+            if needs_here { needs_row.push(e.clone()) } else { fails_row.push(e.clone()) }
+        }
+        at = end + 1
+    }
+}
+
+/// A line without its comment and with its string contents blanked.
+priv fn code_of(line: str) -> str {
+    let out: str = "".clone()
+    let quoted: bool = false
+    let i: u64 = 0
+    let from: u64 = 0
+    while i < line.len() {
+        let b: u8 = line.byte(i)
+        if quoted {
+            if b == '\\' { i = i + 1 }
+            else if b == '"' {
+                quoted = false
+                from = i
+            }
+        } else if b == '"' {
+            quoted = true
+            out.push(line[from..i + 1])
+        } else if b == '/' && i + 1 < line.len() && line.byte(i + 1) == '/' {
+            out.push(line[from..i])
+            return out
+        }
+        i = i + 1
+    }
+    if !quoted { out.push(line[from..line.len()]) }
+    out
+}
+
+priv fn is_name_byte(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_' || b == '.'
+}
+
+priv fn ends_the_test(code: str) -> bool {
+    if code.contains("std.test.assert") || code.contains("std.test.fail") { return true }
+    let from: u64 = 0
+    while true {
+        let at: u64 = try { code.find_from("assert", from)? } catch { NotFound => { return false } }
+        let end: u64 = at + 6
+        let starts: bool = at == 0 || !is_name_byte(code.byte(at - 1))
+        let alone: bool = end == code.len() || code.byte(end) == ' ' || code.byte(end) == '('
+        if starts && alone { return true }
+        from = end
+    }
+    false
+}
+
+priv fn directive(line: str) -> Option<str> {
+    if !line.starts_with("//") || line.starts_with("///") { return .None }
+    .Some(line[2..line.len()].trim().clone())
+}
+
+/// Adds one steps file's definitions and drivers. `namespace` is the generated file's: a step in
+/// another one is called by its full name.
+priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problems: Vec<str>) {
+    let lines: Vec<str> = source.lines()
+    let own: str = "".clone()
+    let pending: Vec<str> = Vec.new<str>()
+    let i: u64 = 0
+    while i < lines.len() {
+        let line: str = lines[i].trim().clone()
+        let at: str = "$path:${i + 1}"
+        if line.starts_with("namespace ") {
+            own = line[10..line.len()].trim().clone()
+        } else if line.starts_with("/// @step ") {
+            pending.push(line[10..line.len()].trim().clone())
+        } else if line.starts_with("pub fn ") && !pending.is_empty() {
+            let head: str = "".clone()
+            for j in i..std.num.min(i + 40, lines.len()) {
+                head.push(code_of(lines[j]))
+                head.push(" ")
+            }
+            let open: u64 = try { head.find("(")? } catch { NotFound => { head.len() } }
+            let name: str = head[7..open].trim().clone()
+            let call: str = if own == ns { name } else { "$own.$name" }
+            let needs_row: Vec<str> = Vec.new<str>()
+            let fails_row: Vec<str> = Vec.new<str>()
+            rows(head, mut needs_row, mut fails_row)
+            for sentence in pending {
+                let lits: Vec<str> = Vec.new<str>()
+                let kinds: Vec<str> = Vec.new<str>()
+                parse_sentence(at, sentence, mut problems, mut lits, mut kinds)
+                into.defs.push(Def {
+                    sentence: sentence.clone(),
+                    call: call.clone(),
+                    lits,
+                    kinds,
+                    takes_block: sentence.ends_with(":"),
+                    needs_row: needs_row.clone(),
+                    fails_row: fails_row.clone(),
+                })
+            }
+            pending.clear()
+        } else if directive(line) is .Some(text) {
+            if text.starts_with("@driver ") {
+                let name: str = text[8..text.len()].trim().clone()
+                if name != "in-process" && name != "binary" {
+                    problems.push("$at: unknown driver $name; there are in-process and binary")
+                }
+                for d in into.drivers {
+                    if d.name == name { problems.push("$at: driver $name is defined twice") }
+                }
+                let body: Vec<str> = Vec.new<str>()
+                let closed: bool = false
+                while i + 1 < lines.len() && !closed {
+                    i = i + 1
+                    let next: str = lines[i].trim().clone()
+                    let .Some(inner) = directive(next) else { break }
+                    if inner == "@end" { closed = true }
+                    else if !inner.is_empty() { body.push(inner) }
+                }
+                if !closed { problems.push("$at: driver $name has no // @end") }
+                into.drivers.push(Driver { name, lines: body })
+            }
+        }
+        if ends_the_test(code_of(lines[i])) {
+            problems.push("$path:${i + 1}: assert ends the test without clean-up; use bdd.check or bdd.expect_eq")
+        }
+        i = i + 1
+    }
+    for sentence in pending { problems.push("$path: no pub fn under @step $sentence") }
+}
+
+/// The argument literals `text` gives `def`, or `.None` when it does not match.
+priv fn match_def(def: Def, text: str) -> Option<Vec<str>> {
+    let args: Vec<str> = Vec.new<str>()
+    if !text.starts_with(def.lits[0]) { return .None }
+    let at: u64 = def.lits[0].len()
+    for k in 0..def.kinds.len() {
+        if def.kinds[k] == "string" {
+            if at >= text.len() { return .None }
+            let mark: str = if text.byte(at) == '"' { "\"".clone() } else if text.byte(at) == '\'' { "'".clone() }
+                else { return .None }
+            let end: u64 = try { text.find_from(mark, at + 1)? } catch { NotFound => { return .None } }
+            args.push(literal(text[at + 1..end]))
+            at = end + 1
+        } else if def.kinds[k] == "word" {
+            let from: u64 = at
+            while at < text.len() && text.byte(at) != ' ' { at = at + 1 }
+            if at == from { return .None }
+            args.push(literal(text[from..at]))
+        } else {
+            let from: u64 = at
+            if at < text.len() && text.byte(at) == '-' { at = at + 1 }
+            let digits: u64 = 0
+            let point: bool = false
+            while at < text.len() {
+                let b: u8 = text.byte(at)
+                if b >= '0' && b <= '9' { digits = digits + 1 }
+                else if b == '.' && def.kinds[k] == "float" && !point && at + 1 < text.len() && text.byte(at + 1) >= '0' && text.byte(at + 1) <= '9' { point = true }
+                else { break }
+                at = at + 1
+            }
+            if digits == 0 { return .None }
+            let number: str = text[from..at].clone()
+            if def.kinds[k] == "float" && !point { number.push(".0") }
+            args.push(number)
+        }
+        let next: str = def.lits[k + 1].clone()
+        if !text[at..text.len()].starts_with(next) { return .None }
+        at = at + next.len()
+    }
+    if at != text.len() { return .None }
+    .Some(args)
+}
+
+/// A Blood string literal holding exactly `s`.
+priv fn escape(s: str) -> str {
+    s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$$", "$$$$").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+}
+
+priv fn literal(s: str) -> str { "\"${escape(s)}\".clone()" }

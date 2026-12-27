@@ -1,0 +1,6 @@
+Package {
+    name: "bdd"
+    version: "0.1.0"
+    caps: [.Fs, .Stdio]
+    deps: [Dep { name: "gherkin", caps: [] }]
+}

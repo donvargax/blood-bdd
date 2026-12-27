@@ -1,0 +1,298 @@
+/// Feature files and steps files in, one Blood test file out: a function of steps for every
+/// scenario and example row, and two tests that call it, one per driver.
+namespace bdd
+
+/// `steps` and `features` are paths from the folder the generator runs in; a folder in `features`
+/// means every `.feature` file under it. `program` is a call of the built program's entry, such
+/// as `main()` (`main()?` if it can fail): it is written into each binary test where it never
+/// runs, so that a change to the program selects those tests.
+pub struct Project {
+    pub steps: Vec<str>,
+    pub features: Vec<str>,
+    pub out: str,
+    pub ns: str,
+    pub program: str,
+}
+
+/// Why nothing was written: every problem found.
+pub struct Refused { pub problems: Vec<str> }
+
+priv struct Case {
+    name: str,
+    title: str,
+    tags: Vec<str>,
+    calls: Vec<str>,
+    needs_row: Vec<str>,
+    fails_row: Vec<str>,
+}
+
+priv fn lower_dashed(s: str, other: str) -> str {
+    let out: str = "".clone()
+    for c in s.chars() {
+        if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') { std.text.push_char(mut out, c) }
+        else if c >= 'A' && c <= 'Z' { std.text.push_char(mut out, std.text.lower_char(c)) }
+        else { out.push(other) }
+    }
+    out
+}
+
+priv fn add_once(mut into: Vec<str>, value: str) {
+    if !into.contains(value) { into.push(value.clone()) }
+}
+
+priv fn stem(path: str) -> str {
+    let parts: Vec<str> = path.split("/")
+    parts[parts.len() - 1].replace(".feature", "")
+}
+
+priv fn table_literal(rows: Vec<Vec<str>>) -> str {
+    let out: Vec<str> = Vec.new<str>()
+    for row in rows {
+        let cells: Vec<str> = Vec.new<str>()
+        for cell in row { cells.push(literal(cell)) }
+        out.push("[${std.text.join(cells, ", ")}]")
+    }
+    "[${std.text.join(out, ", ")}]"
+}
+
+priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut case: Case, mut problems: Vec<str>) {
+    let at: str = "$path:${step.location.line}"
+    let found: Vec<u64> = Vec.new<u64>()
+    for i in 0..defs.len() {
+        if match_def(defs[i], step.text) is .Some(_) { found.push(i) }
+    }
+    if found.is_empty() {
+        add_once(mut problems, "$at: no step matches: ${step.text}")
+        return
+    }
+    if found.len() > 1 {
+        let which: Vec<str> = Vec.new<str>()
+        for i in found { which.push("\"${defs[i].sentence}\" (${defs[i].call})") }
+        add_once(mut problems, "$at: ${found.len()} steps match: ${step.text}: ${std.text.join(which, " and ")}")
+        return
+    }
+    let d: u64 = found[0]
+    let args: Vec<str> = match_def(defs[d], step.text) ?? Vec.new<str>()
+    let table: bool = step.table is .Some(_)
+    let doc: bool = step.doc_string is .Some(_)
+    if defs[d].takes_block && !table && !doc {
+        add_once(mut problems, "$at: \"${defs[d].sentence}\" ends in a colon and needs a table or a doc string below the step")
+        return
+    }
+    if !defs[d].takes_block && (table || doc) {
+        add_once(mut problems, "$at: \"${defs[d].sentence}\" takes no table or doc string: end the sentence with a colon if it should")
+        return
+    }
+    if table && step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
+    if step.doc_string is .Some(text) { args.push(literal(text.content)) }
+    if table && !step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
+    let may_fail: str = if defs[d].fails_row.is_empty() { "".clone() } else { "?".clone() }
+    case.calls.push("    bdd_at = ${literal("$at: ${step.text}")}\n    ${defs[d].call}(${std.text.join(args, ", ")})$may_fail\n")
+    for n in defs[d].needs_row { add_once(mut case.needs_row, n) }
+    for f in defs[d].fails_row { add_once(mut case.fails_row, f) }
+}
+
+/// The scenarios of a document by id, rules' included.
+priv fn scenarios(children: [gherkin.Child], mut into: Map<str, gherkin.Scenario>) {
+    for child in children {
+        match child {
+            .Scenario(s) => { into.insert(s.id.clone(), s.clone()) }
+            .Rule(r) => { scenarios(r.children.view_of(), mut into) }
+            .Background(_) => {}
+        }
+    }
+}
+
+priv fn read_feature(path: str, source: str, defs: Vec<Def>, mut cases: Vec<Case>, mut problems: Vec<str>) {
+    try {
+        let document: gherkin.Document = gherkin.parse(source)?
+        let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
+        let language: str = "en".clone()
+        if document.feature is .Some(f) {
+            language = f.language.clone()
+            scenarios(f.children.view_of(), mut by_id)
+        }
+        // What would otherwise run nothing, or run once with its placeholders unfilled.
+        by_id.for_each { (_: str, s: gherkin.Scenario) -> () =>
+            let rows: u64 = 0
+            for e in s.examples { rows = rows + e.body.len() }
+            if rows == 0 && (!s.examples.is_empty() || gherkin.is_outline(language, s.keyword)) {
+                problems.push("$path:${s.location.line}: an outline with no example row")
+            }
+        }
+        let row_counts: Map<str, u64> = Map.new<str, u64>()
+        for pickle in gherkin.pickles(document) {
+            let .Some(scenario) = by_id.lookup(pickle.ast_node_ids[0]) else { continue }
+            let at: str = "$path:${pickle.location.line}"
+            let id: str = "".clone()
+            for t in scenario.tags {
+                if t.name.starts_with("@ID-") || t.name.starts_with("@id-") { id = t.name[1..t.name.len()].clone() }
+            }
+            let scenario_case: str = if id.is_empty() { "${stem(path)}-l${scenario.location.line}" } else { id }
+            let name: str = scenario_case.clone()
+            if pickle.ast_node_ids.len() > 1 {
+                let n: u64 = (row_counts.lookup(pickle.ast_node_ids[0]) ?? 0) + 1
+                row_counts.insert(pickle.ast_node_ids[0].clone(), n)
+                name = "$scenario_case-r$n"
+            }
+            if pickle.steps.is_empty() {
+                problems.push("$at: a scenario with no steps would always pass")
+                continue
+            }
+            let case: Case = Case {
+                name: name.clone(),
+                title: "$name ${pickle.name}",
+                tags: Vec.new<str>(),
+                calls: Vec.new<str>(),
+                needs_row: Vec.new<str>(),
+                fails_row: Vec.new<str>(),
+            }
+            for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
+            add_once(mut case.tags, lower_dashed(scenario_case, "-"))
+            add_once(mut case.tags, lower_dashed(name, "-"))
+            for step in pickle.steps { add_step(path, step, defs, mut case, mut problems) }
+            for other in cases {
+                if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
+                    problems.push("$at: ${case.name} is used twice")
+                }
+            }
+            cases.push(case)
+        }
+    } catch {
+        gherkin.Invalid { errors } => {
+            for e in errors { problems.push("$path:${e.location.line}: ${e.message}") }
+        }
+    }
+}
+
+priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
+    let tags: Vec<str> = Vec.new<str>()
+    for t in case.tags { tags.push("\"$t\"") }
+    tags.push("\"${driver.name}\"")
+    out.push("@tag(${std.text.join(tags, ", ")})\n")
+    out.push("test \"${escape("${case.title} [${driver.name}]")}\" {\n")
+    out.push("    let bdd_failure: str = \"\".clone()\n")
+    let depth: u64 = 1
+    for line in driver.lines {
+        indent(mut out, depth)
+        out.push(line)
+        if line.starts_with("provide ") && line.ends_with("}") {
+            out.push(" {")
+            depth = depth + 1
+        }
+        out.push("\n")
+    }
+    if driver.name == "binary" {
+        indent(mut out, depth)
+        out.push("if false { let _ = ${project.program} }\n")
+    }
+    let other: bool = false
+    for f in case.fails_row { if f != "bdd.Failed" { other = true } }
+    indent(mut out, depth)
+    out.push("let bdd_at: str = \"\".clone()\n")
+    indent(mut out, depth)
+    out.push("try { sc_${lower_dashed(case.name, "_")}(mut bdd_at)? } catch {\n")
+    indent(mut out, depth + 1)
+    out.push("bdd.Failed { msg } => { bdd_failure = \"$$bdd_at: $$msg\" }\n")
+    if other {
+        indent(mut out, depth + 1)
+        out.push("_ => ?\n")
+    }
+    indent(mut out, depth)
+    out.push("}\n")
+    while depth > 1 {
+        depth = depth - 1
+        indent(mut out, depth)
+        out.push("}\n")
+    }
+    // After every provider has closed, so that their clean-up has run.
+    out.push("    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }\n}\n\n")
+}
+
+priv fn indent(mut out: str, depth: u64) {
+    for _i in 0..depth { out.push("    ") }
+}
+
+priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, mut out: str) {
+    out.push("fn sc_${lower_dashed(case.name, "_")}(mut bdd_at: str)")
+    if !case.needs_row.is_empty() { out.push(" needs { ${std.text.join(case.needs_row, ", ")} }") }
+    let fails_row: Vec<str> = case.fails_row.clone()
+    add_once(mut fails_row, "bdd.Failed")
+    out.push(" fails { ${std.text.join(fails_row, ", ")} } {\n")
+    for call in case.calls { out.push(call) }
+    out.push("}\n\n")
+    for name in ["in-process", "binary"] {
+        for d in drivers { if d.name == name { write_test(project, case, d, mut out) } }
+    }
+}
+
+/// Every `.feature` file named or under a named folder, in order.
+priv fn feature_files(paths: Vec<str>, mut into: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for path in paths {
+        if path.ends_with(".feature") {
+            into.push(path.clone())
+            continue
+        }
+        let names: Vec<str> = Vec.new<str>()
+        let folders: Vec<str> = Vec.new<str>()
+        for e in std.sys.Fs.list(path)? {
+            if e.kind is .Dir { folders.push(std.path.join(path, e.name)) }
+            else if e.name.ends_with(".feature") { names.push(std.path.join(path, e.name)) }
+        }
+        names.sort()
+        folders.sort()
+        for n in names { into.push(n.clone()) }
+        feature_files(folders, mut into)?
+    }
+}
+
+/// The test file's text.
+pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
+    let problems: Vec<str> = Vec.new<str>()
+    let steps: Steps = Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>() }
+    for path in project.steps {
+        read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems)
+    }
+    for name in ["in-process", "binary"] {
+        let found: bool = false
+        for d in steps.drivers { if d.name == name { found = true } }
+        if !found { problems.push("no steps file has a // @driver $name block") }
+    }
+    if !problems.is_empty() { fail Refused { problems } }
+    let files: Vec<str> = Vec.new<str>()
+    feature_files(project.features, mut files)?
+    let cases: Vec<Case> = Vec.new<Case>()
+    for path in files { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, mut cases, mut problems) }
+    if cases.is_empty() && problems.is_empty() { problems.push("no scenario in any feature file") }
+    if !problems.is_empty() { fail Refused { problems } }
+    let out: str = "// Generated by blood-bdd from the feature files. Edit those and the steps, not this.\n"
+    out.push("namespace ${project.ns}\n\n")
+    for case in cases { write_case(project, case, steps.drivers, mut out) }
+    while out.ends_with("\n\n") { out = out[0..out.len() - 1].clone() }
+    out
+}
+
+/// Writes `project.out`, or with `check` compares it and writes nothing. The exit status: 0, or 1
+/// when the file is stale or something is refused.
+pub fn run(project: Project, check: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    try {
+        let text: str = generate(project)?
+        if !check {
+            std.sys.write_text(project.out, text)?
+            return 0
+        }
+        let current: bool = std.sys.Fs.exists(project.out)? && std.sys.Fs.read_text(project.out)? == text
+        if current { 0 }
+        else {
+            std.sys.Stdio.eprintln("blood-bdd: ${project.out} is stale: generate it again")
+            1
+        }
+    } catch {
+        Refused { problems } => {
+            for p in problems { std.sys.Stdio.eprintln("blood-bdd: $p") }
+            1
+        }
+        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("blood-bdd: cannot use $path"); 1 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("blood-bdd: a file is not UTF-8"); 1 }
+    }
+}

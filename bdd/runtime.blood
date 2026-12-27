@@ -1,0 +1,17 @@
+/// What steps use in place of `assert`. A failed `assert` ends the test on the spot, without
+/// `defer` or a layer's clean-up; these `fail`, so the generated test cleans up and then fails.
+namespace bdd
+
+pub struct Failed { pub msg: str }
+
+pub fn check(ok: bool, what: str) fails { Failed } {
+    if !ok { fail Failed { msg: what.clone() } }
+}
+
+pub fn expect_eq<T: std.Eq + std.Show>(label: str, got: T, want: T) fails { Failed } {
+    if !std.Eq.eq(got, want) { fail Failed { msg: "$label: got $got, want $want" } }
+}
+
+pub fn expect_contains(label: str, text: str, part: str) fails { Failed } {
+    if !text.contains(part) { fail Failed { msg: "$label lacks \"$part\": $text" } }
+}

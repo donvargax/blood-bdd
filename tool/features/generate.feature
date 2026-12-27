@@ -1,0 +1,167 @@
+Feature: Generating tests from feature files
+
+  Background:
+    Given the usual steps file
+    And the file "features/a.feature" holds:
+      """
+      Feature: Counting
+
+        @ID-ADD-01 @Smoke
+        Scenario: Adding
+          Given a count of 1
+          When I add 2
+          Then the count is 3
+      """
+
+  @ID-GEN-01
+  Scenario: A scenario becomes one test for each driver
+    When I generate
+    Then it succeeds
+    And the generated file contains:
+      | line                                                               |
+      | @tag("id-add-01", "smoke", "in-process")                           |
+      | test "ID-ADD-01 Adding [in-process]" {                             |
+      | @tag("id-add-01", "smoke", "binary")                               |
+      | test "ID-ADD-01 Adding [binary]" {                                 |
+      | fn sc_id_add_01(mut bdd_at: str) fails { bdd.Failed } {            |
+
+  @ID-GEN-02
+  Scenario: The project chooses the namespace and the program entry
+    When I generate
+    Then the generated file contains:
+      | line                                 |
+      | namespace demo                       |
+      | if false { let _ = app.entry() }     |
+
+  @ID-GEN-03
+  Scenario: A driver's lines are written around the scenario in order
+    When I generate
+    Then the generated file contains, in this order:
+      | line                              |
+      | test "ID-ADD-01 Adding [binary]"  |
+      | provide { std.sys.Host } {        |
+      | let port: u64 = free_port()       |
+      | defer stop(port)                  |
+      | provide { Real(port) } {          |
+      | if false { let _ = app.entry() }  |
+      | try { sc_id_add_01(mut bdd_at)? } |
+      | std.test.fail_msg(bdd_failure)    |
+
+  @ID-GEN-04
+  Scenario: Every example row has its own tag
+    Given the file "features/b.feature" holds:
+      """
+      Feature: Rows
+
+        @ID-ADD-02
+        Scenario Outline: Adding <n>
+          Given a count of 0
+          When I add <n>
+          Then the count is <n>
+
+          Examples:
+            | n |
+            | 4 |
+            | 5 |
+      """
+    When I generate
+    Then the generated file contains:
+      | line                                                    |
+      | @tag("id-add-02", "id-add-02-r1", "in-process")         |
+      | @tag("id-add-02", "id-add-02-r2", "binary")             |
+      | test "ID-ADD-02-r2 Adding 5 [binary]" {                 |
+
+  @ID-GEN-05
+  Scenario: A step that fails can clean up, because its failure is returned
+    When I generate
+    Then the generated file contains:
+      | line                                                      |
+      | bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }   |
+      | bdd_at = "features/a.feature:7: the count is 3".clone()   |
+      | is_count(3)?                                              |
+
+  @ID-GEN-06
+  Scenario: A table and a doc string are passed to the step
+    Given the file "features/b.feature" holds:
+      """
+      Feature: Arguments
+
+        @ID-ADD-03
+        Scenario: A table
+          Given the counts:
+            | a | 1 |
+      """
+    When I generate
+    Then the generated file contains:
+      | line                                        |
+      | counts([["a".clone(), "1".clone()]])        |
+
+  @ID-GEN-07
+  Scenario Outline: What cannot be generated is refused, and nothing is written
+    Given the file "features/b.feature" holds the case "<case>"
+    When I generate
+    Then it is refused
+    And it says "<message>"
+    And there is no generated file
+
+    Examples:
+      | case            | message                                                  |
+      | unknown step    | features/b.feature:4: no step matches: I fly             |
+      | two steps       | features/b.feature:4: 2 steps match: I add 7             |
+      | no row          | features/b.feature:3: an outline with no example row     |
+      | no steps        | features/b.feature:3: a scenario with no steps           |
+      | same id         | ID-ADD-01 is used twice                                  |
+      | not gherkin     | features/b.feature:1: expected:                          |
+      | missing table   | needs a table or a doc string                            |
+      | extra table     | takes no table or doc string                             |
+
+  @ID-GEN-08
+  Scenario Outline: A steps file that cannot work is refused
+    Given the file "steps_tests.blood" holds the case "<case>"
+    When I generate
+    Then it is refused
+    And it says "<message>"
+
+    Examples:
+      | case           | message                                   |
+      | one driver     | no steps file has a // @driver binary     |
+      | assert in step | assert ends the test without clean-up     |
+
+  @ID-GEN-09
+  Scenario: A generated file that is current passes the check
+    Given I have generated
+    When I check
+    Then it succeeds
+
+  @ID-GEN-10
+  Scenario: A generated file that is stale fails the check and is left alone
+    Given I have generated
+    And the file "features/a.feature" holds:
+      """
+      Feature: Counting
+
+        @ID-ADD-01
+        Scenario: Adding
+          Given a count of 1
+          When I add 3
+          Then the count is 4
+      """
+    When I check
+    Then it is refused
+    And it says "out_tests.blood is stale"
+    And the generated file contains:
+      | line     |
+      | add(2)   |
+
+  @ID-GEN-11
+  Scenario: A check before anything was generated fails
+    When I check
+    Then it is refused
+    And it says "is stale"
+    And there is no generated file
+
+  @ID-GEN-12
+  Scenario: Flags that are missing are a usage error
+    When I run the generator with no program
+    Then the exit status is 2
+    And it says "usage:"

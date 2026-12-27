@@ -1,0 +1,50 @@
+/// The two ways to run the generator: a `Project` written in the caller's `main`, or flags.
+namespace bdd
+
+priv const USAGE: str = "usage: [--check] --namespace NS --program CALL --out FILE --steps FILE... FEATURE..."
+
+/// For a project's own `main`: its only argument is `--check`.
+pub fn project_main(project: Project) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args: Vec<str> = std.os.args()
+    if args.is_empty() { return run(project, false) }
+    if args.len() == 1 && args[0] == "--check" { return run(project, true) }
+    std.sys.Stdio.eprintln("usage: [--check]")
+    2
+}
+
+/// Everything given as flags.
+pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let project: Project = Project {
+        steps: Vec.new<str>(),
+        features: Vec.new<str>(),
+        out: "".clone(),
+        ns: "".clone(),
+        program: "".clone(),
+    }
+    let check: bool = false
+    let i: u64 = 0
+    while i < args.len() {
+        let flag: str = args[i].clone()
+        if flag == "--check" { check = true }
+        else if !flag.starts_with("--") { project.features.push(flag) }
+        else if i + 1 >= args.len() { return usage() }
+        else {
+            i = i + 1
+            let value: str = args[i].clone()
+            if flag == "--steps" { project.steps.push(value) }
+            else if flag == "--out" { project.out = value }
+            else if flag == "--namespace" { project.ns = value }
+            else if flag == "--program" { project.program = value }
+            else { return usage() }
+        }
+        i = i + 1
+    }
+    if project.steps.is_empty() || project.features.is_empty() || project.out.is_empty() ||
+        project.ns.is_empty() || project.program.is_empty() { return usage() }
+    run(project, check)
+}
+
+priv fn usage() -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(USAGE)
+    2
+}

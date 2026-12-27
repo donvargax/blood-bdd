@@ -1,0 +1,194 @@
+/// The steps of `features/`, and the two drivers: the generator called in process over files in
+/// memory, and the built generator (`BDD_BIN`) run in a folder of its own.
+namespace tool
+
+pub service Driver {
+    fn write_file(name: str, text: str)
+    fn read_file(name: str) -> str
+    fn has_file(name: str) -> bool
+    fn generator(args: Vec<str>)
+    fn status() -> u64
+    fn said() -> str
+}
+
+priv struct Seen { status: u64, err: str }
+
+priv fn new_seen() -> std.sync.Shared<std.sync.Mutex<Seen>> {
+    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, err: "".clone() })
+}
+
+priv fn keep(c: std.sync.Shared<std.sync.Mutex<Seen>>, status: u64, err: str) {
+    std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () {
+        s.status = status
+        s.err = err.clone()
+    })
+}
+
+priv fn kept_status(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> u64 {
+    std.sync.Shared.with_mutex<Seen, u64>(c, |mut s: Seen| -> u64 { s.status })
+}
+
+priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
+    std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.err.clone() })
+}
+
+pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
+    let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn write_file(name: str, text: str) {
+        try {
+            std.sys.Fs.make_dir_all("features")?
+            std.sys.write_text(name, text)?
+        } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>".clone() } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
+    fn generator(args: Vec<str>) {
+        std.sys.Stdio.CaptureControl.clear_stderr()
+        let status: u8 = bdd.cli(args.view_of())
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
+        keep(last, status.to_u64(), err)
+    }
+    fn status() -> u64 { kept_status(last) }
+    fn said() -> str { kept_err(last) }
+}
+
+pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
+    let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn write_file(name: str, text: str) {
+        try {
+            std.sys.Fs.make_dir_all(std.path.join(dir, "features"))?
+            std.sys.write_text(std.path.join(dir, name), text)?
+        } catch { _ => { let _ = dbg("cannot write $name") } }
+    }
+    fn read_file(name: str) -> str {
+        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>".clone() }
+    }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { _ => false } }
+    fn generator(args: Vec<str>) {
+        let cmd: std.sys.Command = std.sys.command(bin)
+        for a in args { cmd.args.push(a.clone()) }
+        cmd.cwd = dir.clone()
+        try {
+            let o: std.sys.Output = std.sys.Process.run_status(cmd)?
+            let status: u64 = match o.status { .Code(c) => c.to_u64(), _ => 998 }
+            keep(last, status, o.stderr)
+        } catch { _ => { let _ = dbg("cannot run $bin") } }
+    }
+    fn status() -> u64 { kept_status(last) }
+    fn said() -> str { kept_err(last) }
+}
+
+pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
+    let .Some(path) = std.sys.Env.var("BDD_BIN") else {
+        fail bdd.Failed { msg: "BDD_BIN is not set: build tool.main and name it".clone() }
+    }
+    path
+}
+
+// @driver in-process
+// provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess }
+// @end
+
+// @driver binary
+// provide { std.sys.Host }
+// let bin: str = program_path()?
+// let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+// let dir: str = folder.keep()
+// defer std.sys.Fs.remove_tree(dir.clone())?
+// provide { Binary(move dir.clone(), move bin) }
+// @end
+
+priv fn flags() -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for a in ["--namespace", "demo", "--program", "app.entry()", "--out", "out_tests.blood", "--steps", "steps_tests.blood", "features"] {
+        out.push(a.clone())
+    }
+    out
+}
+
+/// @step the usual steps file
+pub fn usual_steps() needs { Driver } {
+    Driver.write_file("steps_tests.blood", STEPS[0..STEPS.len()].clone())
+}
+
+/// @step the file {string} holds:
+pub fn file_holds(name: str, text: str) needs { Driver } {
+    Driver.write_file(name, text)
+}
+
+/// @step the file {string} holds the case {string}
+pub fn file_holds_case(name: str, case: str) needs { Driver } {
+    let text: str = broken(case)
+    // Two steps match only when the steps file says the sentence twice.
+    if case == "two steps" {
+        let steps: str = Driver.read_file("steps_tests.blood")
+        steps.push("\n/// @step I add 7\npub fn add_seven() {}\n")
+        Driver.write_file("steps_tests.blood", steps)
+    }
+    Driver.write_file(name, text)
+}
+
+/// @step I generate
+pub fn i_generate() needs { Driver } {
+    Driver.generator(flags())
+}
+
+/// @step I have generated
+pub fn i_have_generated() needs { Driver } fails { bdd.Failed } {
+    Driver.generator(flags())
+    bdd.expect_eq("exit status (${Driver.said()})", Driver.status(), 0)?
+}
+
+/// @step I check
+pub fn i_check() needs { Driver } {
+    let args: Vec<str> = flags()
+    args.push("--check".clone())
+    Driver.generator(args)
+}
+
+/// @step I run the generator with no program
+pub fn run_without_program() needs { Driver } {
+    Driver.generator(["--namespace".clone(), "demo".clone()])
+}
+
+/// @step it succeeds
+pub fn succeeds() needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("exit status (${Driver.said()})", Driver.status(), 0)?
+}
+
+/// @step it is refused
+pub fn refused() needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("exit status (${Driver.said()})", Driver.status(), 1)?
+}
+
+/// @step the exit status is {int}
+pub fn exit_status(n: u64) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("exit status", Driver.status(), n)?
+}
+
+/// @step it says {string}
+pub fn says(part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_contains("stderr", Driver.said(), part)?
+}
+
+/// @step there is no generated file
+pub fn no_output() needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.has_file("out_tests.blood"), "a file was written")?
+}
+
+/// @step the generated file contains:
+pub fn output_contains(rows: Vec<Vec<str>>) needs { Driver } fails { bdd.Failed } {
+    let text: str = Driver.read_file("out_tests.blood")
+    for i in 1..rows.len() { bdd.expect_contains("the generated file", text, rows[i][0])? }
+}
+
+/// @step the generated file contains, in this order:
+pub fn output_contains_in_order(rows: Vec<Vec<str>>) needs { Driver } fails { bdd.Failed } {
+    let text: str = Driver.read_file("out_tests.blood")
+    let at: u64 = 0
+    for i in 1..rows.len() {
+        at = try { text.find_from(rows[i][0], at)? } catch {
+            NotFound => { fail bdd.Failed { msg: "not found after byte $at: ${rows[i][0]}" } }
+        }
+    }
+}

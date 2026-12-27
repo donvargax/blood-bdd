@@ -1,0 +1,6 @@
+/// The generator as a program that takes everything as flags: `blood run tool.main -- ...`.
+namespace tool
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.cli(std.os.args())
+}
