@@ -35,8 +35,15 @@ jobs:
       - name: Package versions match the last release
         run: |
           tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
-          if git grep -E '^[[:space:]]*version:' -- '*package.blood' | grep -vF "version: \"${tag#v}\""; then
-            echo "The versions above differ from the release $tag." >&2
+          # Write the release's version into every package (not into a Dep's own `version`, nor a
+          # comment), as release.yml does. Anything that changes was wrong.
+          cat > "$RUNNER_TEMP/version.pl" <<'PERL'
+          s{(?: //[^\n]* | Dep\s* ( \{ (?: //[^\n]* | "[^"]*" | [^{}"/] | / | (?-1) )* \} ) ) (*SKIP)(*F)
+            | \bversion\s*:\s*\K "[^"]*"}{"$ENV{V}"}gx;
+          PERL
+          git ls-files -z '*package.blood' | V="${tag#v}" xargs -0 perl -0pi "$RUNNER_TEMP/version.pl"
+          if ! git diff --exit-code -- '*package.blood'; then
+            echo "Package versions differ from the release $tag: the + lines say what they should." >&2
             exit 1
           fi
       - name: Install Blood

@@ -44,16 +44,15 @@ jobs:
           echo "Releasing $next (last: ${last:-none})." | tee -a "$GITHUB_STEP_SUMMARY"
           git cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
-          git grep -lE '^[[:space:]]*version:' -- '*package.blood' |
-            xargs sed -i -E "s/^([[:space:]]*version:)[[:space:]]*\"[^\"]*\"/\1 \"${next#v}\"/"
+          # Into every package, not into a Dep's own `version` or a comment. ci.yml checks with the same.
+          cat > "$RUNNER_TEMP/version.pl" <<'PERL'
+          s{(?: //[^\n]* | Dep\s* ( \{ (?: //[^\n]* | "[^"]*" | [^{}"/] | / | (?-1) )* \} ) ) (*SKIP)(*F)
+            | \bversion\s*:\s*\K "[^"]*"}{"$ENV{V}"}gx;
+          PERL
+          git ls-files -z '*package.blood' | V="${next#v}" xargs -0 perl -0pi "$RUNNER_TEMP/version.pl"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -am "chore(release): $next"
-          # The tree the tag will name must declare no other version.
-          if git grep -E '^[[:space:]]*version:' -- '*package.blood' | grep -vF "version: \"${next#v}\""; then
-            echo "The versions above differ from the release $next." >&2
-            exit 1
-          fi
           git tag "$next"
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$next"
           gh release create "$next" --verify-tag --title "$next" --notes-file "$RUNNER_TEMP/notes.md"
