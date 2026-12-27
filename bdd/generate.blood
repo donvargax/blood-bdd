@@ -66,10 +66,17 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut case: 
     let at: str = "$path:${step.location.line}"
     let found: Vec<u64> = Vec.new<u64>()
     for i in 0..defs.len() {
-        if match_def(defs[i], step.text) is .Some(_) { found.push(i) }
+        if match_def(defs[i], step.text, false) is .Some(_) { found.push(i) }
     }
     if found.is_empty() {
-        add_once(mut problems, "$at: no step matches: ${step.text}")
+        let hint: str = "".clone()
+        for def in defs {
+            // Only a value with inner quotes matches loosely and not strictly.
+            if match_def(def, step.text, true) is .Some(_) {
+                hint = " (a value in double quotes cannot hold a double quote: put single quotes around it)".clone()
+            }
+        }
+        add_once(mut problems, "$at: no step matches: ${step.text}$hint")
         return
     }
     if found.len() > 1 {
@@ -79,7 +86,7 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut case: 
         return
     }
     let d: u64 = found[0]
-    let args: Vec<str> = match_def(defs[d], step.text) ?? Vec.new<str>()
+    let args: Vec<str> = match_def(defs[d], step.text, false) ?? Vec.new<str>()
     let table: bool = step.table is .Some(_)
     let doc: bool = step.doc_string is .Some(_)
     if defs[d].takes_block && !table && !doc {

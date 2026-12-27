@@ -228,6 +228,10 @@ keyword (`Given`, `When`, …) is not part of the sentence.
 | `{word}` | text without spaces | `str` |
 | `{string}` | `"text"` or `'text'` | `str` |
 
+A `{string}` value ends at the next quote like the one that opened it, and nothing is escaped.
+Put a value that holds double quotes in single quotes: `'say "hi"'`. When that is why a step
+matches no sentence, the refusal says so.
+
 A sentence that ends in `:` takes what is written below the step, as further parameters: a data
 table as `Vec<Vec<str>>` (header row included), a doc string as `str` (no final newline), both in
 the order written. The compiler checks every call, in the generated file.

@@ -125,6 +125,11 @@ pub fn file_holds_case(name: str, case: str) needs { Driver } {
         steps.push("\n/// @step I add 7\npub fn add_seven() {}\n")
         Driver.write_file("steps_tests.blood", steps)
     }
+    if case.starts_with("quoted ") {
+        let steps: str = Driver.read_file("steps_tests.blood")
+        steps.push("\n/// @step I greet {string}\npub fn greet(words: str) {}\n")
+        Driver.write_file("steps_tests.blood", steps)
+    }
     Driver.write_file(name, text)
 }
 
@@ -227,6 +232,11 @@ pub fn exit_status(n: u64) needs { Driver } fails { bdd.Failed } {
 /// @step it says {string}
 pub fn says(part: str) needs { Driver } fails { bdd.Failed } {
     bdd.expect_contains("stderr", Driver.said(), part)?
+}
+
+/// @step it does not say {string}
+pub fn does_not_say(part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.said().contains(part), "stderr has $part: ${Driver.said()}")?
 }
 
 /// @step there is no generated file

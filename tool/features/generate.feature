@@ -281,3 +281,18 @@ Feature: Generating tests from feature files
     Then the exit status is 2
     And it says "usage:"
     And there is no generated file
+
+  @ID-GEN-23
+  Scenario Outline: A step that only its inner double quotes stop from matching says to use single quotes
+    Given the file "features/b.feature" holds the case "<case>"
+    When I generate
+    Then the exit status is <status>
+    And it says '<says>'
+    And it does not say "<never>"
+
+    Examples:
+      | case                  | status | says                                                                                  | never            |
+      | quoted inner          | 1      | features/b.feature:4: no step matches: I greet "say "hi" now" (a value in double quotes cannot hold a double quote: put single quotes around it) | no such text |
+      | quoted single         | 0      |                                                                                       | no step matches  |
+      | quoted unknown        | 1      | features/b.feature:4: no step matches: I shout "say "hi" now"                         | single quotes    |
+      | quoted both kinds     | 1      | features/b.feature:4: no step matches: I greet "the "best" of Jo                      | single quotes    |
