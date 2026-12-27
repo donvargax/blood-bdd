@@ -1,0 +1,57 @@
+/// A small HTTP server, the example of a program that keeps running: what it says is in `respond`,
+/// which the in-process scenarios call, and `serve` puts it on a port the system picks.
+namespace greeter
+
+/// `stop` is the exit status the server ends with after sending this.
+pub struct Reply {
+    pub code: u64,
+    pub body: str,
+    pub stop: Option<u8>,
+}
+
+pub fn respond(greeting: str, path: str) -> Reply {
+    if path == "/" { return Reply { code: 200, body: greeting.clone(), stop: .None } }
+    if path == "/quit" { return Reply { code: 200, body: "bye".clone(), stop: .Some(3) } }
+    Reply { code: 404, body: "no such page".clone(), stop: .None }
+}
+
+/// Prints `listening on PORT` once it accepts connections.
+pub fn run(args: [str]) -> u8 needs { std.sys.Net, std.sys.Stdio } {
+    if args.len() != 2 || args[0] != "--greeting" {
+        std.sys.Stdio.eprintln("usage: greeter --greeting TEXT")
+        return 2
+    }
+    try { serve(args[1])? } catch {
+        std.sys.IoError { kind, .. } => {
+            std.sys.Stdio.eprintln("greeter: ${std.text.show(kind)}")
+            1
+        }
+    }
+}
+
+priv fn serve(greeting: str) -> u8 needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } {
+    let listener: std.os.Fd = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    let port: u64 = std.sys.Net.local_port(listener)?.to_u64()
+    let _ = std.sys.Stdio.write_out("listening on $port\n")?
+    while true {
+        let peer: std.os.Fd = std.sys.Net.accept(listener)?
+        defer std.sys.Net.close_quiet(move peer)
+        let request: std.bytes.Bytes = std.bytes.Bytes.new()
+        if std.sys.Net.recv_upto(peer, mut request, 4096)? == 0 { continue }
+        let words: Vec<str> = lossy(request.view_of()).split(" ")
+        let path: str = if words.len() > 1 { words[1].clone() } else { "".clone() }
+        let reply: Reply = respond(greeting, path)
+        std.sys.Net.send(peer, std.bytes.of_str(
+            "HTTP/1.1 ${reply.code} -\r\nContent-Length: ${reply.body.len()}\r\nConnection: close\r\n\r\n${reply.body}"))?
+        if reply.stop is .Some(status) {
+            std.sys.Stdio.eprintln("greeter: asked to quit")
+            return status
+        }
+    }
+    0
+}
+
+priv fn lossy(bytes: [u8]) -> str {
+    try { std.text.from_utf8_slice(bytes)? } catch { _ => "".clone() }
+}

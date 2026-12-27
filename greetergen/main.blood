@@ -1,0 +1,13 @@
+/// Writes the greeter's scenario tests; with `-- --check` it fails when they are stale. A package
+/// of its own, so that the greeter lists `bdd` in `test_deps` only. Run it from the workspace root.
+namespace greetergen
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.project_main(std.os.args(), bdd.Project {
+        steps: ["greeter/steps_tests.blood".clone()],
+        features: ["greeter/features".clone()],
+        out: "greeter/scenarios_tests.blood".clone(),
+        ns: "greeter".clone(),
+        program: "main()".clone(),
+    })
+}

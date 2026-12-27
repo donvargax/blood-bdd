@@ -1,0 +1,141 @@
+/// A program under test that keeps running, such as a server: a step starts it once it knows the
+/// configuration, waits until it says it is ready, and the layer stops it on clean-up. A layer can
+/// own a linear `std.sys.IoChild` as the one element of a `Vec` in a `Shared` mutex: an `Option`
+/// there cannot be replaced, and a `Vec` has `push_linear`, `pop_linear` and `drain_with`.
+namespace bdd
+
+/// How a child ended. `stderr` is the last 2000 bytes of what it wrote there.
+pub struct Exited {
+    pub status: std.sys.Exit,
+    pub stderr: str,
+}
+
+pub service Child {
+    /// Starts `cmd` and returns the first line of its stdout that contains `ready`. Fails when the
+    /// program cannot be run, when it exits first (the message has its status and stderr), and when
+    /// no such line comes in `within_ms`. One child at a time: the one before is stopped.
+    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { Failed }
+    /// `.None` when the child is still running after `wait_ms`. Fails when none was started.
+    fn exited(wait_ms: u64) -> Option<Exited> fails { Failed }
+}
+
+/// Real processes. The child gets its own process group and a pipe on stdin, and is killed with
+/// its group where the `provide` closes. A trap skips that, as it skips every clean-up.
+pub layer Process: Child needs { std.sys.Process } {
+    let held: std.sync.Shared<std.sync.Mutex<Held>> = new_held()
+    defer stop_all(move held)
+
+    fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { Failed } {
+        std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
+            h.said = "".clone()
+            try {
+                let old: std.sys.IoChild = std.Vec.pop_linear(mut h.children)?
+                std.sys.IoChild.abort(move old)
+            } catch { _ => {} }
+        })
+        let child: std.sys.IoChild = try {
+            std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+        } catch {
+            std.sys.IoError { kind, .. } => { fail Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
+        }
+        let waited: Waited = wait_ready(mut child, ready, within_ms)
+        // Held whatever happened, so that clean-up stops it and `exited` can be asked.
+        std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
+            if waited is .Ended(how) { h.said = how.stderr.clone() }
+            std.Vec.push_linear(mut h.children, move child)
+        })
+        match waited {
+            .Line(line) => line.clone(),
+            .Ended(how) => {
+                fail Failed {
+                    msg: "${cmd.program} exited with ${how.status} before a line with \"$ready\"; stderr: ${how.stderr}",
+                }
+            }
+            .Silent => { fail Failed { msg: "${cmd.program} printed no line with \"$ready\" in $within_ms ms" } }
+        }
+    }
+
+    fn exited(wait_ms: u64) -> Option<Exited> fails { Failed } {
+        let seen: Seen = std.sync.Shared.with_mutex<Held, Seen>(held, |mut h: Held| -> Seen {
+            try {
+                let child: std.sys.IoChild = std.Vec.pop_linear(mut h.children)?
+                let how: Option<Exited> = ended(mut child, wait_ms)
+                std.Vec.push_linear(mut h.children, move child)
+                match how {
+                    .Some(e) => {
+                        // stderr can be read once: keep it for the next time this is asked.
+                        h.said.push(e.stderr)
+                        .Gone(Exited { status: e.status, stderr: h.said.clone() })
+                    }
+                    .None => .Running,
+                }
+            } catch { _ => .Never }
+        })
+        match seen {
+            .Never => { fail Failed { msg: "no child was started".clone() } }
+            .Running => .None,
+            .Gone(how) => .Some(how.clone()),
+        }
+    }
+}
+
+priv struct Held { children: std.Vec<std.sys.IoChild>, said: str }
+
+priv fn new_held() -> std.sync.Shared<std.sync.Mutex<Held>> {
+    std.sync.Shared.new_mutex<Held>(Held { children: std.Vec.new_linear<std.sys.IoChild>(), said: "".clone() })
+}
+
+priv enum Waited { Line(str), Ended(Exited), Silent }
+
+priv enum Seen { Never, Running, Gone(Exited) }
+
+priv fn stop_all(move held: std.sync.Shared<std.sync.Mutex<Held>>) needs { std.sys.Process } {
+    std.sync.Shared.release_mutex_with(move held) { move h =>
+        let Held { children, said: _ } = move h
+        std.Vec.drain_with(move children) { move c => std.sys.IoChild.abort(move c) }
+    }
+}
+
+/// The exit status and the rest of stderr, or `.None` when still running after `wait_ms`.
+priv fn ended(mut child: std.sys.IoChild, wait_ms: u64) -> Option<Exited> {
+    // `wait_within` also empties the pipes, so a child that writes a lot is not left blocked.
+    let status: Option<std.sys.Exit> = try {
+        std.sys.IoChild.wait_within(mut child, wait_ms * 1000000)?
+    } catch { _ => .None }
+    let .Some(code) = status else { return .None }
+    let bytes: std.bytes.Bytes = std.bytes.Bytes.new()
+    while true {
+        let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut bytes, 0)? } catch { _ => 0 }
+        if n == 0 { break }
+    }
+    let text: str = try { std.text.from_utf8_slice(bytes.view_of())? } catch { _ => "<not text>".clone() }
+    if text.len() > 2000 { text = text[text.floor_char_boundary(text.len() - 2000)..text.len()].clone() }
+    .Some(Exited { status: code, stderr: text.trim().clone() })
+}
+
+priv fn line_with(bytes: [u8], ready: str) -> Option<str> {
+    let from: u64 = 0
+    for i in 0..bytes.len() {
+        if bytes[i] != '\n' { continue }
+        let line: str = try { std.text.from_utf8_slice(bytes[from..i])? } catch { _ => "".clone() }
+        if line.contains(ready) { return .Some(line.trim().clone()) }
+        from = i + 1
+    }
+    .None
+}
+
+priv fn wait_ready(mut child: std.sys.IoChild, ready: str, within_ms: u64) -> Waited {
+    let until: u64 = std.perf.now_ns() + within_ms * 1000000
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    while true {
+        let now: u64 = std.perf.now_ns()
+        if now >= until { break }
+        // A failure here is the deadline or a broken pipe: either way there is no more to read.
+        let n: u64 = try { std.sys.IoChild.read_stdout_within(mut child, mut out, until - now)? } catch { _ => { break } }
+        if line_with(out.view_of(), ready) is .Some(line) { return .Line(line.clone()) }
+        if n == 0 { break }
+    }
+    // A child that is gone says more than "no line".
+    if ended(mut child, 100) is .Some(how) { return .Ended(how.clone()) }
+    .Silent
+}

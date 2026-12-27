@@ -1,0 +1,6 @@
+/// `main` only calls `run`: arguments in, exit status back.
+namespace greeter
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Net, std.sys.Stdio } {
+    run(std.os.args())
+}

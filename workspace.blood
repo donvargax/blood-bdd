@@ -1,4 +1,4 @@
 Workspace {
-    members: ["gherkin", "bdd", "tool", "conformance", "example"]
+    members: ["gherkin", "bdd", "tool", "conformance", "example", "greeter", "greetergen"]
     toolchain: "0.0.24"
 }

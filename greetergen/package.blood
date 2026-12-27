@@ -1,0 +1,6 @@
+Package {
+    name: "greetergen"
+    entry: "greetergen.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
+}

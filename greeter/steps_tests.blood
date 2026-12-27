@@ -1,0 +1,157 @@
+/// The steps and the two drivers for a program that keeps running. The server is started by the
+/// Given step, not by the driver, because only the step knows its configuration.
+namespace greeter
+
+pub service Driver {
+    fn serve(greeting: str) fails { bdd.Failed }
+    /// Asks for `path`; `code` and `body` then tell what came back.
+    fn get(path: str) fails { bdd.Failed }
+    fn code() -> u64
+    fn body() -> str
+    /// The exit status of a server that has stopped by itself.
+    fn stopped() -> u64 fails { bdd.Failed }
+}
+
+priv struct Seen { greeting: str, stop: Option<u8>, port: u16, code: u64, body: str }
+
+priv fn new_seen() -> std.sync.Shared<std.sync.Mutex<Seen>> {
+    std.sync.Shared.new_mutex<Seen>(Seen { greeting: "".clone(), stop: .None, port: 0, code: 0, body: "".clone() })
+}
+
+priv fn keep_greeting(c: std.sync.Shared<std.sync.Mutex<Seen>>, greeting: str) {
+    std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () { s.greeting = greeting.clone() })
+}
+
+priv fn keep_port(c: std.sync.Shared<std.sync.Mutex<Seen>>, port: u16) {
+    std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () { s.port = port })
+}
+
+priv fn keep_answer(c: std.sync.Shared<std.sync.Mutex<Seen>>, code: u64, body: str, stop: Option<u8>) {
+    std.sync.Shared.with_mutex<Seen, ()>(c, |mut s: Seen| -> () {
+        s.code = code
+        s.body = body.clone()
+        s.stop = stop
+    })
+}
+
+priv fn kept_greeting(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str { std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.greeting.clone() }) }
+priv fn kept_stop(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> Option<u8> { std.sync.Shared.with_mutex<Seen, Option<u8>>(c, |mut s: Seen| -> Option<u8> { s.stop }) }
+priv fn kept_port(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> u16 { std.sync.Shared.with_mutex<Seen, u16>(c, |mut s: Seen| -> u16 { s.port }) }
+priv fn kept_code(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> u64 { std.sync.Shared.with_mutex<Seen, u64>(c, |mut s: Seen| -> u64 { s.code }) }
+priv fn kept_body(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str { std.sync.Shared.with_mutex<Seen, str>(c, |mut s: Seen| -> str { s.body.clone() }) }
+
+/// In process: `respond` called directly; no port and no child.
+pub layer InProcess: Driver {
+    let seen: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn serve(greeting: str) fails { bdd.Failed } { keep_greeting(seen, greeting) }
+    fn get(path: str) fails { bdd.Failed } {
+        if kept_stop(seen) is .Some(status) {
+            fail bdd.Failed { msg: "the server exited with code($status)" }
+        }
+        let reply: Reply = respond(kept_greeting(seen), path)
+        keep_answer(seen, reply.code, reply.body, reply.stop)
+    }
+    fn code() -> u64 { kept_code(seen) }
+    fn body() -> str { kept_body(seen) }
+    fn stopped() -> u64 fails { bdd.Failed } {
+        let .Some(status) = kept_stop(seen) else { fail bdd.Failed { msg: "the server is still running".clone() } }
+        status.to_u64()
+    }
+}
+
+/// The built server, as a child that `bdd.Child` owns and stops.
+pub layer Binary(move bin: str): Driver needs { bdd.Child, std.sys.Net } {
+    let seen: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
+    fn serve(greeting: str) fails { bdd.Failed } {
+        let cmd: std.sys.Command = std.sys.command(bin)
+        cmd.args.push("--greeting".clone())
+        cmd.args.push(greeting.clone())
+        let line: str = bdd.Child.start(cmd, "listening on ", 10000)?
+        keep_port(seen, port_in(line)?)
+    }
+    fn get(path: str) fails { bdd.Failed } {
+        let text: str = try { ask(kept_port(seen), path)? } catch {
+            std.sys.IoError { kind, .. } => {
+                // Why it did not answer: it may be gone.
+                if bdd.Child.exited(1000)? is .Some(e) {
+                    fail bdd.Failed { msg: "the server exited with ${e.status}; stderr: ${e.stderr}" }
+                }
+                fail bdd.Failed { msg: "cannot ask for $path: ${std.text.show(kind)}" }
+            }
+        }
+        let words: Vec<str> = text.split(" ")
+        let parts: Vec<str> = text.split("\r\n\r\n")
+        if words.len() < 2 || parts.len() < 2 { fail bdd.Failed { msg: "not an HTTP answer: $text" } }
+        let code: u64 = try { std.num.parse_u64(words[1])? } catch { _ => 0 }
+        keep_answer(seen, code, parts[1], .None)
+    }
+    fn code() -> u64 { kept_code(seen) }
+    fn body() -> str { kept_body(seen) }
+    fn stopped() -> u64 fails { bdd.Failed } {
+        let .Some(e) = bdd.Child.exited(5000)? else { fail bdd.Failed { msg: "the server is still running".clone() } }
+        match e.status {
+            .Code(c) => c.to_u64(),
+            _ => { fail bdd.Failed { msg: "the server ended with ${e.status}".clone() } }
+        }
+    }
+}
+
+priv fn port_in(line: str) -> u16 fails { bdd.Failed } {
+    let words: Vec<str> = line.split(" ")
+    let n: u64 = try { std.num.parse_u64(words[words.len() - 1])? } catch {
+        _ => { fail bdd.Failed { msg: "no port in: $line" } }
+    }
+    n.to_u16()
+}
+
+/// One request, and everything the server sends until it closes.
+priv fn ask(port: u16, path: str) -> str needs { std.sys.Net } fails { std.sys.IoError } {
+    let conn: std.os.Fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .None)?
+    defer std.sys.Net.close_quiet(move conn)
+    std.sys.Net.send(conn, std.bytes.of_str("GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"))?
+    let answer: std.bytes.Bytes = std.bytes.Bytes.new()
+    while std.sys.Net.recv_upto(conn, mut answer, 4096)? > 0 {}
+    try { std.text.from_utf8_slice(answer.view_of())? } catch { _ => "<not text>".clone() }
+}
+
+pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
+    let .Some(path) = std.sys.Env.var("GREETER_BIN") else {
+        fail bdd.Failed { msg: "GREETER_BIN is not set: build the server and name it".clone() }
+    }
+    path
+}
+
+// ---- the drivers ----
+
+// @driver in-process
+// provide { InProcess }
+// @end
+
+// @driver binary
+// provide { std.sys.Host }
+// let bin: str = program_path()?
+// provide { bdd.Process, Binary(move bin) }
+// @end
+
+// ---- the steps ----
+
+/// @step a server that greets with {string}
+pub fn server_greets_with(greeting: str) needs { Driver } fails { bdd.Failed } {
+    Driver.serve(greeting)?
+}
+
+/// @step the client asks for {string}
+pub fn client_asks(path: str) needs { Driver } fails { bdd.Failed } {
+    Driver.get(path)?
+}
+
+/// @step the answer is {int} {string}
+pub fn answer_is(code: u64, body: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("status", Driver.code(), code)?
+    bdd.expect_eq("body", Driver.body(), body)?
+}
+
+/// @step the server has stopped with status {int}
+pub fn server_stopped(status: u64) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("exit status", Driver.stopped()?, status)?
+}

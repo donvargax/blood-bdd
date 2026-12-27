@@ -2,13 +2,14 @@
 # Everything this example shows, run from a copy of the repository in a new temporary folder:
 # the generated file is current; every scenario passes both ways; one row can be picked; a fault
 # in the wiring fails only the built program's tests; and a step that fails on purpose still runs
-# each driver's clean-up, stopping a child process. Exits 1 if any of that is not so.
+# each driver's clean-up, stopping a child process; and a server started by a Given step is gone
+# after a pass, after a failed step and after it exits by itself. Exits 1 if any of that is not so.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/repo" "$work/bin" "$work/seen"
-(cd "$repo" && cp -r workspace.blood package.lock gherkin bdd tool conformance example testdata "$work/repo/")
+(cd "$repo" && cp -r workspace.blood package.lock gherkin bdd tool conformance example greeter greetergen testdata "$work/repo/")
 git init -q "$work/repo" # Blood keeps its cache outside the checkout it works in.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$work/cache}"
 cd "$work/repo/example"
@@ -68,5 +69,51 @@ for driver in in-process binary; do
     expect "$driver clean-up outside every provider" "$ran" ran
 done
 expect "child process $pid is gone" "$(kill -0 "$pid" 2>/dev/null && echo running || echo gone)" gone
+
+echo "== a server started by a Given step"
+cd "$work/repo"
+blood run greetergen.main -- --check && rc=0 || rc=$?
+expect "generated server tests are current" "$rc" 0
+server="$work/bin/greeter"
+blood build greeter.main -o "$server" >/dev/null
+# The path is new in this run, so only servers started here can match it.
+servers() { pgrep -f "$server --greeting" >/dev/null && echo running || echo gone; }
+serve_with() { GREETER_BIN="$server" blood test greeter/scenarios_tests.blood "$@" >"$work/$log.log" 2>&1; }
+
+log=served
+serve_with || true
+expect "the server's scenarios, both ways" "$(counts served passed)" passed=8
+expect "server after a pass" "$(servers)" gone
+
+cat >>greeter/features/greeter.feature <<'FEATURE'
+
+  @ID-DEMO-02
+  Scenario: A wrong expectation while the server runs
+    Given a server that greets with "hello"
+    When the client asks for "/"
+    Then the answer is 200 "something else"
+
+  @ID-DEMO-03
+  Scenario: Asking a server that has exited
+    Given a server that greets with "hello"
+    When the client asks for "/quit"
+    And the client asks for "/"
+FEATURE
+blood run greetergen.main
+log=wrong
+serve_with --tag id-demo-02 && rc=0 || rc=$?
+expect "a failed step fails the run" "$rc" 1
+expect "both drivers report it" "$(counts wrong failed)" failed=2
+grep -m 1 '^greeter/features/' "$work/wrong.log"
+expect "server after a failed step" "$(servers)" gone
+
+log=quit
+serve_with --tag id-demo-03 && rc=0 || rc=$?
+expect "asking a server that has exited fails the run" "$rc" 1
+expect "both drivers report it" "$(counts quit failed)" failed=2
+grep '^greeter/features/.*exited' "$work/quit.log" | sort -u
+status=$(grep -q 'exited with code(3); stderr: greeter: asked to quit' "$work/quit.log" && echo reported || echo missing)
+expect "the built server's exit status and stderr are in the message" "$status" reported
+expect "server after it exits by itself" "$(servers)" gone
 
 [ "$failures" -eq 0 ] && echo "demo passed" || { echo "demo: $failures expectations failed"; exit 1; }

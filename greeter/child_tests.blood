@@ -1,0 +1,88 @@
+/// What `bdd.Process` promises when a child does not behave, with `sh` as the child. They live in
+/// this package because it has `.Process` in its `test_caps`, which `bdd` itself does not need.
+namespace greeter
+
+priv fn sh(script: str) -> std.sys.Command {
+    let cmd: std.sys.Command = std.sys.command("sh".clone())
+    cmd.args.push("-c".clone())
+    cmd.args.push(script.clone())
+    cmd
+}
+
+/// The message `start` fails with, or the line it returned.
+priv fn started(script: str, within_ms: u64) -> str needs { bdd.Child } {
+    try { bdd.Child.start(sh(script), "ready", within_ms)? } catch { bdd.Failed { msg } => msg.clone() }
+}
+
+priv fn gone(pid: str) -> bool needs { std.sys.Process } {
+    let cmd: std.sys.Command = sh("kill -0 $pid 2>/dev/null")
+    try { let _ = std.sys.Process.run(cmd)?; false } catch { _ => true }
+}
+
+priv fn status_of() -> str needs { bdd.Child } {
+    try {
+        match bdd.Child.exited(2000)? {
+            .Some(e) => "${e.status} ${e.stderr}",
+            .None => "running".clone(),
+        }
+    } catch { bdd.Failed { msg } => msg.clone() }
+}
+
+test "waits for the line, and stops the child where the provide closes" {
+    provide { std.sys.Host } {
+        let pid: str = "".clone()
+        provide { bdd.Process } {
+            let line: str = started("echo starting; echo ready $$$$; exec sleep 600", 10000)
+            assert line.starts_with("ready ")
+            pid = line[6..line.len()].clone()
+            assert !gone(pid)
+        }
+        assert gone(pid)
+    }
+}
+
+test "a child that exits first is reported with its status and stderr" {
+    provide { std.sys.Host } {
+        provide { bdd.Process } {
+            let msg: str = started("echo no config >&2; exit 7", 10000)
+            assert msg == "sh exited with code(7) before a line with \"ready\"; stderr: no config"
+            assert status_of() == "code(7) no config"
+            assert status_of() == "code(7) no config"
+        }
+    }
+}
+
+test "a child that never says so fails at the deadline" {
+    provide { std.sys.Host } {
+        provide { bdd.Process } {
+            assert started("exec sleep 600", 300) == "sh printed no line with \"ready\" in 300 ms"
+            assert bdd_running()
+        }
+    }
+}
+
+priv fn bdd_running() -> bool needs { bdd.Child } {
+    try { bdd.Child.exited(0)? is .None } catch { _ => false }
+}
+
+test "one child at a time, and none before the first" {
+    provide { std.sys.Host } {
+        provide { bdd.Process } {
+            assert status_of() == "no child was started"
+            let first: str = started("echo ready $$$$; exec sleep 600", 10000)
+            let _ = started("echo ready; exit 0", 10000)
+            assert gone(first[6..first.len()].clone())
+            assert status_of() == "code(0) "
+        }
+    }
+}
+
+test "a child that writes much after it is ready is not left blocked" {
+    provide { std.sys.Host } {
+        provide { bdd.Process } {
+            let _ = started("echo ready; head -c 1000000 /dev/zero; head -c 1000000 /dev/zero >&2; echo end >&2; exit 4", 10000)
+            assert status_of().starts_with("code(4)")
+            assert status_of().ends_with("end")
+        }
+    }
+}
