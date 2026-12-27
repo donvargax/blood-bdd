@@ -1,11 +1,13 @@
 /// Feature files and steps files in, one Blood test file out: a function of steps for every
-/// scenario and example row, and two tests that call it, one per driver.
+/// scenario and example row, and a test for each driver that runs it: both, unless `// @only` in
+/// a steps file or an `@only-…` tag on the scenario leaves one. `drivers_of` decides.
 namespace bdd
 
 /// `steps` and `features` are paths from the folder the generator runs in; a folder in `features`
 /// means every `.feature` file under it. `program` is a call of the built program's entry, such
 /// as `main()` (`main()?` if it can fail): it is written into each binary test where it never
-/// runs, so that a change to the program selects those tests.
+/// runs, so that a change to the program selects those tests. It may be empty in a project whose
+/// steps files say `// @only`.
 pub struct Project {
     pub steps: Vec<str>,
     pub features: Vec<str>,
@@ -21,6 +23,7 @@ priv struct Case {
     name: str,
     title: str,
     tags: Vec<str>,
+    drivers: Vec<str>,
     calls: Vec<str>,
     needs_row: Vec<str>,
     fails_row: Vec<str>,
@@ -103,7 +106,17 @@ priv fn scenarios(children: [gherkin.Child], mut into: Map<str, gherkin.Scenario
     }
 }
 
-priv fn read_feature(path: str, source: str, defs: Vec<Def>, mut cases: Vec<Case>, mut problems: Vec<str>) {
+/// The drivers a scenario with these tags runs under, out of the project's.
+priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for name in project_drivers {
+        let other: str = if name == "binary" { "only-in-process".clone() } else { "only-binary".clone() }
+        if !tags.contains(other) { out.push(name.clone()) }
+    }
+    out
+}
+
+priv fn read_feature(path: str, source: str, defs: Vec<Def>, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<str>) {
     try {
         let document: gherkin.Document = gherkin.parse(source)?
         let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
@@ -143,6 +156,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, mut cases: Vec<Case
                 name: name.clone(),
                 title: "$name ${pickle.name}",
                 tags: Vec.new<str>(),
+                drivers: Vec.new<str>(),
                 calls: Vec.new<str>(),
                 needs_row: Vec.new<str>(),
                 fails_row: Vec.new<str>(),
@@ -150,6 +164,10 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, mut cases: Vec<Case
             for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
             add_once(mut case.tags, lower_dashed(scenario_case, "-"))
             add_once(mut case.tags, lower_dashed(name, "-"))
+            let tags: Vec<str> = Vec.new<str>()
+            for t in pickle.tags { tags.push(t.name[1..t.name.len()].clone()) }
+            case.drivers = drivers_of(project_drivers, tags)
+            if case.drivers.is_empty() { problems.push("$at: no driver is left to run it: $name") }
             for step in pickle.steps { add_step(path, step, defs, mut case, mut problems) }
             for other in cases {
                 if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
@@ -185,7 +203,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
         }
         out.push("\n")
     }
-    if driver.name == "binary" {
+    if driver.name == "binary" && !project.program.is_empty() {
         indent(mut out, depth)
         out.push("if false { let _ = ${project.program} }\n")
     }
@@ -231,7 +249,7 @@ priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, mut out: 
     out.push(" fails { ${std.text.join(fails_row, ", ")} } {\n")
     for call in case.calls { out.push(call) }
     out.push("}\n\n")
-    for name in ["in-process", "binary"] {
+    for name in case.drivers {
         for d in drivers { if d.name == name { write_test(project, case, d, mut out) } }
     }
 }
@@ -256,14 +274,33 @@ priv fn feature_files(paths: Vec<str>, mut into: Vec<str>) needs { std.sys.Fs } 
     }
 }
 
+priv fn no_steps() -> Steps {
+    Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>(), only: Vec.new<str>() }
+}
+
+/// Whether a steps file says `// @only`. A file that cannot be read says nothing.
+pub fn runs_one_driver(project: Project) -> bool needs { std.sys.Fs } {
+    let steps: Steps = no_steps()
+    let problems: Vec<str> = Vec.new<str>()
+    for path in project.steps {
+        try { read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems) } catch { _ => {} }
+    }
+    !steps.only.is_empty()
+}
+
 /// The test file's text.
 pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
     let problems: Vec<str> = Vec.new<str>()
-    let steps: Steps = Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>() }
+    let steps: Steps = no_steps()
     for path in project.steps {
         read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems)
     }
-    for name in ["in-process", "binary"] {
+    let project_drivers: Vec<str> = steps.only.clone()
+    if project_drivers.is_empty() {
+        project_drivers.push("in-process".clone())
+        project_drivers.push("binary".clone())
+    }
+    for name in project_drivers {
         let found: bool = false
         for d in steps.drivers { if d.name == name { found = true } }
         if !found { problems.push("no steps file has a // @driver $name block") }
@@ -272,7 +309,9 @@ pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, s
     let files: Vec<str> = Vec.new<str>()
     feature_files(project.features, mut files)?
     let cases: Vec<Case> = Vec.new<Case>()
-    for path in files { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, mut cases, mut problems) }
+    for path in files {
+        read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, project_drivers, mut cases, mut problems)
+    }
     if cases.is_empty() && problems.is_empty() { problems.push("no scenario in any feature file") }
     if !problems.is_empty() { fail Refused { problems } }
     let out: str = "// Generated by blood-bdd from the feature files. Edit those and the steps, not this.\n"

@@ -1,7 +1,7 @@
 /// The two ways to run the generator: a `Project` written in the caller's `main`, or flags.
 namespace bdd
 
-priv const USAGE: str = "usage: [--check] --namespace NS --program CALL --out FILE --steps FILE... FEATURE..."
+priv const USAGE: str = "usage: [--check] --namespace NS --program CALL --out FILE --steps FILE... FEATURE... (--program may be left out when a steps file says // @only)"
 
 /// For a project's own `main`, which passes its arguments: the only one there is is `--check`.
 pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
@@ -39,7 +39,9 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
         i = i + 1
     }
     if project.steps.is_empty() || project.features.is_empty() || project.out.is_empty() ||
-        project.ns.is_empty() || project.program.is_empty() { return usage() }
+        project.ns.is_empty() { return usage() }
+    // Only a project that runs one driver may have no program to name.
+    if project.program.is_empty() && !runs_one_driver(project) { return usage() }
     run(project, check)
 }
 

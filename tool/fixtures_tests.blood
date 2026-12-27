@@ -31,6 +31,15 @@ pub fn counts(rows: Vec<Vec<str>>) {}
 /// A feature or a steps file that goes wrong in the named way.
 fn broken(name: str) -> str {
     if name == "one driver" { return STEPS[0..STEPS.len()].replace("// @driver binary", "// (no binary driver)") }
+    if name == "both blocks" { return STEPS[0..STEPS.len()].clone() }
+    if name == "only without its block" { return "${broken("one driver")}\n// @only binary\n" }
+    if name == "only unknown" { return "$STEPS\n// @only e2e\n" }
+    if name == "only twice" { return "$STEPS\n// @only in-process\n// @only binary\n" }
+    if name == "only in-process" { return "$STEPS\n// @only in-process\n" }
+    if name == "only binary" {
+        return "${STEPS[0..STEPS.len()].replace("// @driver in-process", "// (no in-process driver)")}\n// @only binary\n"
+    }
+    if name == "only in-process, no other" { return "${broken("one driver")}\n// @only in-process\n" }
     if name == "assert in step" { return STEPS[0..STEPS.len()].replace("pub fn add(n: u64) {}", "pub fn add(n: u64) { assert n > 0 }") }
     if name == "two steps" { return "Feature: f\n\n  Scenario: s\n    Given I add 7\n".clone() }
     if name == "unknown step" { return "Feature: f\n\n  Scenario: s\n    Given I fly\n".clone() }

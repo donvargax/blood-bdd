@@ -146,6 +146,32 @@ pub fn i_check() needs { Driver } {
     Driver.generator(args)
 }
 
+priv fn flags_without_program() -> Vec<str> {
+    let all: Vec<str> = flags()
+    let out: Vec<str> = Vec.new<str>()
+    let i: u64 = 0
+    while i < all.len() {
+        if all[i] == "--program" { i = i + 2 }
+        else {
+            out.push(all[i].clone())
+            i = i + 1
+        }
+    }
+    out
+}
+
+/// @step I generate with no program entry
+pub fn generate_without_entry() needs { Driver } {
+    Driver.generator(flags_without_program())
+}
+
+/// @step I check with no program entry
+pub fn check_without_entry() needs { Driver } {
+    let args: Vec<str> = flags_without_program()
+    args.push("--check".clone())
+    Driver.generator(args)
+}
+
 /// @step I run the generator with no program
 pub fn run_without_program() needs { Driver } {
     Driver.generator(["--namespace".clone(), "demo".clone()])
@@ -174,6 +200,11 @@ pub fn says(part: str) needs { Driver } fails { bdd.Failed } {
 /// @step there is no generated file
 pub fn no_output() needs { Driver } fails { bdd.Failed } {
     bdd.check(!Driver.has_file("out_tests.blood"), "a file was written")?
+}
+
+/// @step the generated file does not contain {string}
+pub fn output_lacks(part: str) needs { Driver } fails { bdd.Failed } {
+    bdd.check(!Driver.read_file("out_tests.blood").contains(part), "the generated file has $part")?
 }
 
 /// @step the generated file contains:
