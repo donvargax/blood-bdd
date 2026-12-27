@@ -44,11 +44,16 @@ jobs:
           echo "Releasing $next (last: ${last:-none})." | tee -a "$GITHUB_STEP_SUMMARY"
           git cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
-          sh .github/versions.sh set "$next"
+          git grep -lE '^[[:space:]]*version:' -- '*package.blood' |
+            xargs sed -i -E "s/^([[:space:]]*version:)[[:space:]]*\"[^\"]*\"/\1 \"${next#v}\"/"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -am "chore(release): $next"
-          sh .github/versions.sh check "$next" # the tree the tag will name
+          # The tree the tag will name must declare no other version.
+          if git grep -E '^[[:space:]]*version:' -- '*package.blood' | grep -vF "version: \"${next#v}\""; then
+            echo "The versions above differ from the release $next." >&2
+            exit 1
+          fi
           git tag "$next"
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$next"
           gh release create "$next" --verify-tag --title "$next" --notes-file "$RUNNER_TEMP/notes.md"
