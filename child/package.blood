@@ -1,6 +1,6 @@
 Package {
     name: "bdd.child"
-    version: "0.2.0"
+    version: "0.2.1"
     caps: [.Fs, .Process, .Stdio]
     deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
 }
