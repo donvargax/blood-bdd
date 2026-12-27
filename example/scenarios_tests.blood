@@ -17,10 +17,15 @@ fn sc_id_cart_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-01", "in-process")
 test "ID-CART-01 Adding an item writes the cart file [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_01(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_01(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -29,16 +34,21 @@ test "ID-CART-01 Adding an item writes the cart file [in-process]" {
 @tag("id-cart-01", "binary")
 test "ID-CART-01 Adding an item writes the cart file [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_01(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_01(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -61,10 +71,15 @@ fn sc_id_cart_02(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-02", "in-process")
 test "ID-CART-02 Showing a cart that was there already [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_02(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_02(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -73,16 +88,21 @@ test "ID-CART-02 Showing a cart that was there already [in-process]" {
 @tag("id-cart-02", "binary")
 test "ID-CART-02 Showing a cart that was there already [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_02(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_02(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -107,10 +127,15 @@ fn sc_id_cart_03_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r1", "in-process")
 test "ID-CART-03-r1 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r1(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r1(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -119,16 +144,21 @@ test "ID-CART-03-r1 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r1", "binary")
 test "ID-CART-03-r1 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r1(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r1(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -153,10 +183,15 @@ fn sc_id_cart_03_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r2", "in-process")
 test "ID-CART-03-r2 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r2(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r2(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -165,16 +200,21 @@ test "ID-CART-03-r2 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r2", "binary")
 test "ID-CART-03-r2 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r2(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r2(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -199,10 +239,15 @@ fn sc_id_cart_03_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r3", "in-process")
 test "ID-CART-03-r3 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r3(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r3(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -211,16 +256,21 @@ test "ID-CART-03-r3 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r3", "binary")
 test "ID-CART-03-r3 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r3(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r3(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -245,10 +295,15 @@ fn sc_id_cart_03_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r4", "in-process")
 test "ID-CART-03-r4 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r4(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r4(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -257,16 +312,21 @@ test "ID-CART-03-r4 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r4", "binary")
 test "ID-CART-03-r4 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r4(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r4(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -291,10 +351,15 @@ fn sc_id_cart_03_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r5", "in-process")
 test "ID-CART-03-r5 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r5(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r5(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -303,16 +368,21 @@ test "ID-CART-03-r5 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r5", "binary")
 test "ID-CART-03-r5 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r5(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r5(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -337,10 +407,15 @@ fn sc_id_cart_03_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-03", "id-cart-03-r6", "in-process")
 test "ID-CART-03-r6 Refused changes leave the cart alone [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_03_r6(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_03_r6(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -349,16 +424,21 @@ test "ID-CART-03-r6 Refused changes leave the cart alone [in-process]" {
 @tag("id-cart-03", "id-cart-03-r6", "binary")
 test "ID-CART-03-r6 Refused changes leave the cart alone [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_03_r6(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_03_r6(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -381,10 +461,15 @@ fn sc_id_cart_04(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-04", "in-process")
 test "ID-CART-04 A damaged cart file is reported [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_04(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_04(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -393,16 +478,21 @@ test "ID-CART-04 A damaged cart file is reported [in-process]" {
 @tag("id-cart-04", "binary")
 test "ID-CART-04 A damaged cart file is reported [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_04(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_04(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -425,10 +515,15 @@ fn sc_id_cart_05(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-05", "in-process")
 test "ID-CART-05 Two commands in a row share the file [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_05(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_05(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -437,16 +532,21 @@ test "ID-CART-05 Two commands in a row share the file [in-process]" {
 @tag("id-cart-05", "binary")
 test "ID-CART-05 Two commands in a row share the file [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_05(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_05(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }
@@ -469,10 +569,15 @@ fn sc_id_cart_06(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 @tag("id-cart-06", "in-process")
 test "ID-CART-06 A named cart file is used instead of cart.txt [in-process]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
-        let bdd_at: str = "".clone()
-        try { sc_id_cart_06(mut bdd_at)? } catch {
-            bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_cart_06(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
         }
     }
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
@@ -481,16 +586,21 @@ test "ID-CART-06 A named cart file is used instead of cart.txt [in-process]" {
 @tag("id-cart-06", "binary")
 test "ID-CART-06 A named cart file is used instead of cart.txt [binary]" {
     let bdd_failure: str = "".clone()
-    provide { std.sys.Host } {
-        let bin: str = program_path()?
-        let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
-        let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
-        provide { Binary(move dir.clone(), move bin) } {
-            if false { let _ = main() }
-            let bdd_at: str = "".clone()
-            try { sc_id_cart_06(mut bdd_at)? } catch {
-                bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_cart_06(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
             }
         }
     }

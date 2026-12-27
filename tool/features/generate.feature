@@ -76,7 +76,7 @@ Feature: Generating tests from feature files
     When I generate
     Then the generated file contains:
       | line                                                      |
-      | bdd.Failed { msg } => { bdd_failure = "$bdd_at: $msg" }   |
+      | bdd_failure = "$bdd_at: $msg"                             |
       | bdd_at = "features/a.feature:7: the count is 3".clone()   |
       | is_count(3)?                                              |
 

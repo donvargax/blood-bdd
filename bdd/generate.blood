@@ -172,7 +172,10 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     out.push("@tag(${std.text.join(tags, ", ")})\n")
     out.push("test \"${escape("${case.title} [${driver.name}]")}\" {\n")
     out.push("    let bdd_failure: str = \"\".clone()\n")
-    let depth: u64 = 1
+    // A block of its own: a failed assert runs no `defer`, so even one written outside every
+    // `provide` must have run before the failure is raised below.
+    out.push("    if true {\n")
+    let depth: u64 = 2
     for line in driver.lines {
         indent(mut out, depth)
         out.push(line)
@@ -193,7 +196,14 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     indent(mut out, depth)
     out.push("try { sc_${lower_dashed(case.name, "_")}(mut bdd_at)? } catch {\n")
     indent(mut out, depth + 1)
-    out.push("bdd.Failed { msg } => { bdd_failure = \"$$bdd_at: $$msg\" }\n")
+    // Printed at once too: a clean-up that fails would otherwise be all the test reports.
+    out.push("bdd.Failed { msg } => {\n")
+    indent(mut out, depth + 2)
+    out.push("bdd_failure = \"$$bdd_at: $$msg\"\n")
+    indent(mut out, depth + 2)
+    out.push("let _ = dbg(bdd_failure.clone())\n")
+    indent(mut out, depth + 1)
+    out.push("}\n")
     if other {
         indent(mut out, depth + 1)
         out.push("_ => ?\n")

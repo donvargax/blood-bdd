@@ -186,6 +186,8 @@ Each driver is a block of comment lines in a steps file, written around every sc
   any parameters, as many lines as you need.
 - Every other line is copied as it is: setup, and `defer` for teardown. A layer's own `defer`
   works too.
+- A `defer` runs after a failed step wherever it stands in the block, before or after a
+  `provide`. If a teardown fails too, the step's failure has already been printed.
 - **Write the `defer` on the line after you acquire something**, before anything that can fail.
 
 For example, a server tested over HTTP, which starts as a child on a port picked at run time (a

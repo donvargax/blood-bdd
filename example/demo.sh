@@ -51,15 +51,22 @@ FEATURE
 # Both drivers get a clean-up that leaves a mark; the binary one also starts a child that would
 # outlive the test by ten minutes, and stops it.
 seen="$work/seen"
+# A clean-up written first in a driver, outside every provider, must run too.
+sed -i 's|^// @driver in-process$|&\n// defer { let _ = dbg("outermost-in-process") }|' steps_tests.blood
+sed -i 's|^// @driver binary$|&\n// defer { let _ = dbg("outermost-binary") }|' steps_tests.blood
 sed -i "s|^// provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess }|// provide { std.sys.Host }\n// defer std.sys.write_text(\"$seen/in-process\".clone(), \"cleaned\")?\n&|" steps_tests.blood
 sed -i "s|^// provide { Binary(move dir.clone(), move bin) }|// let sleeper: std.sys.Command = std.sys.command(\"sleep\".clone())\n// sleeper.args.push(\"600\".clone())\n// let child: std.sys.IoChild = std.sys.spawn_io(sleeper, std.sys.SpawnOptions.piped())?\n// let pid: u32 = child.pid()\n// defer std.sys.IoChild.abort(move child)\n// std.sys.write_text(\"$seen/child\".clone(), \"\$pid\".clone())?\n&|" steps_tests.blood
 blood run cart.gen.main
-test_with fail "$work/bin/cart" --tag id-demo-01 && rc=0 || rc=$?
+test_with fail "$work/bin/cart" --tag id-demo-01 --show-output && rc=0 || rc=$?
 expect "the failing scenario fails the run" "$rc" 1
 expect "both drivers report it" "$(counts fail failed)" failed=2
 grep '^features/' "$work/fail.log" | head -n 1
 expect "in-process clean-up ran" "$(cat "$seen/in-process" 2>/dev/null || echo missing)" cleaned
 pid=$(cat "$seen/child")
+for driver in in-process binary; do
+    ran=$(grep -q ": outermost-$driver\$" "$work/fail.log" && echo ran || echo skipped)
+    expect "$driver clean-up outside every provider" "$ran" ran
+done
 expect "child process $pid is gone" "$(kill -0 "$pid" 2>/dev/null && echo running || echo gone)" gone
 
 [ "$failures" -eq 0 ] && echo "demo passed" || { echo "demo: $failures expectations failed"; exit 1; }
