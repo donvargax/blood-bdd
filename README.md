@@ -13,7 +13,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.2.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.2.1`.
 
 ## From nothing to a passing scenario
 
@@ -22,7 +22,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -166,8 +166,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -284,7 +284,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.1 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -327,8 +327,12 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 | `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
 | `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
 
-The child and its process group are killed where the `provide` closes, after a pass and after a
-failed step.
+**Stopping.** A child is stopped when another is started under its name, and where the `provide`
+closes, after a pass and after a failed step. Its process group is sent `SIGTERM`, so that a program
+can clean up after itself. If any process of the group is still there 5 seconds later, the group is
+killed with `SIGKILL`. The 5 seconds are fixed. Children are stopped one at a time, so each one that
+ignores `SIGTERM` adds 5 seconds. A child that had already exited gets no `SIGTERM`: what it left
+running in its group is killed at once. So is every child on Windows. Sending the signal uses `sh`.
 
 **Several at once.** `start` and `exited` are about one unnamed child. When a scenario needs more,
 such as a virtual display and the program under test, give each a name; no shell script is needed:

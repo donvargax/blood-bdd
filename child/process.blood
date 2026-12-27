@@ -2,7 +2,9 @@
 /// configuration, waits until it says it is ready, and the layer stops them all on clean-up. A
 /// layer can own linear `std.sys.IoChild`s in a `Vec` in a `Shared` mutex: an `Option` there cannot
 /// be replaced, and a `Vec` has only `push_linear`, `pop_linear` and `drain_with`, so `take` finds
-/// one by popping. The contract tests are `greeter/child_tests.blood`.
+/// one by popping. A child is stopped by `abort_slot`: std signals a group only with SIGKILL, and
+/// `std.sys.ProcSys` would make every project grant `.Ffi`, so SIGTERM goes through `sh`.
+/// The contract tests are `greeter/child_tests.blood`.
 /// A package of its own: in `bdd` it made every project grant `.Process` or fail `blood check`.
 namespace bdd.child
 
@@ -11,6 +13,9 @@ pub struct Exited {
     pub status: std.sys.Exit,
     pub stderr: str,
 }
+
+/// How long a child has to exit after SIGTERM before it is killed.
+priv const GRACE_MS: u64 = 5000
 
 pub service Child {
     /// Starts `cmd` and returns the first line of its stdout that contains `ready`. Fails when the
@@ -27,8 +32,10 @@ pub service Child {
     fn exited_named(name: str, wait_ms: u64) -> Option<Exited> fails { bdd.Failed }
 }
 
-/// Real processes. Each child gets its own process group and a pipe on stdin, and is killed with
-/// its group where the `provide` closes. A trap skips that, as it skips every clean-up.
+/// Real processes. Each child gets its own process group and a pipe on stdin. Where it is replaced or
+/// the `provide` closes, the group is sent SIGTERM and, if any of it is left 5 seconds later,
+/// SIGKILL. Windows has no SIGTERM, so there it is killed at once. A trap skips all of this, as it
+/// skips every clean-up.
 pub layer Process: Child needs { std.sys.Process } {
     let held: std.sync.Shared<std.sync.Mutex<Held>> = new_held()
     defer stop_all(move held)
@@ -71,9 +78,14 @@ priv fn take(mut slots: std.Vec<Slot>, name: str) -> Option<Slot> {
 priv fn start_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str
     needs { std.sys.Process } fails { bdd.Failed }
 {
-    std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
-        if take(mut h.slots, name) is .Some(old) { abort_slot(move old) }
+    // Stopped outside the lock: it can take the whole grace period.
+    let old: Option<Slot> = std.sync.Shared.with_mutex<Held, Option<Slot>>(held, |mut h: Held| -> Option<Slot> {
+        take(mut h.slots, name)
     })
+    match move old {
+        .Some(slot) => { abort_slot(move slot) }
+        .None => {}
+    }
     let child: std.sys.IoChild = try {
         std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
     } catch {
@@ -135,7 +147,32 @@ priv fn stop_all(move held: std.sync.Shared<std.sync.Mutex<Held>>) needs { std.s
 
 priv fn abort_slot(move slot: Slot) needs { std.sys.Process } {
     let Slot { name: _, said: _, child } = move slot
+    terminate(mut child)
     std.sys.IoChild.abort(move child)
+}
+
+/// Sends the child's group SIGTERM and waits until none of it is left, at most `GRACE_MS`. A child
+/// that has already exited is not signalled: its process id may be another's by now.
+priv fn terminate(mut child: std.sys.IoChild) needs { std.sys.Process } {
+    if std.os.windows() { return }
+    let exited: bool = try { std.sys.IoChild.try_wait(mut child)? is .Some(_) } catch { _ => false }
+    let group: u32 = std.sys.IoChild.pid(child)
+    if exited || group == 0 { return }
+    if !kill_group("TERM", group, "0") { return }
+    let until: u64 = std.perf.now_ns() + GRACE_MS * 1000000
+    while std.perf.now_ns() < until {
+        // Reaps the child, which would keep the group alive, and empties its pipes meanwhile.
+        let _ = try { std.sys.IoChild.wait_within(mut child, 1000000)? } catch { _ => .None }
+        if !kill_group("0", group, "0.05") { return }
+    }
+}
+
+/// `kill -s signal` for the whole group, after `pause` seconds. False when there is no one left.
+priv fn kill_group(signal: str, group: u32, pause: str) -> bool needs { std.sys.Process } {
+    let cmd: std.sys.Command = std.sys.command("sh".clone())
+    cmd.args.push("-c".clone())
+    cmd.args.push("sleep $pause; kill -s $signal -- -$group".clone())
+    try { let _ = std.sys.Process.run(cmd)?; true } catch { _ => false }
 }
 
 /// The exit status and the rest of stderr, or `.None` when still running after `wait_ms`.
