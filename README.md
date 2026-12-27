@@ -14,7 +14,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@f4ce9277fd9aa2046442d9b97cd7de3cbf1efc6a --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -131,6 +131,67 @@ blood run greet.gen.main -- --check   # exit 1 if a feature or steps file change
 **Build before you test.** A test cannot know whether the binary it is given was built from the
 sources in front of it.
 
+**Generate before you run other tools over a new project.** Until `scenarios_tests.blood` exists
+nothing calls your steps, so a dead-code checker such as
+[bandage](https://github.com/anveld-dev/bandage) reports every step function as dead.
+
+## The generator in a package of its own
+
+In the layout above the program lists `bdd` in `deps`, because `gen.blood` is part of it. Put the
+generator in a second package and the program needs `bdd` only in `test_deps`. From an empty
+folder:
+
+```sh
+mkdir try && cd try && git init -q .
+blood new --workspace hello && cd hello
+blood new greet
+blood new greetgen
+```
+
+In `workspace.blood`, inside `Workspace { … }`, name both and the compiler version:
+
+```blood
+    members: ["greet", "greetgen"]
+    toolchain: "0.0.24"
+```
+
+Add `bdd` to each, to the program with `--test`:
+
+```sh
+(cd greet && blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@4d34925c792b86af23c06ffc263422da294241b3 --path bdd --name bdd --caps Fs --caps Stdio)
+```
+
+Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
+Instead of `gen.blood`, replace `greetgen/main.blood`. It runs from the workspace folder, so its
+paths start there:
+
+```blood
+namespace greetgen
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.project_main(std.os.args(), bdd.Project {
+        steps: ["greet/steps_tests.blood".clone()],
+        features: ["greet/features".clone()],
+        out: "greet/scenarios_tests.blood".clone(),
+        ns: "greet".clone(),
+        program: "main()".clone(),
+    })
+}
+```
+
+```sh
+blood run greetgen.main
+blood build greet.main -o ../greet-bin
+GREET_BIN="$PWD/../greet-bin" blood test
+blood run greetgen.main -- --check
+```
+
+The new packages set no `caps`, so nothing more is needed. If your program's package does set
+them, its `caps` and `test_caps` together must cover what `bdd` declares (`.Fs` and `.Stdio`),
+and its `test_caps` what your drivers use. [`greeter/`](greeter/) and
+[`greetergen/`](greetergen/) are this layout.
+
 ## Features
 
 The parser reads the whole Gherkin language: rules, backgrounds, outlines with several example
@@ -190,21 +251,61 @@ Each driver is a block of comment lines in a steps file, written around every sc
   `provide`. If a teardown fails too, the step's failure has already been printed.
 - **Write the `defer` on the line after you acquire something**, before anything that can fail.
 
-For example, a server tested over HTTP, which starts as a child on a port picked at run time (a
-sketch: `free_port`, `start_server`, `stop_server` and the `Http` layer are yours to write):
+[`example/demo.sh`](example/demo.sh) makes a step fail on purpose and checks that both drivers
+cleaned up and that a child process was stopped.
+
+## A program that keeps running
+
+A server usually cannot start in the driver: a Given step says how to configure it. A layer of
+yours cannot hold the linear `std.sys.IoChild` in a plain field, so `bdd` has one that owns it.
+Provide `bdd.Process` in the binary driver, and start the child from your own layer when the step
+comes:
 
 ```blood
 // @driver binary
 // provide { std.sys.Host }
-// let port: u16 = free_port()?
-// let server: std.sys.IoChild = start_server(program_path()?, port)?
-// defer stop_server(move server)
-// provide { Http(port) }
+// let bin: str = program_path()?
+// provide { bdd.Process, Binary(move bin) }
 // @end
 ```
 
-[`example/demo.sh`](example/demo.sh) makes a step fail on purpose and checks that both drivers
-cleaned up and that a child process was stopped.
+```blood
+pub layer Binary(move bin: str): Driver needs { bdd.Child, std.sys.Net } {
+    fn serve(greeting: str) fails { bdd.Failed } {
+        let cmd: std.sys.Command = std.sys.command(bin)
+        cmd.args.push("--greeting".clone())
+        cmd.args.push(greeting.clone())
+        let line: str = bdd.Child.start(cmd, "listening on ", 10000)?
+        // … keep the port the line names
+    }
+    // …
+}
+```
+
+| `bdd.Child` | What it does |
+|---|---|
+| `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the child before. |
+| `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
+
+The child and its process group are killed where the `provide` closes, after a pass and after a
+failed step. When a request to the server fails, ask why and put the answer in the failure:
+
+```blood
+if bdd.Child.exited(1000)? is .Some(e) {
+    fail bdd.Failed { msg: "the server exited with ${e.status}; stderr: ${e.stderr}" }
+}
+```
+
+- A package that sets `caps` needs `.Process` in its `test_caps` to provide `bdd.Process`.
+- Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
+  two tests cannot want the same port.
+- The line must end in a newline, so a program that buffers its output has to flush it.
+- The child's output is read only by `start` and `exited`. A program that writes much more than
+  64 KiB between those calls stops until it is read: ask `bdd.Child.exited(100)?` between requests.
+- A request that the server never answers waits for as long as your client does.
+
+[`greeter/steps_tests.blood`](greeter/steps_tests.blood) is the whole thing, with the in-process
+driver beside it.
 
 ## Picking scenarios
 
@@ -227,6 +328,14 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 - A trap (an index out of bounds, an overflow) or an `assert` anywhere, including inside your
   driver layers or the program run in process, ends the test with **no teardown**. The check for
   `assert` only reads your steps files.
+- So after a trap, a child of `bdd.Process` can keep running. Two things prevent that, both
+  outside `bdd`. A program that exits when its stdin closes goes with the test, since the child's
+  stdin is a pipe from it. Or, on Linux, start it through `setpriv`, which covers the program
+  itself and not its own children:
+  `std.sys.command("setpriv".clone())` with the arguments `--pdeathsig`, `KILL`, your program,
+  then its arguments.
+- Known failures are not reported apart. A scenario tagged `@known` still runs and still fails
+  the run; `blood test --skip-tag known` leaves it out.
 - No custom parameter types, `{}`, optional text or alternative words in sentences.
 - No hooks before or after all scenarios, and no scenario that runs under one driver only.
 - Steps files are read line by line, not parsed as Blood. `pub fn` must start its line, and a
@@ -246,6 +355,8 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 | `tool/` | The generator as a program taking flags, and its own scenarios, run both ways |
 | `conformance/` | The parser against Cucumber's own parser testdata |
 | `example/` | A cart kept in a file, with a deliberately broken second `main` |
+| `greeter/` | A small HTTP server, started by a Given step and tested both ways |
+| `greetergen/` | The greeter's generator, a package of its own |
 
 The parser passes all 65 feature files of Cucumber's parser testdata (53 good and 12 bad; syntax
 trees, pickles and error messages): `blood run conformance.main`.
@@ -254,7 +365,8 @@ trees, pickles and error messages): `blood run conformance.main`.
 blood pkg fetch   # once: the property tests use Blood's verify package
 blood build tool.main -o /tmp/blood-bdd
 blood build cart.main -o /tmp/cart
-BDD_BIN=/tmp/blood-bdd CART_BIN=/tmp/cart blood test
+blood build greeter.main -o /tmp/greeter
+BDD_BIN=/tmp/blood-bdd CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
 sh example/demo.sh
 ```
 
