@@ -1,7 +1,8 @@
-/// A program under test that keeps running, such as a server: a step starts it once it knows the
-/// configuration, waits until it says it is ready, and the layer stops it on clean-up. A layer can
-/// own a linear `std.sys.IoChild` as the one element of a `Vec` in a `Shared` mutex: an `Option`
-/// there cannot be replaced, and a `Vec` has `push_linear`, `pop_linear` and `drain_with`.
+/// Programs that keep running, such as a server: a step starts one once it knows the
+/// configuration, waits until it says it is ready, and the layer stops them all on clean-up. A
+/// layer can own linear `std.sys.IoChild`s in a `Vec` in a `Shared` mutex: an `Option` there cannot
+/// be replaced, and a `Vec` has only `push_linear`, `pop_linear` and `drain_with`, so `take` finds
+/// one by popping. The contract tests are `greeter/child_tests.blood`.
 /// A package of its own: in `bdd` it made every project grant `.Process` or fail `blood check`.
 namespace bdd.child
 
@@ -14,76 +15,111 @@ pub struct Exited {
 pub service Child {
     /// Starts `cmd` and returns the first line of its stdout that contains `ready`. Fails when the
     /// program cannot be run, when it exits first (the message has its status and stderr), and when
-    /// no such line comes in `within_ms`. One child at a time: the one before is stopped.
+    /// no such line comes in `within_ms`. This is the one unnamed child: the unnamed one before is
+    /// stopped, and named ones are left running.
     fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed }
-    /// `.None` when the child is still running after `wait_ms`. Fails when none was started.
+    /// `start` for a child of its own under `name`, to run several at once. Only the child started
+    /// before under the same name is stopped. The empty name is the unnamed child's.
+    fn start_named(name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed }
+    /// `.None` when the unnamed child is still running after `wait_ms`. Fails when none was started.
     fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed }
+    /// `exited` for the child started under `name`.
+    fn exited_named(name: str, wait_ms: u64) -> Option<Exited> fails { bdd.Failed }
 }
 
-/// Real processes. The child gets its own process group and a pipe on stdin, and is killed with
+/// Real processes. Each child gets its own process group and a pipe on stdin, and is killed with
 /// its group where the `provide` closes. A trap skips that, as it skips every clean-up.
 pub layer Process: Child needs { std.sys.Process } {
     let held: std.sync.Shared<std.sync.Mutex<Held>> = new_held()
     defer stop_all(move held)
 
     fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
-        std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
-            h.said = "".clone()
-            try {
-                let old: std.sys.IoChild = std.Vec.pop_linear(mut h.children)?
-                std.sys.IoChild.abort(move old)
-            } catch { _ => {} }
-        })
-        let child: std.sys.IoChild = try {
-            std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
-        } catch {
-            std.sys.IoError { kind, .. } => { fail bdd.Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
-        }
-        let waited: Waited = wait_ready(mut child, ready, within_ms)
-        // Held whatever happened, so that clean-up stops it and `exited` can be asked.
-        std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
-            if waited is .Ended(how) { h.said = how.stderr.clone() }
-            std.Vec.push_linear(mut h.children, move child)
-        })
-        match waited {
-            .Line(line) => line.clone(),
-            .Ended(how) => {
-                fail bdd.Failed {
-                    msg: "${cmd.program} exited with ${how.status} before a line with \"$ready\"; stderr: ${how.stderr}",
-                }
-            }
-            .Silent => { fail bdd.Failed { msg: "${cmd.program} printed no line with \"$ready\" in $within_ms ms" } }
-        }
+        start_in(held, "", cmd, ready, within_ms)?
+    }
+
+    fn start_named(name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
+        start_in(held, name, cmd, ready, within_ms)?
     }
 
     fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed } {
-        let seen: Seen = std.sync.Shared.with_mutex<Held, Seen>(held, |mut h: Held| -> Seen {
-            try {
-                let child: std.sys.IoChild = std.Vec.pop_linear(mut h.children)?
-                let how: Option<Exited> = ended(mut child, wait_ms)
-                std.Vec.push_linear(mut h.children, move child)
-                match how {
-                    .Some(e) => {
-                        // stderr can be read once: keep it for the next time this is asked.
-                        h.said.push(e.stderr)
-                        .Gone(Exited { status: e.status, stderr: h.said.clone() })
-                    }
-                    .None => .Running,
-                }
-            } catch { _ => .Never }
-        })
-        match seen {
-            .Never => { fail bdd.Failed { msg: "no child was started".clone() } }
-            .Running => .None,
-            .Gone(how) => .Some(how.clone()),
-        }
+        exited_in(held, "", wait_ms)?
+    }
+
+    fn exited_named(name: str, wait_ms: u64) -> Option<Exited> fails { bdd.Failed } {
+        exited_in(held, name, wait_ms)?
     }
 }
 
-priv struct Held { children: std.Vec<std.sys.IoChild>, said: str }
+/// `said` is the stderr already read from `child`.
+priv struct Slot { name: str, said: str, child: std.sys.IoChild }
+
+priv struct Held { slots: std.Vec<Slot> }
 
 priv fn new_held() -> std.sync.Shared<std.sync.Mutex<Held>> {
-    std.sync.Shared.new_mutex<Held>(Held { children: std.Vec.new_linear<std.sys.IoChild>(), said: "".clone() })
+    std.sync.Shared.new_mutex<Held>(Held { slots: std.Vec.new_linear<Slot>() })
+}
+
+/// Removes the child called `name`, if there is one. The others are all kept.
+priv fn take(mut slots: std.Vec<Slot>, name: str) -> Option<Slot> {
+    let slot: Slot = try { std.Vec.pop_linear(mut slots)? } catch { _ => { return .None } }
+    if slot.name == name { return .Some(move slot) }
+    let found: Option<Slot> = take(mut slots, name)
+    std.Vec.push_linear(mut slots, move slot)
+    found
+}
+
+priv fn start_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str
+    needs { std.sys.Process } fails { bdd.Failed }
+{
+    std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
+        if take(mut h.slots, name) is .Some(old) { abort_slot(move old) }
+    })
+    let child: std.sys.IoChild = try {
+        std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+    } catch {
+        std.sys.IoError { kind, .. } => { fail bdd.Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
+    }
+    let waited: Waited = wait_ready(mut child, ready, within_ms)
+    // Held whatever happened, so that clean-up stops it and `exited` can be asked.
+    std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
+        let said: str = if waited is .Ended(how) { how.stderr.clone() } else { "".clone() }
+        std.Vec.push_linear(mut h.slots, Slot { name: name.clone(), said: said, child: move child })
+    })
+    match waited {
+        .Line(line) => line.clone(),
+        .Ended(how) => {
+            fail bdd.Failed {
+                msg: "${cmd.program} exited with ${how.status} before a line with \"$ready\"; stderr: ${how.stderr}",
+            }
+        }
+        .Silent => { fail bdd.Failed { msg: "${cmd.program} printed no line with \"$ready\" in $within_ms ms" } }
+    }
+}
+
+priv fn exited_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, wait_ms: u64) -> Option<Exited> fails { bdd.Failed } {
+    let seen: Seen = std.sync.Shared.with_mutex<Held, Seen>(held, |mut h: Held| -> Seen {
+        let .Some(slot) = take(mut h.slots, name) else { return .Never }
+        let Slot { name: n, said, child } = move slot
+        let how: Option<Exited> = ended(mut child, wait_ms)
+        let out: Seen = match how {
+            .Some(e) => {
+                // stderr can be read once: keep it for the next time this is asked.
+                said.push(e.stderr)
+                .Gone(Exited { status: e.status, stderr: said.clone() })
+            }
+            .None => .Running,
+        }
+        std.Vec.push_linear(mut h.slots, Slot { name: n, said: said, child: move child })
+        out
+    })
+    match seen {
+        .Never => {
+            let msg: str = if name == "" { "no child was started".clone() } else { "no child named \"$name\" was started" }
+            fail bdd.Failed { msg: msg }
+        }
+        .Running => .None,
+        .Gone(how) => .Some(how.clone()),
+    }
 }
 
 priv enum Waited { Line(str), Ended(Exited), Silent }
@@ -92,9 +128,14 @@ priv enum Seen { Never, Running, Gone(Exited) }
 
 priv fn stop_all(move held: std.sync.Shared<std.sync.Mutex<Held>>) needs { std.sys.Process } {
     std.sync.Shared.release_mutex_with(move held) { move h =>
-        let Held { children, said: _ } = move h
-        std.Vec.drain_with(move children) { move c => std.sys.IoChild.abort(move c) }
+        let Held { slots } = move h
+        std.Vec.drain_with(move slots) { move s => abort_slot(move s) }
     }
+}
+
+priv fn abort_slot(move slot: Slot) needs { std.sys.Process } {
+    let Slot { name: _, said: _, child } = move slot
+    std.sys.IoChild.abort(move child)
 }
 
 /// The exit status and the rest of stderr, or `.None` when still running after `wait_ms`.

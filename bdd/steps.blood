@@ -90,6 +90,14 @@ priv fn rows(head: str, mut needs_row: Vec<str>, mut fails_row: Vec<str>) {
     }
 }
 
+/// A `needs` entry as the generated file, in another namespace, has to write it. A name with no
+/// dot can only be the step's own namespace's: Blood resolves none from outside it but `@prelude`
+/// ones, which are not services.
+priv fn full_name(entry: str, own: str) -> str {
+    let name: str = entry.split("<")[0].clone()
+    if name.contains(".") { entry.clone() } else { "$own.$entry" }
+}
+
 /// A line without its comment and with its string contents blanked.
 priv fn code_of(line: str) -> str {
     let out: str = "".clone()
@@ -141,7 +149,7 @@ priv fn directive(line: str) -> Option<str> {
 }
 
 /// Adds one steps file's definitions and drivers. `namespace` is the generated file's: a step in
-/// another one is called by its full name.
+/// another one is called, and its `needs` written, by full name.
 priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problems: Vec<str>) {
     let lines: Vec<str> = source.lines()
     let own: str = "".clone()
@@ -166,6 +174,11 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             let needs_row: Vec<str> = Vec.new<str>()
             let fails_row: Vec<str> = Vec.new<str>()
             rows(head, mut needs_row, mut fails_row)
+            if own != ns {
+                let full: Vec<str> = Vec.new<str>()
+                for n in needs_row { full.push(full_name(n, own)) }
+                needs_row = full
+            }
             for sentence in pending {
                 let lits: Vec<str> = Vec.new<str>()
                 let kinds: Vec<str> = Vec.new<str>()

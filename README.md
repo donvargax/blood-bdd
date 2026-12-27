@@ -13,7 +13,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.1.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.2.0`.
 
 ## From nothing to a passing scenario
 
@@ -22,7 +22,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.1.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -166,8 +166,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.1.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.1.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -236,6 +236,12 @@ A sentence that ends in `:` takes what is written below the step, as further par
 table as `Vec<Vec<str>>` (header row included), a doc string as `str` (no final newline), both in
 the order written. The compiler checks every call, in the generated file.
 
+A step may live in a namespace other than the generated file's (`ns` in `bdd.Project`), in this
+package or in one it depends on. The generator then calls it by its full name, and writes a short
+name in its `needs` row in full too: `needs { Notes }` in `namespace drive` becomes `drive.Notes`.
+Everything else is copied as you wrote it, so write full names (`drive.Missing`) in a step's
+`fails` row and in the driver blocks below.
+
 **Fail with `bdd`, never `assert`.** In Blood, a failed `assert` ends the test where it stands:
 no `defer` runs and no layer cleans up. Use these, and give the step `fails { bdd.Failed }`:
 
@@ -278,7 +284,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.1.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.2.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -316,11 +322,31 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 
 | `bdd.child.Child` | What it does |
 |---|---|
-| `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the child before. |
+| `start(cmd, ready, within_ms)` | Runs `cmd` and returns the first stdout line that contains `ready`. If the program exits first, fails with its exit status and stderr; if no such line comes in time, fails too. Starting again stops the unnamed child before. |
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
+| `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
+| `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
 
 The child and its process group are killed where the `provide` closes, after a pass and after a
-failed step. When a request to the server fails, ask why and put the answer in the failure:
+failed step.
+
+**Several at once.** `start` and `exited` are about one unnamed child. When a scenario needs more,
+such as a virtual display and the program under test, give each a name; no shell script is needed:
+
+```blood
+let _ = bdd.child.Child.start_named("display", display_cmd, "ready", 10000)?
+let _ = bdd.child.Child.start_named("app", app_cmd, "listening on ", 10000)?
+// …
+if bdd.child.Child.exited_named("display", 0)? is .Some(e) {
+    fail bdd.Failed { msg: "the display exited with ${e.status}; stderr: ${e.stderr}" }
+}
+```
+
+They all run together, each with its own status and stderr, and all are killed where the `provide`
+closes. Start them in the order they depend on each other: each `start_named` returns once its
+child is ready.
+
+When a request to the server fails, ask why and put the answer in the failure:
 
 ```blood
 if bdd.child.Child.exited(1000)? is .Some(e) {
@@ -331,8 +357,9 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
 - The line must end in a newline, so a program that buffers its output has to flush it.
-- The child's output is read only by `start` and `exited`. A program that writes much more than
-  64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` between requests.
+- A child's output is read only while it is being started or asked with `exited` or `exited_named`. A program that writes much more than
+  64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` (or
+  `exited_named`) between requests.
 - A request that the server never answers waits for as long as your client does.
 
 [`greeter/steps_tests.blood`](greeter/steps_tests.blood) is the whole thing, with the in-process

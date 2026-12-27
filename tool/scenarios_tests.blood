@@ -2103,20 +2103,76 @@ test "ID-GEN-20 A driver that does not exist is a usage error [binary]" {
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
 }
 
+fn sc_id_gen_22(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:287: the file \"steps_tests.blood\" holds:".clone()
+    file_holds("steps_tests.blood".clone(), "// @driver in-process\n// provide { drive.Fake }\n// @end\n// @driver binary\n// provide { drive.Real }\n// @end\nnamespace drive\n\n/// @step a count of {int}\npub fn count(n: u64) needs { Notes, std.sys.Fs } {}\n\n/// @step I add {int}\npub fn add(n: u64) needs { drive.Notes, Tally<u64>, other.Log } {}\n\nnamespace demo\n\n/// @step the count is {int}\npub fn is_count(n: u64) needs { Clock } {}".clone())
+    bdd_at = "tool/features/generate.feature:308: I generate".clone()
+    i_generate()
+    bdd_at = "tool/features/generate.feature:309: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:310: the generated file contains:".clone()
+    output_contains([["line".clone()], ["fn sc_id_add_01(mut bdd_at: str) needs { drive.Notes, std.sys.Fs, drive.Tally<u64>, other.Log, Clock }".clone()]])?
+}
+
+@tag("id-gen-22", "in-process")
+test "ID-GEN-22 A step in another namespace may write a short name in its needs row [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_22(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-22", "binary")
+test "ID-GEN-22 A step in another namespace may write a short name in its needs row [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_22(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
 fn sc_id_gen_23_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted inner\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted inner\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted inner".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 1".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 1".clone()
     exit_status(1)?
-    bdd_at = "tool/features/generate.feature:290: it says 'features/b.feature:4: no step matches: I greet \"say \"hi\" now\" (a value in double quotes cannot hold a double quote: put single quotes around it)'".clone()
+    bdd_at = "tool/features/generate.feature:319: it says 'features/b.feature:4: no step matches: I greet \"say \"hi\" now\" (a value in double quotes cannot hold a double quote: put single quotes around it)'".clone()
     says("features/b.feature:4: no step matches: I greet \"say \"hi\" now\" (a value in double quotes cannot hold a double quote: put single quotes around it)".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"no such text\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"no such text\"".clone()
     does_not_say("no such text".clone())?
 }
 
@@ -2166,15 +2222,15 @@ fn sc_id_gen_23_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted single\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted single\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted single".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 0".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 0".clone()
     exit_status(0)?
-    bdd_at = "tool/features/generate.feature:290: it says ''".clone()
+    bdd_at = "tool/features/generate.feature:319: it says ''".clone()
     says("".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"no step matches\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"no step matches\"".clone()
     does_not_say("no step matches".clone())?
 }
 
@@ -2224,15 +2280,15 @@ fn sc_id_gen_23_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted unknown\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted unknown\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted unknown".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 1".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 1".clone()
     exit_status(1)?
-    bdd_at = "tool/features/generate.feature:290: it says 'features/b.feature:4: no step matches: I shout \"say \"hi\" now\"'".clone()
+    bdd_at = "tool/features/generate.feature:319: it says 'features/b.feature:4: no step matches: I shout \"say \"hi\" now\"'".clone()
     says("features/b.feature:4: no step matches: I shout \"say \"hi\" now\"".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"single quotes\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"single quotes\"".clone()
     does_not_say("single quotes".clone())?
 }
 
@@ -2282,15 +2338,15 @@ fn sc_id_gen_23_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted both kinds\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted both kinds\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted both kinds".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 1".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 1".clone()
     exit_status(1)?
-    bdd_at = "tool/features/generate.feature:290: it says 'features/b.feature:4: no step matches: I greet \"the \"best\" of Jo'".clone()
+    bdd_at = "tool/features/generate.feature:319: it says 'features/b.feature:4: no step matches: I greet \"the \"best\" of Jo'".clone()
     says("features/b.feature:4: no step matches: I greet \"the \"best\" of Jo".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"single quotes\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"single quotes\"".clone()
     does_not_say("single quotes".clone())?
 }
 
@@ -2340,15 +2396,15 @@ fn sc_id_gen_23_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted then literal\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted then literal\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted then literal".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 1".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 1".clone()
     exit_status(1)?
-    bdd_at = "tool/features/generate.feature:290: it says 'features/b.feature:4: no step matches: I write \"say \"hi\" in English\" in \"notes\" (a value in double quotes cannot hold a double quote: put single quotes around it)'".clone()
+    bdd_at = "tool/features/generate.feature:319: it says 'features/b.feature:4: no step matches: I write \"say \"hi\" in English\" in \"notes\" (a value in double quotes cannot hold a double quote: put single quotes around it)'".clone()
     says("features/b.feature:4: no step matches: I write \"say \"hi\" in English\" in \"notes\" (a value in double quotes cannot hold a double quote: put single quotes around it)".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"no such text\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"no such text\"".clone()
     does_not_say("no such text".clone())?
 }
 
@@ -2398,15 +2454,15 @@ fn sc_id_gen_23_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:287: the file \"features/b.feature\" holds the case \"quoted literal single\"".clone()
+    bdd_at = "tool/features/generate.feature:316: the file \"features/b.feature\" holds the case \"quoted literal single\"".clone()
     file_holds_case("features/b.feature".clone(), "quoted literal single".clone())
-    bdd_at = "tool/features/generate.feature:288: I generate".clone()
+    bdd_at = "tool/features/generate.feature:317: I generate".clone()
     i_generate()
-    bdd_at = "tool/features/generate.feature:289: the exit status is 0".clone()
+    bdd_at = "tool/features/generate.feature:318: the exit status is 0".clone()
     exit_status(0)?
-    bdd_at = "tool/features/generate.feature:290: it says ''".clone()
+    bdd_at = "tool/features/generate.feature:319: it says ''".clone()
     says("".clone())?
-    bdd_at = "tool/features/generate.feature:291: it does not say \"no step matches\"".clone()
+    bdd_at = "tool/features/generate.feature:320: it does not say \"no step matches\"".clone()
     does_not_say("no step matches".clone())?
 }
 
