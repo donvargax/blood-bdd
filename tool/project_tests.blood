@@ -1,0 +1,26 @@
+/// The setting written in a `bdd.Project`, which the scenarios, driving the flags, cannot reach.
+namespace tool
+
+@tag("id-gen-21")
+test "ID-GEN-21 A project that sets only gets one test for each scenario, and its check agrees" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given I add 1\n".clone())?
+        let project: bdd.Project = bdd.Project {
+            steps: ["steps_tests.blood".clone()],
+            features: ["a.feature".clone()],
+            out: "out_tests.blood".clone(),
+            ns: "demo".clone(),
+            program: "".clone(),
+            only: .InProcess,
+        }
+        let none: Vec<str> = Vec.new<str>()
+        assert bdd.project_main(none.view_of(), project) == 0
+        let out: str = std.sys.Fs.read_text("out_tests.blood")?
+        assert out.contains("[in-process]")
+        assert !out.contains("[binary]")
+        let check: Vec<str> = Vec.new<str>()
+        check.push("--check".clone())
+        assert bdd.project_main(check.view_of(), project) == 0
+    }
+}

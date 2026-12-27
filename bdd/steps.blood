@@ -1,6 +1,6 @@
 /// Reading a project's steps files: `/// @step` sentences with the functions under them, the
-/// `// @driver NAME` ... `// @end` blocks, and `// @only NAME` for a project that runs one driver. The files are read as text; the compiler checks the
-/// calls written from them.
+/// `// @driver NAME` ... `// @end` blocks. The files are read as text; the compiler checks the
+/// calls written from them. `// @only`, which `Project.only` replaced, is refused.
 namespace bdd
 
 priv struct Def {
@@ -15,8 +15,7 @@ priv struct Def {
 
 priv struct Driver { name: str, lines: Vec<str> }
 
-/// `only` is what `// @only` names, or nothing when the project runs both drivers.
-priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver>, only: Vec<str> }
+priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver>, says_only: bool }
 
 priv fn check_driver_name(at: str, name: str, mut problems: Vec<str>) {
     if name != "in-process" && name != "binary" {
@@ -184,10 +183,8 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             pending.clear()
         } else if directive(line) is .Some(text) {
             if text.starts_with("@only ") {
-                let name: str = text[6..text.len()].trim().clone()
-                check_driver_name(at, name, mut problems)
-                if !into.only.is_empty() { problems.push("$at: // @only is written twice") }
-                into.only.push(name)
+                problems.push("$at: // @only is gone: set only: .InProcess or .Binary in bdd.Project, or pass --only in-process or --only binary")
+                into.says_only = true
             } else if text.starts_with("@driver ") {
                 let name: str = text[8..text.len()].trim().clone()
                 check_driver_name(at, name, mut problems)

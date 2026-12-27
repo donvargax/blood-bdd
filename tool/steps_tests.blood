@@ -172,6 +172,38 @@ pub fn check_without_entry() needs { Driver } {
     Driver.generator(args)
 }
 
+priv fn running_only(move args: Vec<str>, driver: str, check: bool) needs { Driver } {
+    args.push("--only".clone())
+    args.push(driver.clone())
+    if check { args.push("--check".clone()) }
+    Driver.generator(args)
+}
+
+/// @step I generate with both drivers
+pub fn generate_both() needs { Driver } {
+    Driver.generator(flags())
+}
+
+/// @step I generate running only {string}
+pub fn generate_only(driver: str) needs { Driver } {
+    running_only(flags(), driver, false)
+}
+
+/// @step I check running only {string}
+pub fn check_only(driver: str) needs { Driver } {
+    running_only(flags(), driver, true)
+}
+
+/// @step I generate running only {string} with no program entry
+pub fn generate_only_without_entry(driver: str) needs { Driver } {
+    running_only(flags_without_program(), driver, false)
+}
+
+/// @step I check running only {string} with no program entry
+pub fn check_only_without_entry(driver: str) needs { Driver } {
+    running_only(flags_without_program(), driver, true)
+}
+
 /// @step I run the generator with no program
 pub fn run_without_program() needs { Driver } {
     Driver.generator(["--namespace".clone(), "demo".clone()])

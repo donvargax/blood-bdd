@@ -9,7 +9,8 @@ Both runs are the default, because each sees what the other cannot. The in-proce
 and can put a fake where the real thing is slow or hard to arrange. The run against the built
 program catches what only shows there: argument handling, wiring, exit codes, what is left on
 disk. If you have no program to build, or want only one side, a project can
-[run one driver](#running-one-driver-only), and so can a single scenario.
+[run one driver](#running-one-driver-only) by setting `only` in its `bdd.Project`, and a single
+scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 on Linux. No release is tagged yet, so pin a commit.
 
@@ -211,7 +212,7 @@ It refuses, and writes nothing, with a file and line, when:
 - a scenario has no steps, or an outline has no example row (either would pass having run nothing);
 - two scenarios have the same ID;
 - a steps file uses `assert`, or lacks the block of a driver the project runs (both, unless it
-  says [`// @only`](#running-one-driver-only));
+  sets [`only`](#running-one-driver-only));
 - a scenario is left with no driver to run it.
 
 ## Steps
@@ -334,20 +335,25 @@ driver beside it.
 
 ## Running one driver only
 
-**A whole project.** Put this on a line of its own in a steps file, outside the driver blocks:
+**A whole project.** Set `only` in its `bdd.Project`, beside the other settings:
 
 ```blood
-// @only in-process
+        program: "main()".clone(),
+        only: .InProcess,
 ```
 
-or `// @only binary`. Each scenario then becomes one test, and only that driver's `// @driver`
-block is needed (a block for the other one is ignored). The choice lives in your sources, so
-generating and `--check` always agree.
+or `only: .Binary`. Left out, it is `.Both`. With `tool.main`, which takes flags, pass
+`--only in-process` or `--only binary`, both when generating and with `--check`. Each scenario then
+becomes one test, and only that driver's `// @driver` block is needed (a block for the other one
+is ignored).
 
-Such a project may have no program entry to name. Set `program: "".clone()` in `bdd.Project`, or
-leave out `--program` with `tool.main`. A library running `// @only in-process` needs no `main`
-at all. With `// @only binary` the program under test does not have to be written in Blood; if it
-is, keep naming its entry, so that a change to it still selects the tests.
+Such a project may have no program entry to name: set `program: "".clone()`, or leave out
+`--program`. A library running `.InProcess` needs no `main` at all. With `.Binary` the program
+under test does not have to be written in Blood; if it is, keep naming its entry, so that a change
+to it still selects the tests.
+
+Before `only`, the choice was a `// @only` line in a steps file. That line is now refused: delete
+it and set `only` instead.
 
 **One scenario.** When a scenario can only be run one way, tag it `@only-in-process` or
 `@only-binary`. It is still written once, and gets one test; its neighbours keep two. An example

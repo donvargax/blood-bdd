@@ -1,19 +1,23 @@
 /// Feature files and steps files in, one Blood test file out: a function of steps for every
-/// scenario and example row, and a test for each driver that runs it: both, unless `// @only` in
-/// a steps file or an `@only-…` tag on the scenario leaves one. `drivers_of` decides.
+/// scenario and example row, and a test for each driver that runs it: both, unless `Project.only`
+/// or an `@only-…` tag on the scenario leaves one. `drivers_of` decides.
 namespace bdd
+
+/// The drivers a project runs.
+pub enum Only { Both, InProcess, Binary }
 
 /// `steps` and `features` are paths from the folder the generator runs in; a folder in `features`
 /// means every `.feature` file under it. `program` is a call of the built program's entry, such
 /// as `main()` (`main()?` if it can fail): it is written into each binary test where it never
-/// runs, so that a change to the program selects those tests. It may be empty in a project whose
-/// steps files say `// @only`.
+/// runs, so that a change to the program selects those tests. It may be empty in a project that
+/// sets `only`.
 pub struct Project {
     pub steps: Vec<str>,
     pub features: Vec<str>,
     pub out: str,
     pub ns: str,
     pub program: str,
+    pub only: Only = .Both,
 }
 
 /// Why nothing was written: every problem found.
@@ -275,17 +279,24 @@ priv fn feature_files(paths: Vec<str>, mut into: Vec<str>) needs { std.sys.Fs } 
 }
 
 priv fn no_steps() -> Steps {
-    Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>(), only: Vec.new<str>() }
+    Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>(), says_only: false }
 }
 
-/// Whether a steps file says `// @only`. A file that cannot be read says nothing.
-pub fn runs_one_driver(project: Project) -> bool needs { std.sys.Fs } {
+/// Whether a steps file still has the `// @only` line. A file that cannot be read says nothing.
+pub fn has_only_line(project: Project) -> bool needs { std.sys.Fs } {
     let steps: Steps = no_steps()
     let problems: Vec<str> = Vec.new<str>()
     for path in project.steps {
         try { read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems) } catch { _ => {} }
     }
-    !steps.only.is_empty()
+    steps.says_only
+}
+
+priv fn names_of(only: Only) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    if !(only is .Binary) { out.push("in-process".clone()) }
+    if !(only is .InProcess) { out.push("binary".clone()) }
+    out
 }
 
 /// The test file's text.
@@ -295,11 +306,9 @@ pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused, s
     for path in project.steps {
         read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems)
     }
-    let project_drivers: Vec<str> = steps.only.clone()
-    if project_drivers.is_empty() {
-        project_drivers.push("in-process".clone())
-        project_drivers.push("binary".clone())
-    }
+    // A project that still has the line set nothing else yet: a missing driver would mislead.
+    if steps.says_only { fail Refused { problems } }
+    let project_drivers: Vec<str> = names_of(project.only)
     for name in project_drivers {
         let found: bool = false
         for d in steps.drivers { if d.name == name { found = true } }

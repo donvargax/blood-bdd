@@ -125,9 +125,6 @@ Feature: Generating tests from feature files
     Examples:
       | case           | message                                   |
       | one driver             | no steps file has a // @driver binary     |
-      | only without its block | no steps file has a // @driver binary     |
-      | only unknown           | unknown driver e2e                        |
-      | only twice             | // @only is written twice                 |
       | assert in step         | assert ends the test without clean-up     |
 
   @ID-GEN-09
@@ -170,9 +167,9 @@ Feature: Generating tests from feature files
     And it says "usage:"
 
   @ID-GEN-13
-  Scenario Outline: A project that says it runs one driver gets one test for each scenario
+  Scenario Outline: A project that runs one driver gets one test for each scenario
     Given the file "steps_tests.blood" holds the case "<case>"
-    When I generate
+    When I generate running only "<driver>"
     Then it succeeds
     And the generated file contains:
       | line                                   |
@@ -180,17 +177,20 @@ Feature: Generating tests from feature files
     And the generated file does not contain "[<other>]"
 
     Examples:
-      | case                      | driver     | other      |
-      | only in-process           | in-process | binary     |
-      | only binary               | binary     | in-process |
-      | only in-process, no other | in-process | binary     |
+      | case              | driver     | other      |
+      | both blocks       | in-process | binary     |
+      | both blocks       | binary     | in-process |
+      | one driver        | in-process | binary     |
+      | binary block only | binary     | in-process |
 
   @ID-GEN-14
   Scenario: The check agrees with a project that runs one driver
-    Given the file "steps_tests.blood" holds the case "only in-process"
-    And I have generated
-    When I check
+    When I generate running only "in-process"
+    And I check running only "in-process"
     Then it succeeds
+    When I check
+    Then it is refused
+    And it says "is stale"
 
   @ID-GEN-15
   Scenario Outline: A tagged scenario gets one test and its neighbour two
@@ -222,8 +222,7 @@ Feature: Generating tests from feature files
 
   @ID-GEN-16
   Scenario Outline: A scenario that would run under no driver is refused
-    Given the file "steps_tests.blood" holds the case "<case>"
-    And the file "features/b.feature" holds:
+    Given the file "features/b.feature" holds:
       """
       Feature: Nowhere
 
@@ -231,33 +230,54 @@ Feature: Generating tests from feature files
         Scenario: s
           Given a count of 1
       """
-    When I generate
+    When I generate <how>
     Then it is refused
     And it says "features/b.feature:4: no driver is left to run it"
     And there is no generated file
 
     Examples:
-      | case            | tags                          |
-      | both blocks     | @only-in-process @only-binary |
-      | only in-process | @only-binary                  |
+      | how                       | tags                          |
+      | with both drivers         | @only-in-process @only-binary |
+      | running only "in-process" | @only-binary                  |
 
   @ID-GEN-17
   Scenario Outline: A project that runs one driver needs no program entry
-    Given the file "steps_tests.blood" holds the case "<case>"
-    When I generate with no program entry
+    When I generate running only "<driver>" with no program entry
     Then it succeeds
     And the generated file does not contain "if false"
-    When I check with no program entry
+    When I check running only "<driver>" with no program entry
     Then it succeeds
 
     Examples:
-      | case            |
-      | only in-process |
-      | only binary     |
+      | driver     |
+      | in-process |
+      | binary     |
 
   @ID-GEN-18
   Scenario: A project that runs both drivers still needs its program entry
     When I generate with no program entry
+    Then the exit status is 2
+    And it says "usage:"
+    And there is no generated file
+
+  @ID-GEN-19
+  Scenario Outline: A steps file that still says // @only is told where the setting went
+    Given the file "steps_tests.blood" holds the case "<case>"
+    When <when>
+    Then it is refused
+    And it says "steps_tests.blood:26: // @only is gone: set only: .InProcess or .Binary in bdd.Project, or pass --only in-process or --only binary"
+    And there is no generated file
+
+    Examples:
+      | case                 | when                             |
+      | old only             | I generate                       |
+      | old only, one driver | I generate                       |
+      | old only, one driver | I generate with no program entry |
+      | old only             | I check with no program entry    |
+
+  @ID-GEN-20
+  Scenario: A driver that does not exist is a usage error
+    When I generate running only "e2e"
     Then the exit status is 2
     And it says "usage:"
     And there is no generated file
