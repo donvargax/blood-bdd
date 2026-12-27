@@ -5,6 +5,12 @@ Write Gherkin feature files; run every scenario and example row as ordinary
 your built program. There is no separate test runner. A generator writes a test file, and
 `blood test` does the rest.
 
+Both runs are the default, because each sees what the other cannot. The in-process run is quick
+and can put a fake where the real thing is slow or hard to arrange. The run against the built
+program catches what only shows there: argument handling, wiring, exit codes, what is left on
+disk. If you have no program to build, or want only one side, a project can
+[run one driver](#running-one-driver-only), and so can a single scenario.
+
 Experimental. Built and tested with Blood 0.0.24 on Linux. No release is tagged yet, so pin a commit.
 
 ## From nothing to a passing scenario
@@ -14,7 +20,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -158,8 +164,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -204,7 +210,9 @@ It refuses, and writes nothing, with a file and line, when:
 - a file is not Gherkin;
 - a scenario has no steps, or an outline has no example row (either would pass having run nothing);
 - two scenarios have the same ID;
-- a steps file uses `assert`, or one of the two drivers is missing.
+- a steps file uses `assert`, or lacks the block of a driver the project runs (both, unless it
+  says [`// @only`](#running-one-driver-only));
+- a scenario is left with no driver to run it.
 
 ## Steps
 
@@ -264,7 +272,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@3d3376603f095af1df56e51b0eb56b9f34e723a9 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@c69dcad1190976aa14c779a566a017774bc4c2b0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -324,6 +332,36 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 [`greeter/steps_tests.blood`](greeter/steps_tests.blood) is the whole thing, with the in-process
 driver beside it.
 
+## Running one driver only
+
+**A whole project.** Put this on a line of its own in a steps file, outside the driver blocks:
+
+```blood
+// @only in-process
+```
+
+or `// @only binary`. Each scenario then becomes one test, and only that driver's `// @driver`
+block is needed (a block for the other one is ignored). The choice lives in your sources, so
+generating and `--check` always agree.
+
+Such a project may have no program entry to name. Set `program: "".clone()` in `bdd.Project`, or
+leave out `--program` with `tool.main`. A library running `// @only in-process` needs no `main`
+at all. With `// @only binary` the program under test does not have to be written in Blood; if it
+is, keep naming its entry, so that a change to it still selects the tests.
+
+**One scenario.** When a scenario can only be run one way, tag it `@only-in-process` or
+`@only-binary`. It is still written once, and gets one test; its neighbours keep two. An example
+is a case where the server itself traps: in process that trap would end the test too.
+
+```gherkin
+  @only-binary
+  Scenario: The server stops on a request it cannot handle
+```
+
+The tag works wherever Gherkin tags are inherited from: on a `Feature`, a `Rule`, a scenario or
+an `Examples` table. A scenario that is left with no driver (both tags, or a tag for the driver
+the project does not run) is refused.
+
 ## Picking scenarios
 
 A scenario's ID is its `@ID-…` tag; without one it is `<file>-l<line>`. Every test is tagged
@@ -331,7 +369,7 @@ with the scenario's own tags, its ID, `<id>-r<n>` for example row `n`, and its d
 are lowercase, and other characters become `-`.
 
 ```sh
-blood test --tag id-greet-01                  # one scenario, both drivers
+blood test --tag id-greet-01                  # one scenario, every driver it runs under
 blood test --tag id-greet-01 --tag binary     # one driver
 blood test --tag id-cart-03-r2                # one example row (in the example)
 ```
@@ -354,7 +392,7 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 - Known failures are not reported apart. A scenario tagged `@known` still runs and still fails
   the run; `blood test --skip-tag known` leaves it out.
 - No custom parameter types, `{}`, optional text or alternative words in sentences.
-- No hooks before or after all scenarios, and no scenario that runs under one driver only.
+- No hooks before or after all scenarios.
 - Steps files are read line by line, not parsed as Blood. `pub fn` must start its line, and a
   multi-line string that holds `/// @step` or `// @driver` lines will be read as the real thing.
 - Every scenario goes into one test file.
