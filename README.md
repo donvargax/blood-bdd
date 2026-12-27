@@ -12,7 +12,7 @@ disk. If you have no program to build, or want only one side, a project can
 [run one driver](#running-one-driver-only) by setting `only` in its `bdd.Project`, and a single
 scenario can with a tag.
 
-Experimental. Built and tested with Blood 0.0.24 on Linux. No release is tagged yet, so pin a commit.
+Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. No release is tagged yet, so pin a commit.
 
 ## From nothing to a passing scenario
 
@@ -405,7 +405,7 @@ binary test where it never runs. It only tells Blood that those tests depend on 
 - No coverage for the in-process tests (Blood has none for tests), and scenario tests run every
   time: Blood does not cache them.
 - Markdown feature files (`.feature.md`) are not read.
-- Blood versions other than 0.0.24 are untried.
+- Blood versions other than 0.0.24 and 0.0.25 are untried.
 
 ## This repository
 
@@ -431,6 +431,29 @@ blood build greeter.main -o /tmp/greeter
 BDD_BIN=/tmp/blood-bdd CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
 sh example/demo.sh
 ```
+
+## Releases
+
+Every push to `main` and every pull request runs the whole of the above in GitHub Actions on Linux,
+with Blood 0.0.24 and 0.0.25: the check, the generated files, the parser's conformance, the tests
+and the demo. A push to `main` that passes is released by the same run, if its commits call for it.
+Nobody tags by hand.
+
+The commit subjects since the last tag choose the version, so write them as
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+| Subject | Next version, before 1.0 |
+|---|---|
+| `feat: …` | minor |
+| `fix: …`, `perf: …`, `refactor: …`, `revert: …` | patch |
+| any type with `!`, such as `feat!: …`, or a `BREAKING CHANGE:` footer | minor |
+| `docs: …`, `test: …`, `ci: …`, `chore: …`, `build: …`, `style: …` | no release |
+| anything else | no release |
+
+A change to the documentation alone is `docs:` and releases nothing: it is read on `main`. The
+largest step among the commits wins. The rule is applied by
+[git-cliff](https://git-cliff.org/) with [`cliff.toml`](cliff.toml), which also writes the notes.
+The `version` in each `package.blood` is not the release's version: the tag is.
 
 ## Licence
 

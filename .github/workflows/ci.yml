@@ -1,0 +1,72 @@
+# Every check in the repository, on each pull request and each push to main. A push to main that
+# passes them all goes on to release.yml.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test (Blood ${{ matrix.blood }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - blood: "0.0.24"
+            sha256: e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94
+          - blood: "0.0.25"
+            sha256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+    runs-on: ubuntu-latest
+    env:
+      BLOOD_TOOLCHAIN: local # the compiler installed below, whatever the workspace pins
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Blood
+        env:
+          VERSION: ${{ matrix.blood }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          tgz="$RUNNER_TEMP/blood.tar.gz"
+          curl -sSfL -o "$tgz" "https://github.com/anomalyco/blood/releases/download/v${VERSION}/blood-${VERSION}-linux-x86_64.tar.gz"
+          echo "$SHA256  $tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/blood"
+          tar -xzf "$tgz" -C "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blood/blood" version
+      # package.lock holds Blood's own `verify` package at the 0.0.24 tag, and a compiler refuses
+      # another version's.
+      - if: matrix.blood != '0.0.24'
+        run: blood pkg update
+      - run: blood pkg fetch
+      - run: blood check
+      - name: Generated files are current
+        run: |
+          blood run tool.main -- --namespace tool --program 'main()' --steps tool/steps_tests.blood --out tool/scenarios_tests.blood --check tool/features
+          (cd example && blood run cart.gen.main -- --check)
+          blood run greetergen.main -- --check
+      - name: Conformance with Cucumber's parser testdata
+        run: blood run conformance.main
+      - name: Tests
+        run: |
+          blood build tool.main -o "$RUNNER_TEMP/blood-bdd"
+          blood build cart.main -o "$RUNNER_TEMP/cart"
+          blood build greeter.main -o "$RUNNER_TEMP/greeter"
+          BDD_BIN="$RUNNER_TEMP/blood-bdd" CART_BIN="$RUNNER_TEMP/cart" GREETER_BIN="$RUNNER_TEMP/greeter" blood test
+      - name: Demo
+        run: sh example/demo.sh
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml

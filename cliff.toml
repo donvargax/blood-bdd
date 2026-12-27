@@ -1,0 +1,50 @@
+# git-cliff chooses each release's version and writes its notes (.github/workflows/release.yml).
+# The rule it applies is in README.md, "Releases".
+
+[changelog]
+body = """
+{% if not previous.version %}\
+The first tagged release. Install it by this tag instead of by a commit hash.
+
+- `bdd` generates ordinary Blood tests from Gherkin feature files, run in process, against the \
+built program, or both. It brings the `gherkin` parser with it.
+- `bdd.child` runs a program that keeps running, for tests that start a server.
+
+Built and tested with Blood 0.0.24 and 0.0.25 on Linux. See the README to get started.
+{% else %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+
+{% for commit in commits %}\
+- {% if commit.scope %}{{ commit.scope }}: {% endif %}{{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% if commit.breaking %}\
+{% for footer in commit.footers %}{% if footer.breaking %}  {{ footer.value }}
+{% endif %}{% endfor %}\
+{% endif %}\
+{% endfor %}\
+{% endfor %}
+**All changes:** https://github.com/donvargax/blood-bdd/compare/{{ previous.version }}...{{ version }}
+{% endif %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+protect_breaking_commits = true
+# A commit that a parser skips neither appears in the notes nor calls for a release.
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->Added" },
+    { message = "^fix", group = "<!-- 1 -->Fixed" },
+    { message = "^perf", group = "<!-- 2 -->Faster" },
+    { message = "^(refactor|revert)", group = "<!-- 3 -->Changed" },
+    { message = ".*", skip = true },
+]
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+sort_commits = "oldest"
+
+[bump]
+initial_tag = "v0.1.0"
+features_always_bump_minor = true
+# Before 1.0 a breaking change is a new minor version.
+breaking_always_bump_major = false
