@@ -12,6 +12,7 @@ mkdir "$work/repo" "$work/bin" "$work/seen"
 git init -q "$work/repo" # Blood keeps its cache outside the checkout it works in.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$work/cache}"
 cd "$work/repo/example"
+blood pkg fetch >/dev/null # the property test uses Blood's verify package
 
 failures=0
 expect() { # expect WHAT ACTUAL WANTED

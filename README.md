@@ -249,6 +249,7 @@ The parser passes all 65 feature files of Cucumber's parser testdata (53 good an
 trees, pickles and error messages): `blood run conformance.main`.
 
 ```sh
+blood pkg fetch   # once: the property tests use Blood's verify package
 blood build tool.main -o /tmp/blood-bdd
 blood build cart.main -o /tmp/cart
 BDD_BIN=/tmp/blood-bdd CART_BIN=/tmp/cart blood test
