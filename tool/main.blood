@@ -1,4 +1,6 @@
 /// The generator as a program that takes everything as flags: `blood run tool.main -- ...`.
+/// Its own `scenarios_tests.blood` is rebuilt from the workspace root with `--namespace tool
+/// --program "main()" --steps tool/steps_tests.blood --out tool/scenarios_tests.blood tool/features`.
 namespace tool
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
