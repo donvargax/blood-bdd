@@ -1,5 +1,6 @@
 /// `blood run cart.gen.main` writes `scenarios_tests.blood`; with `-- --check` it fails when that
 /// file is stale. Run it from this folder.
+/// `demo.sh` adds `record` by matching the `program:` line below exactly: change both together.
 namespace cart.gen
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
