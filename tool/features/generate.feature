@@ -45,7 +45,7 @@ Feature: Generating tests from feature files
       | provide { Real(port) } {          |
       | if false { let _ = app.entry() }  |
       | try { sc_id_add_01(mut bdd_at)? } |
-      | std.test.fail_msg(bdd_failure)    |
+      | std.test.assert_msg(bdd_failure.is_empty(), bdd_failure) |
 
   @ID-GEN-04
   Scenario: Every example row has its own tag
@@ -77,7 +77,7 @@ Feature: Generating tests from feature files
     Then the generated file contains:
       | line                                                      |
       | bdd_failure = "$bdd_at: $msg"                             |
-      | bdd_at = "features/a.feature:7: the count is 3".clone()   |
+      | bdd_at = "features/a.feature:7: the count is 3"           |
       | is_count(3)?                                              |
 
   @ID-GEN-06
@@ -94,7 +94,7 @@ Feature: Generating tests from feature files
     When I generate
     Then the generated file contains:
       | line                                        |
-      | counts([["a".clone(), "1".clone()]])        |
+      | counts([["a", "1"]])                        |
 
   @ID-GEN-07
   Scenario Outline: What cannot be generated is refused, and nothing is written
@@ -338,10 +338,10 @@ Feature: Generating tests from feature files
       | line                                                                                 |
       | bdd.Record.begin()                                                                   |
       | bdd.Record.passed()                                                                  |
-      | provide { bdd.recorder.Recorder("rec".clone(), "id_add_01.in-process".clone()) } {            |
-      | bdd.Record.failed(bdd_failure.clone())                                               |
+      | provide { bdd.recorder.Recorder("rec", "id_add_01.in-process") } {                            |
+      | bdd.Record.failed(bdd_failure)                                                       |
       | let bdd_unrecorded: str = bdd.Record.finish()                                        |
-      | provide { bdd.recorder.Recorder("rec".clone(), "id_add_01.binary".clone()) } {                |
+      | provide { bdd.recorder.Recorder("rec", "id_add_01.binary") } {                                |
 
   @ID-GEN-29
   Scenario: An @after-step function is called after every step, and while a failed step unwinds
@@ -411,7 +411,7 @@ Feature: Generating tests from feature files
       | line                                                                                 |
       | fn bdd_after_passed() needs { shots.Screen } fails { std.sys.IoError } {             |
       | shots.take()?                                                                        |
-      | _ => { bdd_hook = "after-step hook: failed, and not with bdd.Failed".clone() }       |
+      | _ => { bdd_hook = "after-step hook: failed, and not with bdd.Failed" }               |
 
   @ID-GEN-31
   Scenario: A project has one @after-step function
@@ -678,4 +678,4 @@ Feature: Generating tests from feature files
     Then it succeeds
     And the generated file contains:
       | line                                                                           |
-      | provide { bdd.recorder.Recorder("rec".clone(), "demo.id_add_01.binary".clone()) } { |
+      | provide { bdd.recorder.Recorder("rec", "demo.id_add_01.binary") } {                 |

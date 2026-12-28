@@ -174,7 +174,7 @@ pub fn collector_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
 // let collect_bin: str = collector_path()?
 // let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
 // let dir: str = folder.keep()
-// defer std.sys.Fs.remove_tree(dir.clone())?
+// defer std.sys.Fs.remove_tree(dir)?
 // provide { Binary(move dir.clone(), move bin, move collect_bin) }
 // @end
 
