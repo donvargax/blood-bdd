@@ -8,10 +8,10 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
 pub fn project() -> bdd.Project {
     bdd.Project {
-        steps: ["steps_tests.blood".clone()],
-        features: ["features".clone()],
-        out: "scenarios_tests.blood".clone(),
-        ns: "cart".clone(),
-        program: "main()".clone(),
+        steps: ["steps_tests.blood"],
+        features: ["features"],
+        out: "scenarios_tests.blood",
+        ns: "cart",
+        program: "main()",
     }
 }

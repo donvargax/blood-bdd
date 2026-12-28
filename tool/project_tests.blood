@@ -6,13 +6,13 @@ namespace tool
 test "ID-GEN-21 A project that sets only gets one test for each scenario, and its check agrees" {
     provide { std.sys.MemFs, std.sys.Stdio.Capture } {
         std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
-        std.sys.write_text("a.feature", "Feature: f\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given I add 1\n".clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  @ID-ADD-01\n  Scenario: Adding\n    Given I add 1\n")?
         let project: bdd.Project = bdd.Project {
-            steps: ["steps_tests.blood".clone()],
-            features: ["a.feature".clone()],
-            out: "out_tests.blood".clone(),
-            ns: "demo".clone(),
-            program: "".clone(),
+            steps: ["steps_tests.blood"],
+            features: ["a.feature"],
+            out: "out_tests.blood",
+            ns: "demo",
+            program: "",
             only: .InProcess,
         }
         let none: Vec<str> = Vec.new<str>()
@@ -21,7 +21,7 @@ test "ID-GEN-21 A project that sets only gets one test for each scenario, and it
         assert out.contains("[in-process]")
         assert !out.contains("[binary]")
         let check: Vec<str> = Vec.new<str>()
-        check.push("--check".clone())
+        check.push("--check")
         assert bdd.project_main(check.view_of(), project) == 0
     }
 }
@@ -29,37 +29,37 @@ test "ID-GEN-21 A project that sets only gets one test for each scenario, and it
 /// Runs a project's own generator over one steps file and one feature, giving what it printed.
 priv fn project_run(line: [str], status: u8) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
     let project: bdd.Project = bdd.Project {
-        steps: ["steps_tests.blood".clone()],
-        features: ["a.feature".clone()],
-        out: "out_tests.blood".clone(),
-        ns: "demo".clone(),
-        program: "app.entry()".clone(),
+        steps: ["steps_tests.blood"],
+        features: ["a.feature"],
+        out: "out_tests.blood",
+        ns: "demo",
+        program: "app.entry()",
     }
     std.sys.Stdio.CaptureControl.clear_stdout()
     std.sys.Stdio.CaptureControl.clear_stderr()
     assert bdd.project_main(line, project) == status
-    try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+    try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>" }
 }
 
 @tag("id-cli-13")
 test "ID-CLI-13 A project's own generator has the same codes and problems" {
     provide { std.sys.MemFs, std.sys.Stdio.Capture } {
         std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
-        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
-        let stale: str = project_run(["--check".clone(), "--json".clone()], 1)
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n")?
+        let stale: str = project_run(["--check", "--json"], 1)
         assert stale.contains(r#""rule":"generated.stale""#)
-        let written: str = project_run(["--json".clone()], 0)
+        let written: str = project_run(["--json"], 0)
         assert written == "{\"schema\":1,\"ok\":true,\"out\":\"out_tests.blood\",\"mode\":\"write\"}\n"
-        let unknown: str = project_run(["--json".clone(), "--bogus".clone()], 80)
+        let unknown: str = project_run(["--json", "--bogus"], 80)
         assert unknown.contains(r#""rule":"flags.unknown""#)
         // The generator's own flags are not this entry's.
-        let not_here: str = project_run(["--json".clone(), "--out".clone()], 80)
+        let not_here: str = project_run(["--json", "--out"], 80)
         assert not_here.contains(r#""rule":"flags.unknown""#)
-        let word: str = project_run(["--json".clone(), "check".clone()], 80)
+        let word: str = project_run(["--json", "check"], 80)
         assert word.contains(r#""rule":"args.unexpected""#)
-        let help: str = project_run(["-h".clone()], 0)
+        let help: str = project_run(["-h"], 0)
         assert help.contains("usage: [--check] [--json]")
-        let object: str = project_run(["--help".clone(), "--json".clone()], 0)
+        let object: str = project_run(["--help", "--json"], 0)
         assert object.starts_with(r#"{"schema":1,"ok":true,"help":"usage: [--check] [--json]"#)
         assert object.lines().len() == 1
     }
@@ -72,7 +72,7 @@ test "ID-CLI-14 A file that is not UTF-8 is a usage error" {
         let bytes: Vec<u8> = Vec.new<u8>()
         bytes.push(255)
         std.sys.Fs.write("a.feature", bytes)?
-        let out: str = project_run(["--json".clone()], 80)
+        let out: str = project_run(["--json"], 80)
         assert out.contains(r#""rule":"input.not-utf8""#)
         assert out.contains(r#""file":"a.feature""#)
     }
@@ -82,22 +82,22 @@ test "ID-CLI-14 A file that is not UTF-8 is a usage error" {
 test "ID-CLI-19 A project's own collector is an entry apart, with the same codes" {
     provide { std.sys.MemFs, std.sys.Stdio.Capture } {
         std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
-        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n")?
         let project: bdd.Project = bdd.Project {
-            steps: ["steps_tests.blood".clone()],
-            features: ["a.feature".clone()],
-            out: "out_tests.blood".clone(),
-            ns: "demo".clone(),
-            program: "app.entry()".clone(),
+            steps: ["steps_tests.blood"],
+            features: ["a.feature"],
+            out: "out_tests.blood",
+            ns: "demo",
+            program: "app.entry()",
         }
-        assert bdd.collect_main(["--json".clone()], project) == 80
+        assert bdd.collect_main(["--json"], project) == 80
         assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"record.unset""#)
         std.sys.Stdio.CaptureControl.clear_stdout()
-        project.record = "rec".clone()
-        assert bdd.collect_main(["--json".clone()], project) == 82
+        project.record = "rec"
+        assert bdd.collect_main(["--json"], project) == 82
         assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"record.empty""#)
         std.sys.Stdio.CaptureControl.clear_stdout()
-        assert bdd.collect_main(["--check".clone(), "--json".clone()], project) == 80
+        assert bdd.collect_main(["--check", "--json"], project) == 80
         assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"flags.unknown""#)
     }
 }
@@ -113,7 +113,7 @@ priv layer SavedOver: std.sys.Fs needs { std.sys.Fs } {
             n = n + 1
             n - 1
         })
-        if before == 0 { text } else { "not gherkin\n".clone() }
+        if before == 0 { text } else { "not gherkin\n" }
     }
     ..
 }
@@ -122,16 +122,16 @@ priv layer SavedOver: std.sys.Fs needs { std.sys.Fs } {
 test "ID-GEN-55 A record is of the feature file its cases were read from, though the file is saved over" {
     provide { std.sys.MemFs, SavedOver, std.sys.Stdio.Capture } {
         std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
-        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n")?
         std.sys.Fs.make_dir_all("rec/parts")?
-        std.sys.write_text("rec/parts/a_l3.in-process", "start 1\nfinish 2\n".clone())?
+        std.sys.write_text("rec/parts/a_l3.in-process", "start 1\nfinish 2\n")?
         let project: bdd.Project = bdd.Project {
-            steps: ["steps_tests.blood".clone()],
-            features: ["a.feature".clone()],
-            out: "out_tests.blood".clone(),
-            ns: "demo".clone(),
-            program: "app.entry()".clone(),
-            record: "rec".clone(),
+            steps: ["steps_tests.blood"],
+            features: ["a.feature"],
+            out: "out_tests.blood",
+            ns: "demo",
+            program: "app.entry()",
+            record: "rec",
         }
         let none: Vec<str> = Vec.new<str>()
         assert bdd.collect_main(none.view_of(), project) == 0

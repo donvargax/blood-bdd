@@ -103,7 +103,7 @@ priv fn full_name(entry: str, own: str) -> str {
 
 /// A line without its comment and with its string contents blanked.
 priv fn code_of(line: str) -> str {
-    let out: str = "".clone()
+    let out: str = ""
     let quoted: bool = false
     let i: u64 = 0
     let from: u64 = 0
@@ -155,7 +155,7 @@ priv fn directive(line: str) -> Option<str> {
 /// another one is called, and its `needs` written, by full name.
 priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problems: Vec<bdd.exitcode.Problem>) {
     let lines: Vec<str> = source.lines()
-    let own: str = "".clone()
+    let own: str = ""
     let pending: Vec<str> = Vec.new<str>()
     let hook_pending: bool = false
     let i: u64 = 0
@@ -172,7 +172,7 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             }
             hook_pending = true
         } else if line.starts_with("pub fn ") && (hook_pending || !pending.is_empty()) {
-            let head: str = "".clone()
+            let head: str = ""
             for j in i..std.num.min(i + 40, lines.len()) {
                 head.push(code_of(lines[j]))
                 head.push(" ")
@@ -205,7 +205,7 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             pending.clear()
             if hook_pending && into.hooks.is_empty() {
                 into.hooks.push(Def {
-                    sentence: "".clone(),
+                    sentence: "",
                     call: call.clone(),
                     lits: Vec.new<str>(),
                     kinds: Vec.new<str>(),
@@ -275,7 +275,7 @@ priv fn match_from(def: Def, first: u64, text: str, loose: bool) -> Option<Vec<s
     for k in first..def.kinds.len() {
         if def.kinds[k] == "string" {
             if at >= text.len() { return .None }
-            let mark: str = if text.byte(at) == '"' { "\"".clone() } else if text.byte(at) == '\'' { "'".clone() }
+            let mark: str = if text.byte(at) == '"' { "\"" } else if text.byte(at) == '\'' { "'" }
                 else { return .None }
             let end: u64 = try { text.find_from(mark, at + 1)? } catch { NotFound => { return .None } }
             if loose && mark == "\"" {

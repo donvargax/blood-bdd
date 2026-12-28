@@ -21,7 +21,7 @@ priv fn scan(mut p: Parser) -> Line {
     let number: u64 = p.next + 1
     if p.next >= p.lines.len() {
         p.next = p.next + 1
-        return Line { text: "".clone(), number, indent: 0, eof: true }
+        return Line { text: "", number, indent: 0, eof: true }
     }
     let text: str = p.lines[p.next].clone()
     p.next = p.next + 1
@@ -67,7 +67,7 @@ priv fn split_lines(source: str) -> Vec<str> {
     let text: str = if source.starts_with("\u{feff}") { source[3..source.len()].clone() } else { source.clone() }
     let lines: Vec<str> = text.split("\n")
     // A final newline ends the last line; it does not start another.
-    if lines.len() > 0 && lines[lines.len() - 1].is_empty() { let _ = lines.pop() ?? "".clone() }
+    if lines.len() > 0 && lines[lines.len() - 1].is_empty() { let _ = lines.pop() ?? "" }
     for i in 0..lines.len() {
         if lines[i].ends_with("\r") { lines[i] = lines[i][0..lines[i].len() - 1].clone() }
     }
@@ -86,7 +86,7 @@ pub fn parse(source: str) -> Document fails { Invalid } {
         queue: std.VecDeque.new<Line>(),
         step_words: words,
         dialect: move english,
-        separator: "".clone(),
+        separator: "",
         remove_indent: 0,
         stack: Vec.new<Node>(),
         comments: Vec.new<Comment>(),

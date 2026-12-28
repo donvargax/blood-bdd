@@ -65,7 +65,7 @@ pub fn apply(c: Cart, change: Change) -> Result<Cart, Refusal> {
 
 /// The stored form: one `name qty` line per item held.
 pub fn render(c: Cart) -> str {
-    let out: str = "".clone()
+    let out: str = ""
     for s in [Sku.Apple, Sku.Pear, Sku.Bread] {
         if c.qty(s) > 0 { out.push("${s.name()} ${c.qty(s)}\n") }
     }

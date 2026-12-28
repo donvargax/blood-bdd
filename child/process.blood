@@ -131,7 +131,7 @@ priv fn exited_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, wait_m
     })
     match seen {
         .Never => {
-            let msg: str = if name == "" { "no child was started".clone() } else { "no child named \"$name\" was started" }
+            let msg: str = if name == "" { "no child was started" } else { "no child named \"$name\" was started" }
             fail bdd.Failed { msg: msg }
         }
         .Running => .None,
@@ -174,8 +174,8 @@ priv fn terminate(mut child: std.sys.IoChild) needs { std.sys.Process } {
 
 /// `kill -s signal` for the whole group, after `pause` seconds. False when there is no one left.
 priv fn kill_group(signal: str, group: u32, pause: str) -> bool needs { std.sys.Process } {
-    let cmd: std.sys.Command = std.sys.command("sh".clone())
-    cmd.args.push("-c".clone())
+    let cmd: std.sys.Command = std.sys.command("sh")
+    cmd.args.push("-c")
     cmd.args.push("sleep $pause; kill -s $signal -- -$group".clone())
     try { let _ = std.sys.Process.run(cmd)?; true } catch { _ => false }
 }
@@ -192,7 +192,7 @@ priv fn ended(mut child: std.sys.IoChild, wait_ms: u64, mut said: std.bytes.Byte
         let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut said, 0)? } catch { _ => 0 }
         if n == 0 { break }
     }
-    let text: str = try { std.text.from_utf8_slice(said.view_of())? } catch { _ => "<not text>".clone() }
+    let text: str = try { std.text.from_utf8_slice(said.view_of())? } catch { _ => "<not text>" }
     if text.len() > 2000 { text = text[text.floor_char_boundary(text.len() - 2000)..text.len()].clone() }
     .Some(Exited { status: code, stderr: text.trim().clone() })
 }
@@ -201,7 +201,7 @@ priv fn line_with(bytes: [u8], ready: str) -> Option<str> {
     let from: u64 = 0
     for i in 0..bytes.len() {
         if bytes[i] != '\n' { continue }
-        let line: str = try { std.text.from_utf8_slice(bytes[from..i])? } catch { _ => "".clone() }
+        let line: str = try { std.text.from_utf8_slice(bytes[from..i])? } catch { _ => "" }
         if line.contains(ready) { return .Some(line.trim().clone()) }
         from = i + 1
     }

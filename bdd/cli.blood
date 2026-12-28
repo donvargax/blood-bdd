@@ -95,7 +95,7 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
                 out.help = true
             }
         } else if takes {
-            let value: str = "".clone()
+            let value: str = ""
             if given is .Some(text) {
                 value = text.clone()
             } else if i < args.len() && (args[i] == "-" || !args[i].starts_with("-")) {
@@ -177,9 +177,9 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let project: Project = Project {
         steps: Vec.new<str>(),
         features: line.positionals.clone(),
-        out: "".clone(),
-        ns: "".clone(),
-        program: "".clone(),
+        out: "",
+        ns: "",
+        program: "",
     }
     fill(mut project, mut line)
     // Missing flags are only worth saying about a line that could be read.
@@ -254,9 +254,9 @@ pub fn collect_cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let project: Project = Project {
         steps: Vec.new<str>(),
         features: line.positionals.clone(),
-        out: "".clone(),
-        ns: "".clone(),
-        program: "".clone(),
+        out: "",
+        ns: "",
+        program: "",
     }
     no_check(mut line)
     fill(mut project, mut line)

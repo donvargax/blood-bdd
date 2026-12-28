@@ -3,8 +3,8 @@
 namespace greeter
 
 priv fn sh(script: str) -> std.sys.Command {
-    let cmd: std.sys.Command = std.sys.command("sh".clone())
-    cmd.args.push("-c".clone())
+    let cmd: std.sys.Command = std.sys.command("sh")
+    cmd.args.push("-c")
     cmd.args.push(script.clone())
     cmd
 }
@@ -23,14 +23,14 @@ priv fn status_of() -> str needs { bdd.child.Child } {
     try {
         match bdd.child.Child.exited(2000)? {
             .Some(e) => "${e.status} ${e.stderr}",
-            .None => "running".clone(),
+            .None => "running",
         }
     } catch { bdd.Failed { msg } => msg.clone() }
 }
 
 test "waits for the line, and stops the child where the provide closes" {
     provide { std.sys.Host } {
-        let pid: str = "".clone()
+        let pid: str = ""
         provide { bdd.child.Process } {
             let line: str = started("echo starting; echo ready $$$$; exec sleep 600", 10000)
             assert line.starts_with("ready ")
@@ -95,7 +95,7 @@ priv fn status_named(name: str) -> str needs { bdd.child.Child } {
     try {
         match bdd.child.Child.exited_named(name, 2000)? {
             .Some(e) => "${e.status} ${e.stderr}",
-            .None => "running".clone(),
+            .None => "running",
         }
     } catch { bdd.Failed { msg } => msg.clone() }
 }
@@ -104,9 +104,9 @@ priv fn pid_in(line: str) -> str { line[6..line.len()].clone() }
 
 test "every named child keeps running, and all are stopped where the provide closes" {
     provide { std.sys.Host } {
-        let display: str = "".clone()
-        let server: str = "".clone()
-        let plain: str = "".clone()
+        let display: str = ""
+        let server: str = ""
+        let plain: str = ""
         provide { bdd.child.Process } {
             display = pid_in(started_named("display", "echo ready $$$$; exec sleep 600"))
             server = pid_in(started_named("server", "echo ready $$$$; exec sleep 600"))
@@ -175,7 +175,7 @@ test "a child that cleans up on SIGTERM finishes, when replaced and where the pr
 
 test "a child that ignores SIGTERM is killed after 5 seconds" {
     provide { std.sys.Host } {
-        let pid: str = "".clone()
+        let pid: str = ""
         let since: u64 = 0
         provide { bdd.child.Process } {
             pid = pid_in(started("trap '' TERM; echo ready $$$$; exec sleep 600", 10000))
@@ -195,7 +195,7 @@ priv fn started_on_stderr(name: str, script: str, within_ms: u64) -> str needs {
 
 test "a ready line on stderr is waited for, and stays in that child's stderr" {
     provide { std.sys.Host } {
-        let server: str = "".clone()
+        let server: str = ""
         provide { bdd.child.Process } {
             server = pid_in(started_on_stderr("server", "echo ready $$$$ >&2; exec sleep 600", 10000))
             assert !gone(server)

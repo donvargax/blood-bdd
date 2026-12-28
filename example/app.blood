@@ -4,7 +4,7 @@ namespace cart
 
 /// 0 done, 1 refused by the cart's rules or a bad cart file, 2 wrong usage.
 pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
-    let path: str = "cart.txt".clone()
+    let path: str = "cart.txt"
     let first: u64 = 0
     if args.len() >= 2 && args[0] == "--file" {
         path = args[1].clone()
@@ -14,7 +14,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let verb: str = args[first].clone()
     let rest: u64 = args.len() - first - 1
 
-    let text: str = "".clone()
+    let text: str = ""
     if try { std.sys.Fs.exists(path)? } catch { _ => { return complain("cannot read the cart file", 1) } } {
         text = try { std.sys.Fs.read_text(path)? } catch { _ => { return complain("cannot read the cart file", 1) } }
     }

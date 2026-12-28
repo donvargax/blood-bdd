@@ -3,7 +3,7 @@ namespace conformance
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let args: Vec<str> = std.os.args()
-    let root: str = if args.is_empty() { "testdata".clone() } else { args[0].clone() }
+    let root: str = if args.is_empty() { "testdata" } else { args[0].clone() }
     try {
         let r: Report = run(root)?
         for f in r.failed { std.sys.Stdio.eprintln("FAIL $f") }

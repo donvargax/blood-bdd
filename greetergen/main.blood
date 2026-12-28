@@ -4,10 +4,10 @@ namespace greetergen
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     bdd.project_main(std.os.args(), bdd.Project {
-        steps: ["greeter/steps_tests.blood".clone()],
-        features: ["greeter/features".clone()],
-        out: "greeter/scenarios_tests.blood".clone(),
-        ns: "greeter".clone(),
-        program: "main()".clone(),
+        steps: ["greeter/steps_tests.blood"],
+        features: ["greeter/features"],
+        out: "greeter/scenarios_tests.blood",
+        ns: "greeter",
+        program: "main()",
     })
 }

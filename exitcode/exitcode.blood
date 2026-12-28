@@ -79,7 +79,7 @@ priv fn push_key(mut out: str, key: Key) {
 
 /// The one `--json` object: `schema`, `ok`, the command's own `keys`, and `problems` when any.
 pub fn json(keys: [Key], problems: [Problem]) -> str {
-    let out: str = "{\"schema\":1,\"ok\":".clone()
+    let out: str = "{\"schema\":1,\"ok\":"
     out.push(if status(problems) == SUCCESS { "true" } else { "false" })
     for key in keys { push_key(mut out, key) }
     if !problems.is_empty() {
@@ -108,7 +108,7 @@ pub fn json(keys: [Key], problems: [Problem]) -> str {
 /// The same problems for a person: two lines each, both starting with `program`, with no newline
 /// after the last.
 pub fn plain(program: str, problems: [Problem]) -> str {
-    let out: str = "".clone()
+    let out: str = ""
     for p in problems {
         if !out.is_empty() { out.push("\n") }
         out.push("$program: ${p.message}\n$program: fix: ${p.fix}")

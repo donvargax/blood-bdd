@@ -42,7 +42,7 @@ priv struct Case {
 }
 
 priv fn lower_dashed(s: str, other: str) -> str {
-    let out: str = "".clone()
+    let out: str = ""
     for c in s.chars() {
         if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') { std.text.push_char(mut out, c) }
         else if c >= 'A' && c <= 'Z' { std.text.push_char(mut out, std.text.lower_char(c)) }
@@ -107,11 +107,11 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec
         if match_def(defs[i], step.text, false) is .Some(_) { found.push(i) }
     }
     if found.is_empty() {
-        let hint: str = "".clone()
+        let hint: str = ""
         for def in defs {
             // Only a value with inner quotes matches loosely and not strictly.
             if match_def(def, step.text, true) is .Some(_) {
-                hint = " (a value in double quotes cannot hold a double quote: put single quotes around it)".clone()
+                hint = " (a value in double quotes cannot hold a double quote: put single quotes around it)"
             }
         }
         refuse_once(mut problems, bdd.exitcode.about(move refusal("step.unmatched", path, step.location.line, "no step matches: ${step.text}$hint",
@@ -145,12 +145,12 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec
     if table && step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
     if step.doc_string is .Some(text) { args.push(literal(text.content)) }
     if table && !step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
-    let may_fail: str = if defs[d].fails_row.is_empty() { "".clone() } else { "?".clone() }
+    let may_fail: str = if defs[d].fails_row.is_empty() { "" } else { "?" }
     let call: str = "    ${defs[d].call}(${std.text.join(args, ", ")})$may_fail\n"
     for hook in hooks {
         // `errdefer`, so that the hook also runs when the step fails, with whatever it fails.
         if !may_fail.is_empty() { call = "    if true {\n        errdefer bdd_after_failed(mut bdd_hook)\n    $call    }\n" }
-        let hook_may_fail: str = if hook.fails_row.is_empty() { "".clone() } else { "?".clone() }
+        let hook_may_fail: str = if hook.fails_row.is_empty() { "" } else { "?" }
         call.push("    bdd_after_passed()$hook_may_fail\n")
         for n in hook.needs_row { add_once(mut case.needs_row, n) }
         for f in hook.fails_row { add_once(mut case.fails_row, f) }
@@ -179,7 +179,7 @@ priv fn scenarios(children: [gherkin.Child], mut into: Map<str, gherkin.Scenario
 priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
     for name in project_drivers {
-        let other: str = if name == "binary" { "only-in-process".clone() } else { "only-binary".clone() }
+        let other: str = if name == "binary" { "only-in-process" } else { "only-binary" }
         if !tags.contains(other) { out.push(name.clone()) }
     }
     out
@@ -189,7 +189,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
     try {
         let document: gherkin.Document = gherkin.parse(source)?
         let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
-        let language: str = "en".clone()
+        let language: str = "en"
         if document.feature is .Some(f) {
             language = f.language.clone()
             scenarios(f.children.view_of(), mut by_id)
@@ -206,7 +206,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
         for pickle in gherkin.pickles(document) {
             let .Some(scenario) = by_id.lookup(pickle.ast_node_ids[0]) else { continue }
             let at: str = "$path:${pickle.location.line}"
-            let id: str = "".clone()
+            let id: str = ""
             for t in scenario.tags {
                 if t.name.starts_with("@ID-") || t.name.starts_with("@id-") { id = t.name[1..t.name.len()].clone() }
             }
@@ -231,7 +231,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
                 fails_row: Vec.new<str>(),
                 path: path.clone(),
                 pickle: pickle.clone(),
-                part_prefix: "".clone(),
+                part_prefix: "",
             }
             for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
             add_once(mut case.tags, lower_dashed(scenario_case, "-"))
@@ -309,7 +309,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, m
         out.push("let bdd_hook: str = \"\".clone()\n")
     }
     indent(mut out, depth)
-    let also: str = if hooked { ", mut bdd_hook".clone() } else { "".clone() }
+    let also: str = if hooked { ", mut bdd_hook" } else { "" }
     out.push("try { sc_${lower_dashed(case.name, "_")}(mut bdd_at$also)? } catch {\n")
     indent(mut out, depth + 1)
     // Printed at once too: a clean-up that fails would otherwise be all the test reports.
@@ -364,8 +364,8 @@ priv fn write_hook(hook: Def, mut out: str) {
     let failed: bool = hook.fails_row.contains("bdd.Failed")
     let other: bool = false
     for f in hook.fails_row { if f != "bdd.Failed" { other = true } }
-    let needs_row: str = if hook.needs_row.is_empty() { "".clone() } else { " needs { ${std.text.join(hook.needs_row, ", ")} }" }
-    let fails_row: str = if hook.fails_row.is_empty() { "".clone() } else { " fails { ${std.text.join(hook.fails_row, ", ")} }" }
+    let needs_row: str = if hook.needs_row.is_empty() { "" } else { " needs { ${std.text.join(hook.needs_row, ", ")} }" }
+    let fails_row: str = if hook.fails_row.is_empty() { "" } else { " fails { ${std.text.join(hook.fails_row, ", ")} }" }
     out.push("fn bdd_after_passed()$needs_row$fails_row {\n")
     if failed {
         out.push("    try { ${hook.call}()? } catch {\n")
@@ -373,7 +373,7 @@ priv fn write_hook(hook: Def, mut out: str) {
         if other { out.push("        _ => ?\n") }
         out.push("    }\n")
     } else {
-        let may_fail: str = if other { "?".clone() } else { "".clone() }
+        let may_fail: str = if other { "?" } else { "" }
         out.push("    ${hook.call}()$may_fail\n")
     }
     out.push("}\n\n")
@@ -392,7 +392,7 @@ priv fn write_hook(hook: Def, mut out: str) {
 }
 
 priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, hooked: bool, mut out: str) {
-    let also: str = if hooked { ", mut bdd_hook: str".clone() } else { "".clone() }
+    let also: str = if hooked { ", mut bdd_hook: str" } else { "" }
     out.push("fn sc_${lower_dashed(case.name, "_")}(mut bdd_at: str$also)")
     if !case.needs_row.is_empty() { out.push(" needs { ${std.text.join(case.needs_row, ", ")} }") }
     let fails_row: Vec<str> = case.fails_row.clone()
@@ -441,8 +441,8 @@ pub fn has_only_line(project: Project) -> bool needs { std.sys.Fs } {
 
 priv fn names_of(only: Only) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
-    if !(only is .Binary) { out.push("in-process".clone()) }
-    if !(only is .InProcess) { out.push("binary".clone()) }
+    if !(only is .Binary) { out.push("in-process") }
+    if !(only is .InProcess) { out.push("binary") }
     out
 }
 
