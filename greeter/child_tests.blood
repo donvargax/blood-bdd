@@ -186,3 +186,44 @@ test "a child that ignores SIGTERM is killed after 5 seconds" {
         assert gone(pid)
     }
 }
+
+priv fn started_on_stderr(name: str, script: str, within_ms: u64) -> str needs { bdd.child.Child } {
+    try {
+        bdd.child.Child.start_on(.Stderr, name, sh(script), "ready", within_ms)?
+    } catch { bdd.Failed { msg } => msg.clone() }
+}
+
+test "a ready line on stderr is waited for, and stays in that child's stderr" {
+    provide { std.sys.Host } {
+        let server: str = "".clone()
+        provide { bdd.child.Process } {
+            server = pid_in(started_on_stderr("server", "echo ready $$$$ >&2; exec sleep 600", 10000))
+            assert !gone(server)
+            let script: str = "echo booting >&2; echo ready now >&2; sleep 0.1; echo later >&2; exit 4"
+            assert started_on_stderr("", script, 10000) == "ready now"
+            assert status_of() == "code(4) booting\nready now\nlater"
+            assert status_of() == "code(4) booting\nready now\nlater"
+            assert status_named("server") == "running"
+        }
+        assert gone(server)
+    }
+}
+
+test "a ready line on stdout does not count when stderr is asked for" {
+    provide { std.sys.Host } {
+        provide { bdd.child.Process } {
+            assert started_on_stderr("", "echo ready; exec sleep 600", 300) == "sh printed no line with \"ready\" in 300 ms"
+            assert started_on_stderr("job", "echo ready; echo no config >&2; exit 7", 10000)
+                == "sh exited with code(7) before a line with \"ready\"; stderr: no config"
+            assert status_named("job") == "code(7) no config"
+        }
+    }
+}
+
+test "a child that writes much to stdout before its ready line on stderr is not left blocked" {
+    provide { std.sys.Host } {
+        provide { bdd.child.Process } {
+            assert started_on_stderr("", "head -c 1000000 /dev/zero; echo ready >&2; exit 0", 10000) == "ready"
+        }
+    }
+}

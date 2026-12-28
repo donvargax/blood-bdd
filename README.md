@@ -1,9 +1,61 @@
 # blood-bdd
 
+[![CI](https://github.com/donvargax/blood-bdd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/donvargax/blood-bdd/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/donvargax/blood-bdd)](https://github.com/donvargax/blood-bdd/releases/latest)
+
 Write Gherkin feature files; run every scenario and example row as ordinary
 [Blood](https://github.com/anomalyco/blood) tests, **twice**: in process with fakes, and against
 your built program. There is no separate test runner. A generator writes a test file, and
 `blood test` does the rest.
+
+You write a scenario, and the steps behind its sentences:
+
+<!-- readme: sample-feature -->
+```gherkin
+Feature: Greeting
+
+  @ID-GREET-01
+  Scenario: The program greets
+    Then the program prints "hello from greet"
+```
+
+`blood test` runs it in process and against the built program, so one scenario is two tests:
+
+<!-- readme: sample-pass -->
+```text
+ok listed=0 picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0
+```
+
+Expect `"goodbye"` instead, generate again, and both fail, each naming the line of the feature file:
+
+<!-- readme: sample-fail -->
+```text
+query-v2 test scope=workspace
+greet.ID-GREET-01 The program greets [binary] (depth 0, Direct) native
+  fail cases=1: scenarios_tests.blood:38: features/greet.feature:5: the program prints "goodbye": output: got hello from greet
+, want goodbye
+
+blood failure: assert failed in greet:greet.ID-GREET-01 The program greets [binary] (scenarios_tests.blood:44)
+features/greet.feature:5: the program prints "goodbye": output: got hello from greet
+, want goodbye
+
+
+  rerun: blood test 'greet.ID-GREET-01 The program greets [binary]' --engine native
+greet.ID-GREET-01 The program greets [in-process] (depth 0, Direct) native
+  fail cases=1: scenarios_tests.blood:18: features/greet.feature:5: the program prints "goodbye": output: got hello from greet
+, want goodbye
+
+blood failure: assert failed in greet:greet.ID-GREET-01 The program greets [in-process] (scenarios_tests.blood:23)
+features/greet.feature:5: the program prints "goodbye": output: got hello from greet
+, want goodbye
+
+
+  rerun: blood test 'greet.ID-GREET-01 The program greets [in-process]' --engine native
+listed=0 picked=2 executed=2 passed=0 failed=2 skipped=0 refused=0
+```
+
+[Try it](#try-it) with three short files, or follow the
+[whole walk-through](#from-nothing-to-a-passing-scenario) to the output above.
 
 Both runs are the default, because each sees what the other cannot. The in-process run is quick
 and can put a fake where the real thing is slow or hard to arrange. The run against the built
@@ -13,20 +65,93 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.4.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.5.0`.
+
+## Try it
+
+The shortest start runs scenarios in process only: three files, nothing to build, and the program
+`blood new` writes stays as it is.
+
+<!-- readme: quick-add -->
+```sh
+mkdir quick && cd quick && git init -q .
+blood new greet && cd greet
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
+mkdir features
+```
+
+A scenario in `features/greet.feature`:
+
+<!-- readme: quick-feature -->
+```gherkin
+Feature: Greeting
+
+  Scenario: The program greets
+    Then the greeting is "hello from greet"
+```
+
+Its step in `steps_tests.blood`. `greet()` is the function `blood new` wrote in `main.blood`:
+
+<!-- readme: quick-steps -->
+```blood
+namespace greet
+
+// @driver in-process
+// @end
+
+/// @step the greeting is {string}
+pub fn greeting(want: str) fails { bdd.Failed } {
+    bdd.expect_eq("greeting", greet(), "$want\n")?
+}
+```
+
+What to read and write, in `gen.blood`:
+
+<!-- readme: quick-gen -->
+```blood
+namespace greet.gen
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    bdd.project_main(std.os.args(), bdd.Project {
+        steps: ["steps_tests.blood".clone()],
+        features: ["features".clone()],
+        out: "scenarios_tests.blood".clone(),
+        ns: "greet".clone(),
+        program: "".clone(),
+        only: .InProcess,
+    })
+}
+```
+
+<!-- readme: quick-test -->
+```sh
+blood run greet.gen.main
+blood test
+```
+
+<!-- readme: quick-pass -->
+```text
+ok listed=0 picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0
+```
+
+One of the two is your scenario, the other the test `blood new` wrote. The walk-through below adds
+the second run, against the built program.
 
 ## From nothing to a passing scenario
 
 Start a program (or use yours), and add the generator. It brings the Gherkin parser with it.
 
+<!-- readme: walk-add -->
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
-Add the compiler version to `package.blood`, inside `Package { … }`:
+Add your compiler's version to `package.blood`, inside `Package { … }` (`blood version` prints it;
+write `0.0.25` here if that is yours):
 
+<!-- readme: walk-toolchain -->
 ```blood
     toolchain: "0.0.24"
 ```
@@ -34,6 +159,7 @@ Add the compiler version to `package.blood`, inside `Package { … }`:
 Replace `main.blood`, so that the program's work is in a function the in-process driver can call
 (Blood lets only a program root, or a test itself, call `main`):
 
+<!-- readme: walk-main -->
 ```blood
 namespace greet
 
@@ -47,6 +173,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } { run() }
 
 Write a scenario in `features/greet.feature`:
 
+<!-- readme: walk-feature -->
 ```gherkin
 Feature: Greeting
 
@@ -58,6 +185,7 @@ Feature: Greeting
 Write its step and the two drivers in `steps_tests.blood`. A step reaches the program only
 through a service of yours (`App` here), and each driver provides that service its own way:
 
+<!-- readme: walk-steps -->
 ```blood
 namespace greet
 
@@ -107,6 +235,7 @@ pub fn prints(line: str) needs { App } fails { bdd.Failed } {
 
 Tell the generator what to read and write, in `gen.blood`:
 
+<!-- readme: walk-gen -->
 ```blood
 namespace greet.gen
 
@@ -123,6 +252,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
 Generate, build the program, and test:
 
+<!-- readme: walk-test -->
 ```sh
 blood run greet.gen.main
 blood build greet.main -o ../greet-bin
@@ -132,6 +262,7 @@ GREET_BIN="$PWD/../greet-bin" blood test
 The scenario runs twice and passes twice. Commit
 `scenarios_tests.blood` if you like; either way, check in CI that it is current:
 
+<!-- readme: walk-check -->
 ```sh
 blood run greet.gen.main -- --check   # exit 1 if the file is stale; other statuses below
 ```
@@ -163,6 +294,7 @@ In the layout above the program lists `bdd` in `deps`, because `gen.blood` is pa
 generator in a second package and the program needs `bdd` only in `test_deps`. From an empty
 folder:
 
+<!-- readme: ws-new -->
 ```sh
 mkdir try && cd try && git init -q .
 blood new --workspace hello && cd hello
@@ -170,8 +302,9 @@ blood new greet
 blood new greetgen
 ```
 
-In `workspace.blood`, inside `Workspace { … }`, name both and the compiler version:
+In `workspace.blood`, inside `Workspace { … }`, name both and your compiler's version:
 
+<!-- readme: ws-workspace -->
 ```blood
     members: ["greet", "greetgen"]
     toolchain: "0.0.24"
@@ -179,15 +312,17 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 
 Add `bdd` to each, to the program with `--test`:
 
+<!-- readme: ws-add -->
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
 Instead of `gen.blood`, replace `greetgen/main.blood`. It runs from the workspace folder, so its
 paths start there:
 
+<!-- readme: ws-gen -->
 ```blood
 namespace greetgen
 
@@ -202,6 +337,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 }
 ```
 
+<!-- readme: ws-test -->
 ```sh
 blood run greetgen.main
 blood build greet.main -o ../greet-bin
@@ -288,6 +424,40 @@ Each driver is a block of comment lines in a steps file, written around every sc
 [`example/demo.sh`](example/demo.sh) makes a step fail on purpose and checks that both drivers
 cleaned up and that a child process was stopped.
 
+## After every step
+
+Mark one `pub fn` with `/// @after-step` in a steps file, and it runs after every step of every
+scenario, under both drivers. No step function calls it. It takes no parameters, may `needs` what a
+step may (your driver, `bdd.Record`), and fails as a step does, with `bdd`:
+
+```blood
+/// @after-step
+pub fn after_step() needs { Driver, bdd.Record } {
+    if !bdd.Record.on() { return }
+    let png: Vec<u8> = Driver.screenshot()
+    bdd.Record.attach("screen.png", "image/png", png.view_of())
+    bdd.Record.attach("screen.txt", "text/plain", std.bytes.of_str(Driver.screen_name()).view_of())
+}
+```
+
+In a [recorded run](#a-record-of-a-run) what it attaches is under the step it followed. It runs
+whether the run is recorded or not, so ask `bdd.Record.on()` before work that is only for the
+record.
+
+- **After a step that failed**, it runs too, before any clean-up of the driver's, whatever the step
+  failed with.
+- **If it fails after a step that passed**, that step fails, with `after-step hook: <message>`, and
+  the steps after it do not run.
+- **If it fails after a step that had failed**, the step stays the failure, and the hook's is added:
+  `file:line: step: <step's message>; after-step hook: <message>`.
+- **If it fails with something other than `bdd.Failed`**, after a step that passed, the test ends
+  with that error, as it does for a step. After a failed step, the step's failure is kept, and
+  `after-step hook: failed, and not with bdd.Failed` is added to it.
+- **A trap or an `assert`** ends the test where it stands, so the hook does not run for that step.
+
+A project has one; a second is refused. A project with none gets the same generated file as before. v0.4.0
+and earlier do not have the hook: install a newer [release](https://github.com/donvargax/blood-bdd/releases).
+
 ## A program that keeps running
 
 A server usually cannot start in the driver: a Given step says how to configure it. A layer of
@@ -297,8 +467,9 @@ It is a second package, `bdd.child`, so that only a project with a server has to
 Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, from the workspace
 folder (with one package, run the command inside it, without the subshell):
 
+<!-- readme: child-add -->
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -340,6 +511,16 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
 | `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
 | `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
+| `start_on(stream, name, cmd, ready, within_ms)` | `start_named` for a program that says it is ready on `stream`: `.Stdout` or `.Stderr`. The empty name is the unnamed child. |
+
+**Ready on stderr.** `start` and `start_named` look for the line on stdout. A server that announces
+itself on stderr needs no shell wrapper with `2>&1`:
+
+```blood
+let line: str = bdd.child.Child.start_on(.Stderr, "", cmd, "listening on ", 10000)?
+```
+
+What was read while waiting stays in that child's `e.stderr`.
 
 **Stopping.** A child is stopped when another is started under its name, and where the `provide`
 closes, after a pass and after a failed step. Its process group is sent `SIGTERM`, so that a program
@@ -374,6 +555,7 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
+- The line is looked for on one stream only, stdout unless `start_on` says otherwise.
 - The line must end in a newline, so a program that buffers its output has to flush it.
 - A child's output is read only while it is being started or asked with `exited` or `exited_named`. A program that writes much more than
   64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` (or
@@ -429,8 +611,9 @@ such as Cucumber's [HTML formatter](https://github.com/cucumber/html-formatter).
 a project that records grants `.Clock`. The commands and files below go on from
 [the first scenario](#from-nothing-to-a-passing-scenario), inside `greet/`:
 
+<!-- readme: record-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
 ```
 
 Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` also needs `.Fs` in
@@ -439,6 +622,7 @@ Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` al
 **2. Name a folder** for the record in `bdd.Project`, and put the settings in a function, so that the
 collector can read them too. `gen.blood` becomes:
 
+<!-- readme: record-gen -->
 ```blood
 namespace greet.gen
 
@@ -460,6 +644,7 @@ pub fn project() -> bdd.Project {
 
 **3. Add the collector**, `collect.blood`:
 
+<!-- readme: record-collect -->
 ```blood
 namespace greet.collect
 
@@ -470,6 +655,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
 **4. Generate, test and collect, from one folder**: `record` is relative to where the tests run.
 
+<!-- readme: record-run -->
 ```sh
 blood run greet.gen.main
 blood build greet.main -o ../greet-bin
@@ -545,13 +731,16 @@ pub fn picture() needs { Driver, bdd.Record } {
 }
 ```
 
+To attach after every step without asking in each one, write an
+[`@after-step`](#after-every-step) function.
+
 **Reading it.**
 
 - Both drivers run every scenario, so the record has each feature file twice, as
   `in-process/features/…` and `binary/features/…`, and each scenario also has the tag
   `@in-process` or `@binary`.
 - A step that failed is `FAILED`, with the message; the steps after it, which never ran, are
-  `SKIPPED`. A step during which the test ended is `FAILED` too.
+  `SKIPPED`. A step after which the `@after-step` hook failed is `FAILED` too. A step during which the test ended is `FAILED` too.
 - A test that ended early with no failed step, because a driver's set-up or clean-up failed, has
   one more `FAILED` entry, a hook, that says so. What went wrong is in the output of `blood test`.
 - A trap or an `assert` ends the test there: its step is `FAILED` without a message.
@@ -571,6 +760,7 @@ A scenario's ID is its `@ID-…` tag; without one it is `<file>-l<line>`. Every 
 with the scenario's own tags, its ID, `<id>-r<n>` for example row `n`, and its driver. Blood tags
 are lowercase, and other characters become `-`.
 
+<!-- readme: tags -->
 ```sh
 blood test --tag id-greet-01                  # one scenario, every driver it runs under
 blood test --tag id-greet-01 --tag binary     # one driver
@@ -587,13 +777,15 @@ The codes, the precedence order and the problem format are a package of their ow
 in `exitcode/`. It depends on nothing else here and needs no capability, so any Blood program can
 use it without the generator. It is there from v0.3.0:
 
+<!-- readme: exitcode-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path exitcode --name bdd.exitcode
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path exitcode --name bdd.exitcode
 ```
 
 Collect the problems of a run, print them, and return their status from `main`. Nothing in the
 package prints, so it needs no grant; your program does the writing:
 
+<!-- readme: exitcode-main -->
 ```blood
 pub fn main() -> u8 needs { std.sys.Stdio } {
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
@@ -625,7 +817,8 @@ are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `
 - Known failures are not reported apart. A scenario tagged `@known` still runs and still fails
   the run; `blood test --skip-tag known` leaves it out.
 - No custom parameter types, `{}`, optional text or alternative words in sentences.
-- No hooks before or after all scenarios.
+- No hooks before a step, or before or after a scenario or all of them: only
+  [after each step](#after-every-step).
 - Steps files are read line by line, not parsed as Blood. `pub fn` must start its line, and a
   multi-line string that holds `/// @step` or `// @driver` lines will be read as the real thing.
 - Every scenario goes into one test file.
@@ -653,6 +846,7 @@ The parser passes all 65 feature files of Cucumber's parser testdata (53 good an
 trees, pickles and error messages): `blood run conformance.main`. `gherkin` also writes those as
 Cucumber Messages (`gherkin.document_json`, `gherkin.pickle_json`), which the record of a run uses.
 
+<!-- readme: repository -->
 ```sh
 blood pkg fetch   # once: the property tests use Blood's verify package
 blood build tool.main -o /tmp/blood-bdd
@@ -663,11 +857,14 @@ BDD_BIN=/tmp/blood-bdd BDD_COLLECT_BIN=/tmp/blood-bdd-collect CART_BIN=/tmp/cart
 sh example/demo.sh
 ```
 
+`sh tools/readme.sh` runs this README's commands against the released version it names, and
+compares the output shown above.
+
 ## Releases
 
 Every push to `main` and every pull request runs the whole of the above in GitHub Actions on Linux,
-with Blood 0.0.24 and 0.0.25: the check, the generated files, the parser's conformance, the tests
-and the demo. A push to `main` that passes is released by the same run, if its commits call for it.
+with Blood 0.0.24 and 0.0.25: the check, the generated files, the parser's conformance, the tests,
+the demo and this README's commands. A push to `main` that passes is released by the same run, if its commits call for it.
 Nobody tags by hand.
 
 The commit subjects since the last tag choose the version, so write them as

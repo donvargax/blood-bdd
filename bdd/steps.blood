@@ -1,5 +1,6 @@
-/// Reading a project's steps files: `/// @step` sentences with the functions under them, the
-/// `// @driver NAME` ... `// @end` blocks. The files are read as text; the compiler checks the
+/// Reading a project's steps files: `/// @step` sentences with the functions under them, the one
+/// `/// @after-step` function (held as a `Def` with no sentence; `generate.blood` writes its calls
+/// in `write_hook` and `add_step`), the `// @driver NAME` ... `// @end` blocks. The files are read as text; the compiler checks the
 /// calls written from them. `// @only`, which `Project.only` replaced, is refused.
 namespace bdd
 
@@ -15,7 +16,8 @@ priv struct Def {
 
 priv struct Driver { name: str, lines: Vec<str> }
 
-priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver>, says_only: bool }
+/// `hooks` holds one at most: a second is refused.
+priv struct Steps { defs: Vec<Def>, drivers: Vec<Driver>, hooks: Vec<Def>, says_only: bool }
 
 priv fn check_driver_name(path: str, line: u64, name: str, mut problems: Vec<bdd.exitcode.Problem>) {
     if name != "in-process" && name != "binary" {
@@ -155,6 +157,7 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
     let lines: Vec<str> = source.lines()
     let own: str = "".clone()
     let pending: Vec<str> = Vec.new<str>()
+    let hook_pending: bool = false
     let i: u64 = 0
     while i < lines.len() {
         let line: str = lines[i].trim().clone()
@@ -162,7 +165,13 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
             own = line[10..line.len()].trim().clone()
         } else if line.starts_with("/// @step ") {
             pending.push(line[10..line.len()].trim().clone())
-        } else if line.starts_with("pub fn ") && !pending.is_empty() {
+        } else if line == "/// @after-step" || line.starts_with("/// @after-step ") {
+            if hook_pending || !into.hooks.is_empty() {
+                problems.push(refusal("steps.hook-repeated", path, i + 1, "a second @after-step: a project has one",
+                    "Call both things from one function."))
+            }
+            hook_pending = true
+        } else if line.starts_with("pub fn ") && (hook_pending || !pending.is_empty()) {
             let head: str = "".clone()
             for j in i..std.num.min(i + 40, lines.len()) {
                 head.push(code_of(lines[j]))
@@ -194,6 +203,18 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
                 })
             }
             pending.clear()
+            if hook_pending && into.hooks.is_empty() {
+                into.hooks.push(Def {
+                    sentence: "".clone(),
+                    call: call.clone(),
+                    lits: Vec.new<str>(),
+                    kinds: Vec.new<str>(),
+                    takes_block: false,
+                    needs_row: needs_row.clone(),
+                    fails_row: fails_row.clone(),
+                })
+            }
+            hook_pending = false
         } else if directive(line) is .Some(text) {
             if text.starts_with("@only ") {
                 problems.push(refusal("steps.only-line", path, i + 1,
@@ -233,6 +254,10 @@ priv fn read_steps(path: str, source: str, ns: str, mut into: Steps, mut problem
     for sentence in pending {
         problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.function-missing", "$path: no pub fn under @step $sentence",
             "Put a pub fn under the sentence.", bdd.exitcode.FAILED), bdd.exitcode.text("file", path)))
+    }
+    if hook_pending {
+        problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.function-missing", "$path: no pub fn under @after-step",
+            "Put a pub fn under it.", bdd.exitcode.FAILED), bdd.exitcode.text("file", path)))
     }
 }
 

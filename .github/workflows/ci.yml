@@ -80,6 +80,8 @@ jobs:
           BDD_BIN="$RUNNER_TEMP/blood-bdd" BDD_COLLECT_BIN="$RUNNER_TEMP/blood-bdd-collect" CART_BIN="$RUNNER_TEMP/cart" GREETER_BIN="$RUNNER_TEMP/greeter" blood test
       - name: Demo
         run: sh example/demo.sh
+      - name: README
+        run: sh tools/readme.sh
 
   release:
     needs: test
