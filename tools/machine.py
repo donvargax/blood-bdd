@@ -3,6 +3,8 @@
 which a line is tried against them and the expected-token lists are the grammar's own.
 
 Usage: tools/machine.py path/to/cucumber/gherkin/go/parser.go
+
+Take parser.go at the cucumber/gherkin commit testdata/README.md names, so only this script's changes show.
 """
 import pathlib
 import re
