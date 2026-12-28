@@ -11,7 +11,7 @@ Feature: What a script reads from the generator: the exit code and the problem
           Given a count of 1
       """
 
-  @ID-CLI-01
+  @ID-CLI-01 @smoke
   Scenario: Success is one object with --json
     When I generate with the arguments "--json" added
     Then the exit status is 0
@@ -124,7 +124,7 @@ Feature: What a script reads from the generator: the exit code and the problem
     And it prints '"rule":"path.unusable"'
     And it prints '"rule":"step.unmatched"'
 
-  @ID-CLI-11
+  @ID-CLI-11 @linux
   Scenario: A file the user may not read is a requirement not met, exit 82
     Given the file "denied.blood" may not be read
     When I run the generator with "--json --namespace demo --program p --out out_tests.blood --steps denied.blood features"
@@ -132,7 +132,7 @@ Feature: What a script reads from the generator: the exit code and the problem
     And it prints '"rule":"path.denied"'
     And it prints '"exit":82,"file":"denied.blood"'
 
-  @ID-CLI-12
+  @ID-CLI-12 @linux
   Scenario: A failure the generator cannot classify is an internal fault, exit 100
     Given the file "broken.blood" fails as it is read
     When I run the generator with "--json --namespace demo --program p --out out_tests.blood --steps broken.blood features"

@@ -14,7 +14,7 @@ fn sc_id_cart_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     cart_file_is("apple 2")?
 }
 
-@tag("id-cart-01", "in-process")
+@tag("id-cart-01", "smoke", "in-process")
 test "ID-CART-01 Adding an item writes the cart file [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -31,7 +31,7 @@ test "ID-CART-01 Adding an item writes the cart file [in-process]" {
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-cart-01", "binary")
+@tag("id-cart-01", "smoke", "binary")
 test "ID-CART-01 Adding an item writes the cart file [binary]" {
     let bdd_failure: str = ""
     if true {

@@ -3,7 +3,7 @@ Feature: A shopping cart kept in a file
   Background:
     Given an empty folder
 
-  @ID-CART-01
+  @ID-CART-01 @smoke
   Scenario: Adding an item writes the cart file
     When I run "add apple 2"
     Then the exit code is 0

@@ -10,7 +10,7 @@ fn sc_id_greet_01_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     answer_is(200, "hello")?
 }
 
-@tag("id-greet-01", "id-greet-01-r1", "in-process")
+@tag("id-greet-01", "smoke", "id-greet-01-r1", "in-process")
 test "ID-GREET-01-r1 The server says what it was configured to say [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -27,7 +27,7 @@ test "ID-GREET-01-r1 The server says what it was configured to say [in-process]"
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-greet-01", "id-greet-01-r1", "binary")
+@tag("id-greet-01", "smoke", "id-greet-01-r1", "binary")
 test "ID-GREET-01-r1 The server says what it was configured to say [binary]" {
     let bdd_failure: str = ""
     if true {
@@ -57,7 +57,7 @@ fn sc_id_greet_01_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     answer_is(200, "good day")?
 }
 
-@tag("id-greet-01", "id-greet-01-r2", "in-process")
+@tag("id-greet-01", "smoke", "id-greet-01-r2", "in-process")
 test "ID-GREET-01-r2 The server says what it was configured to say [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -74,7 +74,7 @@ test "ID-GREET-01-r2 The server says what it was configured to say [in-process]"
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-greet-01", "id-greet-01-r2", "binary")
+@tag("id-greet-01", "smoke", "id-greet-01-r2", "binary")
 test "ID-GREET-01-r2 The server says what it was configured to say [binary]" {
     let bdd_failure: str = ""
     if true {

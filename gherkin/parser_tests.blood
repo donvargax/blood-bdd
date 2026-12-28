@@ -211,6 +211,7 @@ test "a document written any way gives the pickles of its model, in several dial
     }
 }
 
+@tag("smoke")
 test "any text at all is parsed or refused" {
     verify.property(seed: 12, trials: 1500) { mut t =>
         let parts: Vec<str> = [

@@ -1,6 +1,6 @@
 Feature: A server that greets over HTTP
 
-  @ID-GREET-01
+  @ID-GREET-01 @smoke
   Scenario Outline: The server says what it was configured to say
     Given a server that greets with "<greeting>"
     When the client asks for "/"

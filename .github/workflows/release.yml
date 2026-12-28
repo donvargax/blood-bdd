@@ -1,4 +1,4 @@
-# The release, called by ci.yml on a push to main once every check is green. git-cliff reads the
+# The release, called by ci.yml on a push to main once its ci and cd jobs are green. git-cliff reads the
 # commits since the last tag (cliff.toml), chooses the version and writes the notes; when no commit
 # calls for one, nothing is published. A release is a tag and its notes, since Blood installs a
 # library from the tag, and records the version the package declares there. So the tag is on a

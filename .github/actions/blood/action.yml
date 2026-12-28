@@ -1,0 +1,69 @@
+# One Blood compiler for the runner's system, from its release, checked against the SHA-256 written
+# here, and the packages it needs. Both tiers of ci.yml use it.
+name: Install Blood
+description: Puts a pinned Blood compiler on the PATH and fetches the workspace's packages.
+
+inputs:
+  version:
+    description: A Blood release listed below
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # What vcvars would set, and the runner's own clang and lld-link, as Blood's own Windows
+    # workflow (ci-windows-self-build.yml) sets them up.
+    - name: MSVC, the Windows SDK and LLVM
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $vswhere = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if ([string]::IsNullOrWhiteSpace($vsPath)) { throw "No Visual Studio with the VC tools found." }
+        Import-Module (Join-Path $vsPath "Common7\Tools\Microsoft.VisualStudio.DevShell.dll")
+        $before = $env:PATH -split ';'
+        Enter-VsDevShell -VsInstallPath $vsPath -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
+        foreach ($p in ($env:PATH -split ';')) {
+          if ($p -and $before -notcontains $p) { $p | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append }
+        }
+        foreach ($v in @("INCLUDE", "LIB", "LIBPATH", "WindowsSdkDir", "WindowsSDKVersion", "VCToolsInstallDir")) {
+          $val = [System.Environment]::GetEnvironmentVariable($v)
+          if ($val) { "$v=$val" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+        }
+        "$env:ProgramFiles\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+    - name: Blood ${{ inputs.version }}
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        case "$RUNNER_OS-$VERSION" in
+          Linux-0.0.24) asset=linux-x86_64.tar.gz sha256=e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94 ;;
+          Linux-0.0.25) asset=linux-x86_64.tar.gz sha256=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84 ;;
+          macOS-0.0.24) asset=macos-arm64.tar.gz sha256=092cfc0b1a1b47b59e237d0ccf419a0c39ccc57e2f88b348fea947490574fac7 ;;
+          macOS-0.0.25) asset=macos-arm64.tar.gz sha256=d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566 ;;
+          Windows-0.0.24) asset=windows-x86_64.zip sha256=4ccd1918b849cb54553112a2b00e8241a4e9b2b5f195dd6adef20937a86e1ab2 ;;
+          Windows-0.0.25) asset=windows-x86_64.zip sha256=5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914 ;;
+          *) echo "::error::no pinned Blood $VERSION for $RUNNER_OS"; exit 1 ;;
+        esac
+        file="$RUNNER_TEMP/blood-$VERSION-$asset"
+        curl -sSfL -o "$file" "https://github.com/anomalyco/blood/releases/download/v$VERSION/blood-$VERSION-$asset"
+        sum=sha256sum
+        if [ "$RUNNER_OS" = macOS ]; then sum="shasum -a 256"; fi
+        echo "$sha256  $file" | $sum -c -
+        mkdir "$RUNNER_TEMP/blood"
+        case "$asset" in
+          *.zip) unzip -q "$file" -d "$RUNNER_TEMP/blood"; bin="$RUNNER_TEMP/blood/bin" ;;
+          *) tar -xzf "$file" -C "$RUNNER_TEMP/blood"; bin="$RUNNER_TEMP/blood" ;;
+        esac
+        echo "$bin" >> "$GITHUB_PATH"
+        "$bin/blood" version
+    # package.lock holds Blood's own `verify` package at the 0.0.24 tag, and a compiler refuses
+    # another version's.
+    - name: Packages
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        if [ "$VERSION" != 0.0.24 ]; then blood pkg update; fi
+        blood pkg fetch

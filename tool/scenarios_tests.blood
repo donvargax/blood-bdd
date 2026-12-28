@@ -20,7 +20,7 @@ fn sc_id_cli_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     prints_only("{\"schema\":1,\"ok\":true,\"out\":\"out_tests.blood\",\"mode\":\"check\"}")?
 }
 
-@tag("id-cli-01", "in-process")
+@tag("id-cli-01", "smoke", "in-process")
 test "ID-CLI-01 Success is one object with --json [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -37,7 +37,7 @@ test "ID-CLI-01 Success is one object with --json [in-process]" {
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-cli-01", "binary")
+@tag("id-cli-01", "smoke", "binary")
 test "ID-CLI-01 Success is one object with --json [binary]" {
     let bdd_failure: str = ""
     if true {
@@ -1483,7 +1483,7 @@ fn sc_id_cli_11(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     prints("\"exit\":82,\"file\":\"denied.blood\"")?
 }
 
-@tag("id-cli-11", "in-process")
+@tag("id-cli-11", "linux", "in-process")
 test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -1500,7 +1500,7 @@ test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-cli-11", "binary")
+@tag("id-cli-11", "linux", "binary")
 test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [binary]" {
     let bdd_failure: str = ""
     if true {
@@ -1542,7 +1542,7 @@ fn sc_id_cli_12(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     prints("\"exit\":100,\"file\":\"broken.blood\"")?
 }
 
-@tag("id-cli-12", "in-process")
+@tag("id-cli-12", "linux", "in-process")
 test "ID-CLI-12 A failure the generator cannot classify is an internal fault, exit 100 [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -1559,7 +1559,7 @@ test "ID-CLI-12 A failure the generator cannot classify is an internal fault, ex
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-cli-12", "binary")
+@tag("id-cli-12", "linux", "binary")
 test "ID-CLI-12 A failure the generator cannot classify is an internal fault, exit 100 [binary]" {
     let bdd_failure: str = ""
     if true {
@@ -2010,7 +2010,7 @@ fn sc_id_gen_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     output_contains([["line"], ["@tag(\"id-add-01\", \"smoke\", \"in-process\")"], ["test \"ID-ADD-01 Adding [in-process]\" {"], ["@tag(\"id-add-01\", \"smoke\", \"binary\")"], ["test \"ID-ADD-01 Adding [binary]\" {"], ["fn sc_id_add_01(mut bdd_at: str) fails { bdd.Failed } {"]])?
 }
 
-@tag("id-gen-01", "in-process")
+@tag("id-gen-01", "smoke", "in-process")
 test "ID-GEN-01 A scenario becomes one test for each driver [in-process]" {
     let bdd_failure: str = ""
     if true {
@@ -2027,7 +2027,7 @@ test "ID-GEN-01 A scenario becomes one test for each driver [in-process]" {
     std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
 }
 
-@tag("id-gen-01", "binary")
+@tag("id-gen-01", "smoke", "binary")
 test "ID-GEN-01 A scenario becomes one test for each driver [binary]" {
     let bdd_failure: str = ""
     if true {

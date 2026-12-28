@@ -13,7 +13,7 @@ Feature: Generating tests from feature files
           Then the count is 3
       """
 
-  @ID-GEN-01
+  @ID-GEN-01 @smoke
   Scenario: A scenario becomes one test for each driver
     When I generate
     Then it succeeds

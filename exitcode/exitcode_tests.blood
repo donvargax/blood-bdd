@@ -6,6 +6,7 @@ fn with_exits(codes: [u8]) -> u8 {
     status(problems.view_of())
 }
 
+@tag("smoke")
 test "a run exits with the first code of the precedence order, not the highest" {
     assert with_exits([]) == 0
     assert with_exits([FAILED, TEMPORARY, REQUIREMENT]) == 82

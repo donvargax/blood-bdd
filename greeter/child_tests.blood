@@ -154,6 +154,7 @@ priv fn there(path: str) -> bool needs { std.sys.Fs } {
     try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
 }
 
+@tag("posix")
 test "a child that cleans up on SIGTERM finishes, when replaced and where the provide closes" {
     provide { std.sys.Host } {
         let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd-child")?
@@ -173,6 +174,7 @@ test "a child that cleans up on SIGTERM finishes, when replaced and where the pr
     }
 }
 
+@tag("posix")
 test "a child that ignores SIGTERM is killed after 5 seconds" {
     provide { std.sys.Host } {
         let pid: str = ""

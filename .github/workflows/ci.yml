@@ -1,5 +1,12 @@
-# Every check in the repository, on each pull request and each push to main. A push to main that
-# passes them all goes on to release.yml.
+# Three tiers, all of them here.
+#   Pull request (the ci job): Linux, the checks, then the fake tests tagged smoke and those that
+#     reach a .blood file changed in more than its tags.
+#   Push to main (the ci job): Linux, the checks and every fake test. Where a pull request's run
+#     passed on this very tree, neither the checks nor the tests it ran are run again.
+#   Push to main (the cd job): every test, the built programs and the README, on Linux, macOS and
+#     Windows. release.yml follows only when both jobs pass.
+# A fake test is one `blood test` lists as starting no process, the conformance run left out: it
+# reads Cucumber's files. Everything else waits for cd.
 name: CI
 
 on:
@@ -10,29 +17,51 @@ on:
 permissions:
   contents: read
 
+# On main a running run finishes. On a pull request a newer head cancels the older run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BLOOD_TOOLCHAIN: local # the compiler installed by the job, whatever the workspace pins
 
 jobs:
-  test:
-    name: test (Blood ${{ matrix.blood }})
+  ci:
+    name: ci (Blood ${{ matrix.blood }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - blood: "0.0.24"
-            sha256: e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94
-          - blood: "0.0.25"
-            sha256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+        blood: ["0.0.24", "0.0.25"]
     runs-on: ubuntu-latest
-    env:
-      BLOOD_TOOLCHAIN: local # the compiler installed below, whatever the workspace pins
+    permissions:
+      contents: read
+      actions: read # a pull request run's receipt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the last tag, for the version check
+          fetch-depth: 0 # the last tag, for the version check, and what the change touches
+      # A receipt is an artifact naming the fake tests a pull request's run passed, after its
+      # checks passed too. It is named for the tree that run tested, so it matches this push only
+      # when the pushed files are exactly those. No receipt, or none that can be read: run it all.
+      - name: Receipt
+        id: receipt
+        env:
+          VERSION: ${{ matrix.blood }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="fake-receipt-$(git rev-parse 'HEAD^{tree}')-blood-$VERSION"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != push ]; then exit 0; fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id') || run=
+          if [ -n "$run" ] && gh run download "$run" --name "$name" --dir "$RUNNER_TEMP/receipt"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Run $run passed $(wc -l < "$RUNNER_TEMP/receipt/passed.txt") fake tests on this tree." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No receipt for this tree: every check and fake test runs." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Package versions match the last release
+        if: steps.receipt.outputs.found != 'true'
         run: |
           tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
           # Write the release's version into every package (not into a Dep's own `version`, nor a
@@ -46,26 +75,14 @@ jobs:
             echo "Package versions differ from the release $tag: the + lines say what they should." >&2
             exit 1
           fi
-      - name: Install Blood
-        env:
-          VERSION: ${{ matrix.blood }}
-          SHA256: ${{ matrix.sha256 }}
-        run: |
-          tgz="$RUNNER_TEMP/blood.tar.gz"
-          curl -sSfL -o "$tgz" "https://github.com/anomalyco/blood/releases/download/v${VERSION}/blood-${VERSION}-linux-x86_64.tar.gz"
-          echo "$SHA256  $tgz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/blood"
-          tar -xzf "$tgz" -C "$RUNNER_TEMP/blood"
-          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/blood/blood" version
-      # package.lock holds Blood's own `verify` package at the 0.0.24 tag, and a compiler refuses
-      # another version's.
-      - if: matrix.blood != '0.0.24'
-        run: blood pkg update
-      - run: blood pkg fetch
-      - run: blood check
+      - uses: ./.github/actions/blood
+        with:
+          version: ${{ matrix.blood }}
+      - if: steps.receipt.outputs.found != 'true'
+        run: blood check
       # Lint exits 1 for warnings, which are shown and don't fail the run yet. Any other failure does.
       - name: Lint
+        if: steps.receipt.outputs.found != 'true'
         run: |
           rc=0
           blood lint || rc=$?
@@ -73,7 +90,7 @@ jobs:
       # What the change made worse than the pull request's base, or than main before the push.
       # One leg is enough: bandage reads the source and needs no compiler.
       - name: Audit
-        if: matrix.blood == '0.0.24'
+        if: matrix.blood == '0.0.24' && steps.receipt.outputs.found != 'true'
         env:
           BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
         run: |
@@ -83,6 +100,86 @@ jobs:
           tar -xzf "$tgz" -C "$RUNNER_TEMP" bandage
           "$RUNNER_TEMP/bandage" audit --base "$BASE" --format github
       - name: Generated files are current
+        if: steps.receipt.outputs.found != 'true'
+        run: |
+          blood run tool.main -- --namespace tool --program 'main()' --steps tool/steps_tests.blood --out tool/scenarios_tests.blood --check tool/features
+          (cd example && blood run cart.gen.main -- --check)
+          blood run greetergen.main -- --check
+      # A pull request: the smoke set, and the tests Blood says reach a changed file (all of them
+      # when a manifest or the lock changed). A push: every fake test the receipt does not name.
+      - name: Fake tests
+        run: |
+          blood test --list --json > "$RUNNER_TEMP/list.json"
+          jq -r '.choices[] | select(.process | not) | .name | select(startswith("conformance.") | not)' \
+            "$RUNNER_TEMP/list.json" | sort -u > "$RUNNER_TEMP/fake.txt"
+          test -s "$RUNNER_TEMP/fake.txt"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # HEAD is GitHub's merge of the pull request into its base, its first parent.
+            # A file where only @tag lines changed is not touched: a tag changes no test's behaviour, and
+            # tagging a generated file would otherwise pick all of its tests.
+            changed=()
+            while IFS= read -r file; do
+              if git diff -I'^@tag\(' HEAD^1 HEAD -- "$file" | grep -q '^@@'; then changed+=("$file"); fi
+            done < <(git diff --name-only --diff-filter=d HEAD^1 HEAD -- '*.blood' ':!*package.blood' ':!workspace.blood')
+            if ! git diff --quiet HEAD^1 HEAD -- '*package.blood' workspace.blood package.lock; then
+              cp "$RUNNER_TEMP/fake.txt" "$RUNNER_TEMP/picked.txt"
+            else
+              blood test --list --json --tag smoke > "$RUNNER_TEMP/smoke.json"
+              echo '{"choices":[]}' > "$RUNNER_TEMP/touched.json"
+              if [ "${#changed[@]}" -gt 0 ]; then
+                # Exit 2: a file that no test reaches is refused, and the others are still listed.
+                blood test --list --json "${changed[@]}" > "$RUNNER_TEMP/touched.json" || [ "$?" -eq 2 ]
+              fi
+              jq -r '.choices[].name' "$RUNNER_TEMP/smoke.json" "$RUNNER_TEMP/touched.json" | sort -u > "$RUNNER_TEMP/named.txt"
+              comm -12 "$RUNNER_TEMP/fake.txt" "$RUNNER_TEMP/named.txt" > "$RUNNER_TEMP/picked.txt"
+            fi
+            test -s "$RUNNER_TEMP/picked.txt"
+          elif [ -f "$RUNNER_TEMP/receipt/passed.txt" ]; then
+            comm -23 "$RUNNER_TEMP/fake.txt" <(sort -u "$RUNNER_TEMP/receipt/passed.txt") > "$RUNNER_TEMP/picked.txt"
+          else
+            cp "$RUNNER_TEMP/fake.txt" "$RUNNER_TEMP/picked.txt"
+          fi
+          echo "$(wc -l < "$RUNNER_TEMP/picked.txt") of $(wc -l < "$RUNNER_TEMP/fake.txt") fake tests to run." | tee -a "$GITHUB_STEP_SUMMARY"
+          args=()
+          while IFS= read -r name; do args+=(-k "$name"); done < "$RUNNER_TEMP/picked.txt"
+          if [ "${#args[@]}" -gt 0 ]; then blood test --exact "${args[@]}"; fi
+          mkdir "$RUNNER_TEMP/passed"
+          cp "$RUNNER_TEMP/picked.txt" "$RUNNER_TEMP/passed/passed.txt"
+      - name: Keep the receipt
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.receipt.outputs.name }}
+          path: ${{ runner.temp }}/passed/passed.txt
+          overwrite: true
+
+  # The release gate: every test against the real programs, on every system Blood publishes.
+  # Skipped by name off Linux: tests tagged linux, which make unreadable files from /proc, and on
+  # Windows those tagged posix, which need SIGTERM. The demo and the README's commands run on
+  # Linux alone, as they are written with GNU sed and pgrep.
+  cd:
+    name: cd (${{ matrix.os }}, Blood ${{ matrix.blood }})
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        blood: ["0.0.24", "0.0.25"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash # Git for Windows' bash on windows
+    steps:
+      # The files as they are in the repository: the generated files are compared byte for byte.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags, for the README's commands
+      - uses: ./.github/actions/blood
+        with:
+          version: ${{ matrix.blood }}
+      - run: blood check
+      - name: Generated files are current
         run: |
           blood run tool.main -- --namespace tool --program 'main()' --steps tool/steps_tests.blood --out tool/scenarios_tests.blood --check tool/features
           (cd example && blood run cart.gen.main -- --check)
@@ -91,19 +188,29 @@ jobs:
         run: blood run conformance.main
       - name: Tests
         run: |
-          blood build tool.main -o "$RUNNER_TEMP/blood-bdd"
-          blood build tool.collect.main -o "$RUNNER_TEMP/blood-bdd-collect"
-          blood build cart.main -o "$RUNNER_TEMP/cart"
-          blood build greeter.main -o "$RUNNER_TEMP/greeter"
-          BDD_BIN="$RUNNER_TEMP/blood-bdd" BDD_COLLECT_BIN="$RUNNER_TEMP/blood-bdd-collect" CART_BIN="$RUNNER_TEMP/cart" GREETER_BIN="$RUNNER_TEMP/greeter" blood test
+          exe=
+          skip=()
+          case "$RUNNER_OS" in
+            macOS) skip=(--skip-tag linux) ;;
+            Windows) exe=.exe skip=(--skip-tag linux --skip-tag posix) ;;
+          esac
+          blood build tool.main -o "$RUNNER_TEMP/blood-bdd$exe"
+          blood build tool.collect.main -o "$RUNNER_TEMP/blood-bdd-collect$exe"
+          blood build cart.main -o "$RUNNER_TEMP/cart$exe"
+          blood build greeter.main -o "$RUNNER_TEMP/greeter$exe"
+          export BDD_BIN="$RUNNER_TEMP/blood-bdd$exe" BDD_COLLECT_BIN="$RUNNER_TEMP/blood-bdd-collect$exe"
+          export CART_BIN="$RUNNER_TEMP/cart$exe" GREETER_BIN="$RUNNER_TEMP/greeter$exe"
+          blood test ${skip[@]+"${skip[@]}"}
       - name: Demo
+        if: runner.os == 'Linux'
         run: sh example/demo.sh
       - name: README
+        if: runner.os == 'Linux'
         run: sh tools/readme.sh
 
   release:
-    needs: test
-    if: github.event_name == 'push'
+    needs: [ci, cd]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
