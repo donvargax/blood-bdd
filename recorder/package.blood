@@ -1,6 +1,6 @@
 Package {
     name: "bdd.recorder"
-    version: "0.4.0"
+    version: "0.5.0"
     caps: [.Fs, .Clock, .Stdio]
     deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
 }
