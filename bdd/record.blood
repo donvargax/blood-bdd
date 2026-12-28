@@ -1,9 +1,20 @@
 /// The record of a run, in the Cucumber Messages format. `blood test` has no hook before or after
 /// a run, so each generated test writes its events to a part of its own, `DIR/parts/CASE.DRIVER`,
 /// one line each as they happen; collecting reads the parts and the feature files afterwards and
-/// writes `DIR/record.ndjson`. The layer that writes the parts is the package `bdd.recorder`: it
+/// writes `DIR/record.ndjson`, with everything since the last collect. The layer that writes the parts is the package `bdd.recorder`: it
 /// needs `.Clock`, and a package's `caps` are asked of everyone who installs it, so `bdd` must not.
+///
+/// Projects that share `DIR` opt in together with the file `SHARED`: parts are then `NS.CASE.DRIVER`,
+/// each test names its run in `DIR/newest-run`, and each project writes only `DIR/NS/record.ndjson`,
+/// from that run alone. `DIR/NS/from-run` says which run that record is of.
 namespace bdd
+
+/// The file that opts a whole workspace into shared record folders, looked for where the generator,
+/// the tests and the collector run.
+pub const SHARED: str = "bdd-record.shared"
+
+/// Where a shared folder names the run that last started a test.
+pub fn newest_run_path(dir: str) -> str { std.path.join(dir, "newest-run") }
 
 /// What a step declares in its `needs` row to attach a file to the record. `begin`, `passed`,
 /// `failed` and `finish` are the generated test's.
@@ -43,7 +54,7 @@ priv struct StepRun {
     attached: Vec<Attached>,
 }
 
-priv struct CaseRun { start: i64, last: i64, finished: bool, steps: Vec<StepRun> }
+priv struct CaseRun { run: str, start: i64, last: i64, finished: bool, steps: Vec<StepRun> }
 
 priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { _ => 0 } }
 
@@ -60,13 +71,16 @@ priv fn read_part(source: str, count: u64) -> CaseRun {
     for _i in 0..count {
         steps.push(StepRun { begun: .None, ended: .None, failure: .None, attached: Vec.new<Attached>() })
     }
-    let run: CaseRun = CaseRun { start: 0, last: 0, finished: false, steps }
+    let run: CaseRun = CaseRun { run: "".clone(), start: 0, last: 0, finished: false, steps }
     for line in source.lines() {
         let f: Vec<str> = std.text.split(line, " ")
         if f.len() < 2 { continue }
         if f[0] == "start" || f[0] == "finish" {
             let at: i64 = time(f[1])
-            if f[0] == "start" { run.start = at } else { run.finished = true }
+            if f[0] == "start" {
+                run.start = at
+                if f.len() > 2 { run.run = f[2].clone() }
+            } else { run.finished = true }
             run.last = at
             continue
         }
@@ -163,9 +177,21 @@ priv fn os_name() -> str {
     }
 }
 
-/// The messages of a record, or `.None` when no scenario left a part; `used` gets the parts read. Each driver gets the feature
+/// The part a scenario's test writes under one driver.
+priv fn part_name(case: Case, driver: str) -> str {
+    "${case.part_prefix}${lower_dashed(case.name, "_")}.$driver"
+}
+
+/// What a file holds, or empty when there is none.
+priv fn text_in(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(path)? { return "".clone() }
+    std.sys.Fs.read_text(path)?
+}
+
+/// The messages of a record, or `.None` when no scenario left a part; `used` gets the parts read. A part of another run than `only_run`, unless that is
+/// empty, is read and not recorded. Each driver gets the feature
 /// files to itself, under `DRIVER/path`: a viewer shows one result for a scenario of a document.
-priv fn messages(project: Project, cases: Vec<Case>, mut used: Vec<str>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+priv fn messages(project: Project, cases: Vec<Case>, only_run: str, mut used: Vec<str>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let documents: Vec<str> = Vec.new<str>()
     let runs: Vec<str> = Vec.new<str>()
     let total: Total = Total { start: 0, end: 0, success: true, hooked: false }
@@ -178,13 +204,15 @@ priv fn messages(project: Project, cases: Vec<Case>, mut used: Vec<str>) -> Opti
             let pickles: Vec<str> = Vec.new<str>()
             for case in cases {
                 if case.path != path || !case.drivers.contains(driver) { continue }
-                let part: str = part_path(project.record, "${lower_dashed(case.name, "_")}.$driver")
+                let part: str = part_path(project.record, part_name(case, driver))
                 if !std.sys.Fs.exists(part)? { continue }
                 used.push(part.clone())
+                let run: CaseRun = read_part(std.sys.Fs.read_text(part)?, case.pickle.steps.len())
+                if !only_run.is_empty() && run.run != only_run { continue }
                 let pickle: gherkin.Pickle = case.pickle.clone()
                 pickle.tags.push(gherkin.PickleTag { ast_node_id: pickle.ast_node_ids[0].clone(), name: "@$driver" })
                 pickles.push(gherkin.pickle_json(pickle, uri, prefix))
-                case_messages(case, driver, prefix, read_part(std.sys.Fs.read_text(part)?, case.pickle.steps.len()), mut total, mut runs)
+                case_messages(case, driver, prefix, run, mut total, mut runs)
             }
             if pickles.is_empty() { continue }
             let source: str = std.sys.Fs.read_text(path)?
@@ -208,7 +236,8 @@ priv fn messages(project: Project, cases: Vec<Case>, mut used: Vec<str>) -> Opti
 }
 
 /// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts it
-/// read, so the next record starts empty. Gives the exit status, one of `bdd.exitcode`'s.
+/// read, so the next record starts empty. In a shared folder it writes the namespace's record
+/// instead, and removes one an earlier run left when the newest has nothing of this project. Gives the exit status, one of `bdd.exitcode`'s.
 priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
     let out: str = std.path.join(project.record, "record.ndjson")
@@ -219,11 +248,27 @@ priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys
         try {
             let read: Read = read_project(project)?
             let used: Vec<str> = Vec.new<str>()
-            if messages(project, read.cases, mut used)? is .Some(lines) {
+            let own: str = std.path.join(project.record, project.ns)
+            let from: str = std.path.join(own, "from-run")
+            let newest: str = "".clone()
+            if read.shared {
+                out = std.path.join(own, "record.ndjson")
+                newest = text_in(newest_run_path(project.record))?
+            }
+            if messages(project, read.cases, newest, mut used)? is .Some(lines) {
+                if read.shared {
+                    std.sys.Fs.make_dir_all(own)?
+                    std.sys.write_text(from, newest)?
+                }
                 std.sys.write_text(out, "${std.text.join(lines, "\n")}\n")?
                 // Only these: the folder may hold files of others.
                 for part in used { std.sys.Fs.remove(part)? }
             } else {
+                if read.shared {
+                    // Parts of earlier runs only, and perhaps the record of one.
+                    for part in used { std.sys.Fs.remove(part)? }
+                    if std.sys.Fs.exists(out)? && text_in(from)? != newest { std.sys.Fs.remove(out)? }
+                }
                 problems.push(bdd.exitcode.about(move bdd.exitcode.problem("record.empty", "nothing was recorded in ${project.record}",
                     "Generate, then run blood test from this folder.", bdd.exitcode.REQUIREMENT), bdd.exitcode.text("file", project.record)))
             }

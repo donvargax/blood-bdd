@@ -236,7 +236,7 @@ pub fn collect_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std
     let none: Vec<str> = Vec.new<str>()
     let line: Args = read_args(args, none.view_of(), "")
     if line.help {
-        return help("$COLLECT_PROJECT_USAGE\n\nJoins the parts a recorded run left into record.ndjson, and removes the parts it read.\n$COLLECT_FLAGS\nExample: blood run NAMESPACE.collect.main\n$COLLECT_EXITS", line.json)
+        return help("$COLLECT_PROJECT_USAGE\n\nJoins the parts a recorded run left into record.ndjson, and removes the parts it read. With the file\nbdd-record.shared here, writes NS/record.ndjson of the newest run instead.\n$COLLECT_FLAGS\nExample: blood run NAMESPACE.collect.main\n$COLLECT_EXITS", line.json)
     }
     no_check(mut line)
     for word in line.positionals { line.problems.push(usage_problem("args.unexpected", "unexpected argument $word", "argument", word)) }
@@ -249,7 +249,7 @@ pub fn collect_cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let valued: [str; 4] = ["--steps", "--namespace", "--only", "--record"]
     let line: Args = read_args(args, valued, "--steps")
     if line.help {
-        return help("$COLLECT_USAGE\n\nJoins the parts a recorded run left into DIR/record.ndjson, and removes the parts it read.\nFEATURE is as for the generator.\n$COLLECT_FLAGS  --record DIR, --namespace NS, --steps FILE (may be repeated), --only in-process|binary.\n\nExample: blood run tool.collect.main -- --record record --namespace demo --steps steps_tests.blood features\n$COLLECT_EXITS", line.json)
+        return help("$COLLECT_USAGE\n\nJoins the parts a recorded run left into DIR/record.ndjson, and removes the parts it read. With the\nfile bdd-record.shared here, writes DIR/NS/record.ndjson of the newest run instead.\nFEATURE is as for the generator.\n$COLLECT_FLAGS  --record DIR, --namespace NS, --steps FILE (may be repeated), --only in-process|binary.\n\nExample: blood run tool.collect.main -- --record record --namespace demo --steps steps_tests.blood features\n$COLLECT_EXITS", line.json)
     }
     let project: Project = Project {
         steps: Vec.new<str>(),

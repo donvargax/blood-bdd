@@ -1,5 +1,7 @@
 /// The layer generated tests record with, a package of its own because it needs `.Clock`. It
 /// appends one line for each event to the test's part; `bdd` reads them back (`record.blood`).
+/// In a shared folder (`bdd.SHARED`) a test also says which run it is of: no hook runs before a
+/// run, so `run_name` tells runs apart by the test's parent process.
 /// A library cannot `dbg`, so a write that failed is told by `finish`.
 namespace bdd.recorder
 
@@ -15,11 +17,40 @@ priv fn append(path: str, line: str) needs { std.sys.Fs } fails { std.sys.IoErro
     std.sys.Fs.write_all(fd, "$line\n")?
 }
 
+/// The fields of `/proc/PID/stat` after the program's name, which may hold spaces itself.
+priv fn stat_fields(pid: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let parts: Vec<str> = std.sys.Fs.read_text("/proc/$pid/stat")?.split(")")
+    let out: Vec<str> = Vec.new<str>()
+    for field in parts[parts.len() - 1].split(" ") { if !field.is_empty() { out.push(field.clone()) } }
+    out
+}
+
+/// The `blood test` that started this test: its process and when that began. Every test of a run
+/// gets the same, in every package. Empty where there is no `/proc` (not Linux).
+priv fn run_name() -> str needs { std.sys.Fs } {
+    try {
+        let own: Vec<str> = stat_fields("self".clone())?
+        if own.len() < 2 { return "".clone() }
+        let parent: Vec<str> = stat_fields(own[1].clone())?
+        if parent.len() < 20 { return "".clone() }
+        "${own[1]}-${parent[19]}"
+    } catch {
+        std.sys.IoError { .. } => "".clone()
+        std.Malformed { .. } => "".clone()
+    }
+}
+
 priv fn start(dir: str, part: str) -> std.sync.Shared<std.sync.Mutex<Writing>> needs { std.sys.Fs, std.sys.Clock } {
     let trouble: str = "".clone()
     try {
         std.sys.Fs.make_dir_all(std.path.join(dir, "parts"))?
-        std.sys.write_text(bdd.part_path(dir, part), "start ${now()}\n")?
+        let first: str = "start ${now()}"
+        if std.sys.Fs.exists(bdd.SHARED)? {
+            let run: str = run_name()
+            first = "$first $run"
+            std.sys.write_text(bdd.newest_run_path(dir), run)?
+        }
+        std.sys.write_text(bdd.part_path(dir, part), "$first\n")?
     } catch { std.sys.IoError { path, .. } => { trouble = "cannot write the record: $path".clone() } }
     std.sync.Shared.new_mutex<Writing>(Writing { steps: 0, trouble })
 }

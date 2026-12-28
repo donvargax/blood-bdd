@@ -36,6 +36,9 @@ priv struct Case {
     fails_row: Vec<str>,
     path: str,
     pickle: gherkin.Pickle,
+    /// `NS.` where projects share record folders (`bdd.SHARED`), else empty: it starts the name of
+    /// the parts.
+    part_prefix: str,
 }
 
 priv fn lower_dashed(s: str, other: str) -> str {
@@ -220,6 +223,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, recording: bool, pr
                 fails_row: Vec.new<str>(),
                 path: path.clone(),
                 pickle: pickle.clone(),
+                part_prefix: "".clone(),
             }
             for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
             add_once(mut case.tags, lower_dashed(scenario_case, "-"))
@@ -265,7 +269,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
         // Outside the driver's providers, so that the record is written to the real file system.
         if recording {
             out.push("        provide { std.sys.Host } {\n")
-            out.push("        provide { bdd.recorder.Recorder(${literal(project.record)}, ${literal("${lower_dashed(case.name, "_")}.${driver.name}")}) } {\n")
+            out.push("        provide { bdd.recorder.Recorder(${literal(project.record)}, ${literal(part_name(case, driver.name.clone()))}) } {\n")
         } else {
             out.push("        provide { bdd.NoRecord } {\n")
         }
@@ -389,7 +393,7 @@ priv fn names_of(only: Only) -> Vec<str> {
     out
 }
 
-priv struct Read { steps: Steps, cases: Vec<Case> }
+priv struct Read { steps: Steps, cases: Vec<Case>, shared: bool }
 
 /// The steps files and the feature files, or why they cannot be used.
 priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refused } {
@@ -433,8 +437,15 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
     if cases.is_empty() && problems.is_empty() {
         problems.push(bdd.exitcode.problem("features.no-scenario", "no scenario in any feature file", "Write a scenario.", bdd.exitcode.FAILED))
     }
+    let shared: bool = false
+    if !project.record.is_empty() {
+        try { shared = std.sys.Fs.exists(SHARED)? } catch {
+            std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
+        }
+    }
+    if shared { for i in 0..cases.len() { cases[i].part_prefix = "${project.ns}." } }
     if !problems.is_empty() { fail Refused { problems } }
-    Read { steps, cases }
+    Read { steps, cases, shared }
 }
 
 /// The test file's text.

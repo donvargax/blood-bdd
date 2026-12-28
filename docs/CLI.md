@@ -109,7 +109,9 @@ Also:
 ## Recording
 
 The generator's `--record DIR` (the `record` of `bdd.Project`) makes tests that record. The
-collector joins the parts their run left into `record.ndjson` and removes the parts it read. It is
+collector joins the parts their run left into `record.ndjson` and removes the parts it read (with
+the file `bdd-record.shared` where it runs, into the namespace's own folder, which the `out` of
+`--json` names). It is
 an entry of its own because the generator has no commands, and a flag must not select another
 action (rule 18). The project's collector takes `--json` and `--help`; `tool.collect.main` takes
 those and `--record`, `--namespace`, `--steps`, `--only` and the features, each meaning what it

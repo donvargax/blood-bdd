@@ -314,6 +314,13 @@ pub fn collect_record(dir: str) needs { Driver } {
     Driver.collector(collect_flags(dir))
 }
 
+/// @step I collect the record in {string} for the namespace {string}
+pub fn collect_namespace(dir: str, ns: str) needs { Driver } {
+    let args: Vec<str> = collect_flags(dir)
+    args[3] = ns.clone()
+    Driver.collector(args)
+}
+
 /// @step I collect with the arguments {string} added
 pub fn collect_adding(line: str) needs { Driver } {
     let args: Vec<str> = collect_flags("rec")

@@ -485,7 +485,41 @@ collect; it takes `--json`, and its other codes are [the generator's](docs/CLI.m
 
 With [the generator in a package of its own](#the-generator-in-a-package-of-its-own), add
 `bdd.recorder` to the program's package (`greet`), keep `project()` in `greetgen`, put the collector in
-`greetgen/collect.blood` as `namespace greetgen.collect`, and run it from the workspace folder.
+`greetgen/collect.blood` as `namespace greetgen.collect` (calling `greetgen.project()`), and run it from
+the workspace folder.
+
+### Several projects in one repository
+
+Projects that run from one folder, such as the members of a workspace, would write over each
+other's `record/`. Opt the whole workspace in once, with an empty file in the folder you generate,
+test and collect from, and generate again:
+
+```sh
+touch bdd-record.shared               # commit it
+```
+
+Nothing is set per project: they can all keep `record: "record"`, and each needs only its own
+namespace (`ns`). With two packages, `greet` and `shop`, each with its own generator:
+
+```sh
+blood run greetgen.main
+blood run shopgen.main
+blood build greet.main -o ../greet-bin
+blood build shop.main -o ../shop-bin
+GREET_BIN="$PWD/../greet-bin" SHOP_BIN="$PWD/../shop-bin" blood test
+blood run greetgen.collect.main       # record/greet/record.ndjson
+blood run shopgen.collect.main        # record/shop/record.ndjson
+```
+
+With the file there:
+
+- Each collector writes `record/NAMESPACE/record.ndjson`, and none writes `record/record.ndjson`.
+- A record holds the **newest `blood test` run** only, for every project that shares the folder,
+  in whatever order you collect. A project that did not run in it gets exit 82, and the record it
+  had from an earlier run is removed. So test all of them in one `blood test`, or collect one
+  project before you test the next.
+- It works on Linux: the run is the test's parent process, read from `/proc`. Elsewhere a record
+  holds everything since the last collect.
 
 With `tool.main`, pass `--record DIR` when you generate and check, and collect with
 `tool.collect.main`, which takes `--record`, `--namespace`, `--steps`, `--only` and the features.

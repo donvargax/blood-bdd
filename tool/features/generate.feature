@@ -411,3 +411,172 @@ Feature: Generating tests from feature files
     And the file "parts/notes.txt" has:
       | line    |
       | keep me |
+
+  @ID-GEN-50
+  Scenario: Projects that share record folders each get a record of their own
+    Given the file "bdd-record.shared" holds:
+      """
+      shared
+      """
+    And the file "rec/newest-run" holds:
+      """
+      7-100
+      """
+    And the file "rec/parts/demo.id_add_01.in-process" holds:
+      """
+      start 1000000000 7-100
+      finish 1500000000
+      """
+    And the file "rec/parts/other.id_add_01.binary" holds:
+      """
+      start 1100000000 7-100
+      finish 1600000000
+      """
+    When I collect the record in "rec"
+    Then it succeeds
+    When I collect the record in "rec" for the namespace "other"
+    Then it succeeds
+    And the file "rec/demo/record.ndjson" has:
+      | line                                  |
+      | "uri":"in-process/features/a.feature" |
+    And the file "rec/demo/record.ndjson" does not have "binary/features"
+    And the file "rec/other/record.ndjson" has:
+      | line                              |
+      | "uri":"binary/features/a.feature" |
+    And there is no file "rec/record.ndjson"
+
+
+  @ID-GEN-51
+  Scenario: A shared folder records only the newest run, collecting the project that ran first
+    Given the file "bdd-record.shared" holds:
+      """
+      shared
+      """
+    And the file "rec/newest-run" holds:
+      """
+      8-200
+      """
+    And the file "rec/parts/demo.id_add_01.in-process" holds:
+      """
+      start 1000000000 7-100
+      finish 1500000000
+      """
+    And the file "rec/parts/demo.id_add_01.binary" holds:
+      """
+      start 9000000000 8-200
+      finish 9500000000
+      """
+    And the file "rec/parts/other.id_add_01.binary" holds:
+      """
+      start 1100000000 7-100
+      finish 1600000000
+      """
+    And the file "rec/other/record.ndjson" holds:
+      """
+      an earlier run
+      """
+    And the file "rec/other/from-run" holds:
+      """
+      7-100
+      """
+    When I collect the record in "rec"
+    Then it succeeds
+    And the file "rec/demo/record.ndjson" has:
+      | line                              |
+      | "uri":"binary/features/a.feature" |
+    And the file "rec/demo/record.ndjson" does not have "in-process/features"
+    When I collect the record in "rec" for the namespace "other"
+    Then the exit status is 82
+    And there is no file "rec/other/record.ndjson"
+    And there is no file "rec/parts/other.id_add_01.binary"
+    When I collect the record in "rec"
+    Then the exit status is 82
+    And the file "rec/demo/record.ndjson" has:
+      | line                              |
+      | "uri":"binary/features/a.feature" |
+    And there is no file "rec/record.ndjson"
+
+
+  @ID-GEN-52
+  Scenario: A shared folder records only the newest run, collecting the project that did not run first
+    Given the file "bdd-record.shared" holds:
+      """
+      shared
+      """
+    And the file "rec/newest-run" holds:
+      """
+      8-200
+      """
+    And the file "rec/parts/demo.id_add_01.in-process" holds:
+      """
+      start 1000000000 7-100
+      finish 1500000000
+      """
+    And the file "rec/parts/demo.id_add_01.binary" holds:
+      """
+      start 9000000000 8-200
+      finish 9500000000
+      """
+    And the file "rec/parts/other.id_add_01.binary" holds:
+      """
+      start 1100000000 7-100
+      finish 1600000000
+      """
+    And the file "rec/other/record.ndjson" holds:
+      """
+      an earlier run
+      """
+    And the file "rec/other/from-run" holds:
+      """
+      7-100
+      """
+    When I collect the record in "rec" for the namespace "other"
+    Then the exit status is 82
+    And there is no file "rec/other/record.ndjson"
+    And there is no file "rec/parts/other.id_add_01.binary"
+    When I collect the record in "rec"
+    Then it succeeds
+    And the file "rec/demo/record.ndjson" has:
+      | line                              |
+      | "uri":"binary/features/a.feature" |
+    And the file "rec/demo/record.ndjson" does not have "in-process/features"
+    When I collect the record in "rec"
+    Then the exit status is 82
+    And the file "rec/demo/record.ndjson" has:
+      | line                              |
+      | "uri":"binary/features/a.feature" |
+    And there is no file "rec/record.ndjson"
+
+
+  @ID-GEN-53
+  Scenario: A project of its own records everything since the last collect
+    Given the file "rec/parts/id_add_01.in-process" holds:
+      """
+      start 1000000000
+      finish 1500000000
+      """
+    And the file "rec/parts/id_add_01.binary" holds:
+      """
+      start 9000000000
+      finish 9500000000
+      """
+    When I collect the record in "rec"
+    Then it succeeds
+    And the file "rec/record.ndjson" has:
+      | line                                  |
+      | "uri":"in-process/features/a.feature" |
+      | "uri":"binary/features/a.feature"     |
+    And there is no file "rec/demo/record.ndjson"
+
+
+  @ID-GEN-54
+  Scenario: Sharing record folders names the parts by namespace
+    Given the file "bdd-record.shared" holds:
+      """
+      shared
+      """
+    When I generate recording to "rec"
+    Then it succeeds
+    And the generated file contains:
+      | line                                                                           |
+      | provide { bdd.recorder.Recorder("rec".clone(), "demo.id_add_01.binary".clone()) } { |
