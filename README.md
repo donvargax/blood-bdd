@@ -13,7 +13,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.4.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.5.0`.
 
 ## From nothing to a passing scenario
 
@@ -22,7 +22,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -180,8 +180,8 @@ In `workspace.blood`, inside `Workspace { … }`, name both and the compiler ver
 Add `bdd` to each, to the program with `--test`:
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -298,7 +298,7 @@ Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, fr
 folder (with one package, run the command inside it, without the subshell):
 
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -441,7 +441,7 @@ a project that records grants `.Clock`. The commands and files below go on from
 [the first scenario](#from-nothing-to-a-passing-scenario), inside `greet/`:
 
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
 ```
 
 Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` also needs `.Fs` in
@@ -565,7 +565,7 @@ in `exitcode/`. It depends on nothing else here and needs no capability, so any 
 use it without the generator. It is there from v0.3.0:
 
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path exitcode --name bdd.exitcode
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path exitcode --name bdd.exitcode
 ```
 
 Collect the problems of a run, print them, and return their status from `main`. Nothing in the
