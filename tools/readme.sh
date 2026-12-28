@@ -1,0 +1,112 @@
+#!/bin/sh
+# Runs the README's commands as written, in a new temporary folder, and compares the output it shows
+# with what `blood test` prints. A block is found by the `<!-- readme: NAME -->` line above it. Every
+# `sh` block needs a name that is used here. It installs the release the README names from GitHub,
+# so it needs the network, and `blood` on PATH.
+set -eu
+repo=$(cd "$(dirname "$0")/.." && pwd)
+readme="$repo/README.md"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export XDG_CACHE_HOME="$work/cache"
+
+block() { # block NAME: the lines of the fenced block of that name
+    awk -v mark="<!-- readme: $1 -->" '
+        $0 == mark { want = 1; next }
+        want && /^```/ { if (inside) { found = 1; exit } inside = 1; next }
+        inside { print }
+        END { exit !found }' "$readme" || { echo "README.md has no block named $1" >&2; exit 1; }
+}
+run() { # run NAME: the block's commands, in this shell, so that its `cd` lasts
+    echo "== $1"
+    echo "$1" >>"$work/ran"
+    block "$1" >"$work/$1.sh"
+    . "$work/$1.sh"
+}
+same() { # same NAME FILE: the block is what FILE holds
+    block "$1" | diff -u - "$2" || { echo "README.md: block $1 differs from what ran (+)" >&2; exit 1; }
+}
+
+echo "== quick start"
+cd "$work"
+run quick-add
+block quick-feature >features/greet.feature
+block quick-steps >steps_tests.blood
+block quick-gen >gen.blood
+run quick-test >"$work/out" 2>&1
+tail -n 1 "$work/out" >"$work/last"
+same quick-pass "$work/last"
+
+echo "== walk-through"
+mkdir "$work/walk" && cd "$work/walk"
+run walk-add
+block walk-toolchain >"$work/toolchain"
+sed -i "/^Package {/r $work/toolchain" package.blood
+block walk-main >main.blood
+mkdir features
+block walk-feature >features/greet.feature
+block walk-steps >steps_tests.blood
+block walk-gen >gen.blood
+same sample-feature features/greet.feature
+
+# The sample at the top: the pass, then the same scenario expecting something else.
+run walk-test >"$work/out" 2>&1
+tail -n 1 "$work/out" >"$work/last"
+same sample-pass "$work/last"
+sed -i 's/"hello from greet"/"goodbye"/' features/greet.feature
+blood run greet.gen.main
+status=0
+GREET_BIN="$PWD/../greet-bin" blood test >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 1 ] || { echo "the failing sample exited $status, not 1" >&2; exit 1; }
+same sample-fail "$work/out"
+block walk-feature >features/greet.feature
+blood run greet.gen.main
+run walk-check
+GREET_BIN="$PWD/../greet-bin"
+export GREET_BIN
+# The third line is for example/, where example/demo.sh runs it.
+echo "== tags"
+echo tags >>"$work/ran"
+block tags | grep -v id-cart >"$work/tags.sh"
+. "$work/tags.sh"
+unset GREET_BIN
+
+echo "== a record of a run"
+run record-add
+block record-gen >gen.blood
+block record-collect >collect.blood
+run record-run
+test -s record/record.ndjson
+
+echo "== the generator in a package of its own"
+mkdir "$work/ws" && cd "$work/ws"
+run ws-new
+block ws-workspace >"$work/members"
+sed -i -e "/members: \[\]/r $work/members" -e '/members: \[\]/d' workspace.blood
+run ws-add
+walk="$work/walk/try/greet"
+block walk-main >greet/main.blood
+mkdir greet/features
+block walk-feature >greet/features/greet.feature
+cp "$walk/steps_tests.blood" greet/
+block ws-gen >greetgen/main.blood
+run ws-test
+run child-add
+blood check
+
+echo "== exit codes"
+mkdir "$work/codes" && cd "$work/codes" && git init -q .
+blood new app >/dev/null && cd app
+run exitcode-add
+{ printf 'namespace app\n\n'; block exitcode-main; } >main.blood
+status=0
+blood run app.main >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 80 ] && grep -q '^app: there is no app.toml$' "$work/out" ||
+    { cat "$work/out" >&2; echo "the exit code example exited $status" >&2; exit 1; }
+
+# `repository` is what ci.yml's own steps run. Any other sh block must have run above.
+echo repository >>"$work/ran"
+unrun=$(awk '/^<!-- readme: .* -->$/ { name = $3; next } /^```sh$/ { print name ? name : "(unnamed, line " NR ")" } { name = "" }' "$readme" |
+    grep -vxF -f "$work/ran" || true)
+[ -z "$unrun" ] || { echo "README.md has sh blocks that tools/readme.sh does not run: $unrun" >&2; exit 1; }
+echo "README ok"
