@@ -46,7 +46,7 @@ expect "broken wiring: failing binary tests" "$(grep -c 'assert failed.*\[binary
 echo "== a record of a run"
 mkdir "$work/keep"
 cp gen.blood package.blood features/cart.feature "$work/keep/"
-sed -i 's|^        program: "main()".clone(),$|&\n        record: "record".clone(),|' gen.blood
+sed -i 's|^        program: "main()",$|&\n        record: "record",|' gen.blood
 sed -i 's|test_caps: \[.Process\]|test_caps: [.Process, .Clock]|' package.blood
 sed -i 's|^    test_deps: \[|&Dep { name: "bdd.recorder", caps: [.Fs, .Clock, .Stdio] }, |' package.blood
 cat >>features/cart.feature <<'FEATURE'
@@ -74,7 +74,7 @@ blood run cart.gen.main
 
 echo "== an @after-step hook"
 cp steps_tests.blood "$work/keep/"
-sed -i 's|^        program: "main()".clone(),$|&\n        record: "record".clone(),|' gen.blood
+sed -i 's|^        program: "main()",$|&\n        record: "record",|' gen.blood
 sed -i 's|test_caps: \[.Process\]|test_caps: [.Process, .Clock]|' package.blood
 sed -i 's|^    test_deps: \[|&Dep { name: "bdd.recorder", caps: [.Fs, .Clock, .Stdio] }, |' package.blood
 # The hook attaches what the program printed after every step; no step function calls it. It fails
