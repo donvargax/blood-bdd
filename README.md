@@ -860,14 +860,17 @@ sh example/demo.sh
 ```
 
 `sh tools/readme.sh` runs this README's commands against the released version it names, and
-compares the output shown above.
+compares the output shown above. `sh tools/readme.sh checkout` installs this checkout's `HEAD`
+instead, into a new project outside the repository, and runs the walk-through's scenario there,
+without and then with a record.
 
 ## Releases
 
 GitHub Actions runs three tiers, with Blood 0.0.24 and 0.0.25:
 
-- **A pull request**, on Linux: the check, the lint, the generated files, and the tests that start
-  no process (the fakes) which are tagged smoke or reach a changed file.
+- **A pull request**, on Linux: the check, the lint, the generated files, a new project that
+  installs the change and runs a scenario, and the tests that start no process (the fakes) which
+  are tagged smoke or reach a changed file.
 - **A push to `main`**, on Linux: the same checks and every one of those tests. Where a pull
   request passed on exactly the pushed files, what it ran is not run again.
 - **The same push**, on Linux, macOS and Windows: the parser's conformance and every test, built

@@ -4,22 +4,53 @@
 # `sh` block needs a name that is used here. It installs the release the README names from GitHub,
 # so it needs the network, and `blood` on PATH. A release the README names before it is tagged is
 # taken from this checkout's HEAD in its place, with only the source of each `pkg add` changed.
+#
+# `tools/readme.sh checkout [REV [README]]` installs REV (HEAD) by Git in its place, always, and
+# runs less: the walk-through's project and `blood check`, then the same with a record. The blocks
+# come from REV's README.md, or from README. CI runs it on every change, so that one which works
+# here but not in a project that installs it is caught before it is released.
 set -eu
+mode=${1:-release}
 repo=$(cd "$(dirname "$0")/.." && pwd)
 readme="$repo/README.md"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export XDG_CACHE_HOME="$work/cache"
 
-local_source=
-tag=$(sed -n 's|.*blood pkg add github:donvargax/blood-bdd@\(v[0-9.]*\) .*|\1|p' "$readme" | head -n 1)
-if ! git -C "$repo" rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-    echo "$tag is not tagged yet: installing this checkout's HEAD under that name"
+local_source= # what each `pkg add` installs in place of `...blood-bdd@$from`, when not empty
+bare() { # bare REV: a copy of this repository that `pkg add` can fetch REV from
     git clone -q --bare "$repo" "$work/blood-bdd.git"
-    git -C "$work/blood-bdd.git" tag -f "$tag" "$(git -C "$repo" rev-parse HEAD)" >/dev/null
+    git -C "$work/blood-bdd.git" update-ref refs/heads/readme "$1"
     export BLOOD_PKG_ALLOW_LOCAL=1
-    local_source="file://$work/blood-bdd.git --tag=$tag"
-fi
+}
+case $mode in
+release)
+    from=$(sed -n 's|.*blood pkg add github:donvargax/blood-bdd@\(v[0-9.]*\) .*|\1|p' "$readme" | head -n 1)
+    if ! git -C "$repo" rev-parse -q --verify "refs/tags/$from" >/dev/null; then
+        echo "$from is not tagged yet: installing this checkout's HEAD under that name"
+        bare "$(git -C "$repo" rev-parse HEAD)"
+        git -C "$work/blood-bdd.git" tag -f "$from" readme >/dev/null
+        local_source="file://$work/blood-bdd.git --tag=$from"
+    fi
+    ;;
+checkout)
+    rev=$(git -C "$repo" rev-parse --verify "${2:-HEAD}^{commit}")
+    if [ -n "${3:-}" ]; then
+        readme=$(cd "$(dirname "$3")" && pwd)/$(basename "$3")
+    else
+        git -C "$repo" show "$rev:README.md" >"$work/README.md"
+        readme="$work/README.md"
+    fi
+    echo "installing $rev"
+    bare "$rev"
+    from='[^ ]*'
+    local_source="file://$work/blood-bdd.git --rev=$rev"
+    ;;
+*)
+    echo "usage: tools/readme.sh [checkout [REV [README]]]" >&2
+    exit 80
+    ;;
+esac
 
 block() { # block NAME: the lines of the fenced block of that name
     awk -v mark="<!-- readme: $1 -->" '
@@ -31,7 +62,7 @@ block() { # block NAME: the lines of the fenced block of that name
 localise() { # localise FILE: its `pkg add` lines take the local source, when there is one
     if [ -n "$local_source" ]; then
         # `blood pkg add` wants `--flag=value` for a source that is not on GitHub.
-        sed -i -e "/blood pkg add github:donvargax/{s|github:donvargax/blood-bdd@$tag|$local_source|;s/ --\(path\|name\|caps\) / --\1=/g}" "$1"
+        sed -i -e "/blood pkg add github:donvargax/{s|github:donvargax/blood-bdd@$from|$local_source|;s/ --\(path\|name\|caps\) / --\1=/g}" "$1"
     fi
 }
 run() { # run NAME: the block's commands, in this shell, so that its `cd` lasts
@@ -45,6 +76,52 @@ same() { # same NAME FILE: the block is what FILE holds
     block "$1" | diff -u - "$2" || { echo "README.md: block $1 differs from what ran (+)" >&2; exit 1; }
 }
 
+walk() { # the walk-through's project, ready to test
+    mkdir "$work/walk" && cd "$work/walk"
+    run walk-add
+    # The README says to write your compiler's version.
+    version=$(blood version | awk 'NR == 1 { print $2 }')
+    block walk-toolchain | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/toolchain"
+    sed -i "/^Package {/r $work/toolchain" package.blood
+    block walk-main >main.blood
+    mkdir features
+    block walk-feature >features/greet.feature
+    block walk-steps >steps_tests.blood
+    block walk-gen >gen.blood
+}
+passes_both() { # passes_both NAME: the block's `blood test` ran the scenario under both drivers
+    # In a subshell of its own, and not tested by `||`, which would turn `set -e` off in the block: a
+    # failed build must not leave an older program to be tested.
+    set +e
+    (set -e; run "$1") >"$work/out" 2>&1
+    status=$?
+    set -e
+    cat "$work/out"
+    [ "$status" -eq 0 ] || exit "$status"
+    grep -q ' passed=2 failed=0 skipped=0 refused=0' "$work/out" ||
+        { echo "$1: the scenario did not pass under both drivers" >&2; exit 1; }
+}
+
+if [ "$mode" = checkout ]; then
+    echo "== a fresh project"
+    walk
+    passes_both walk-test
+    run walk-check
+    # A refusal here fails the run at the end, so that the recorded run is shown too.
+    refused=
+    blood check || refused=1
+    echo "== the same, recorded"
+    run record-add
+    block record-gen >gen.blood
+    block record-collect >collect.blood
+    passes_both record-run
+    test -s record/record.ndjson
+    blood check
+    [ -z "$refused" ] || { echo "blood check refused the project without a record, above" >&2; exit 1; }
+    echo "checkout $rev ok"
+    exit 0
+fi
+
 echo "== quick start"
 cd "$work"
 run quick-add
@@ -56,17 +133,7 @@ tail -n 1 "$work/out" >"$work/last"
 same quick-pass "$work/last"
 
 echo "== walk-through"
-mkdir "$work/walk" && cd "$work/walk"
-run walk-add
-# The README says to write your compiler's version.
-version=$(blood version | awk 'NR == 1 { print $2 }')
-block walk-toolchain | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/toolchain"
-sed -i "/^Package {/r $work/toolchain" package.blood
-block walk-main >main.blood
-mkdir features
-block walk-feature >features/greet.feature
-block walk-steps >steps_tests.blood
-block walk-gen >gen.blood
+walk
 same sample-feature features/greet.feature
 
 # The sample at the top: the pass, then the same scenario expecting something else.

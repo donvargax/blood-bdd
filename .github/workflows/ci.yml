@@ -1,6 +1,6 @@
 # Three tiers, all of them here.
-#   Pull request (the ci job): Linux, the checks, then the fake tests tagged smoke and those that
-#     reach a .blood file changed in more than its tags.
+#   Pull request (the ci job): Linux, the checks, a fresh project that installs the commit, then
+#     the fake tests tagged smoke and those that reach a .blood file changed in more than its tags.
 #   Push to main (the ci job): Linux, the checks and every fake test. Where a pull request's run
 #     passed on this very tree, neither the checks nor the tests it ran are run again.
 #   Push to main (the cd job): every test, the built programs and the README, on Linux, macOS and
@@ -105,6 +105,11 @@ jobs:
           blood run tool.main -- --namespace tool --program 'main()' --steps tool/steps_tests.blood --out tool/scenarios_tests.blood --check tool/features
           (cd example && blood run cart.gen.main -- --check)
           blood run greetergen.main -- --check
+      # This commit, installed by Git into a new project outside the checkout: what works inside the
+      # repository can still fail there. Before the tests, so that no receipt is kept without it.
+      - name: A fresh project installs this commit
+        if: steps.receipt.outputs.found != 'true'
+        run: sh tools/readme.sh checkout
       # A pull request: the smoke set, and the tests Blood says reach a changed file (all of them
       # when a manifest or the lock changed). A push: every fake test the receipt does not name.
       - name: Fake tests
