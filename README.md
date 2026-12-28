@@ -340,6 +340,16 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
 | `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
 | `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
+| `start_on(stream, name, cmd, ready, within_ms)` | `start_named` for a program that says it is ready on `stream`: `.Stdout` or `.Stderr`. The empty name is the unnamed child. |
+
+**Ready on stderr.** `start` and `start_named` look for the line on stdout. A server that announces
+itself on stderr needs no shell wrapper with `2>&1`:
+
+```blood
+let line: str = bdd.child.Child.start_on(.Stderr, "", cmd, "listening on ", 10000)?
+```
+
+What was read while waiting stays in that child's `e.stderr`.
 
 **Stopping.** A child is stopped when another is started under its name, and where the `provide`
 closes, after a pass and after a failed step. Its process group is sent `SIGTERM`, so that a program
@@ -374,6 +384,7 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
+- The line is looked for on one stream only, stdout unless `start_on` says otherwise.
 - The line must end in a newline, so a program that buffers its output has to flush it.
 - A child's output is read only while it is being started or asked with `exited` or `exited_named`. A program that writes much more than
   64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` (or

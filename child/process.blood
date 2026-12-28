@@ -17,6 +17,9 @@ pub struct Exited {
 /// How long a child has to exit after SIGTERM before it is killed.
 priv const GRACE_MS: u64 = 5000
 
+/// The stream a child announces that it is ready on.
+pub enum Stream { Stdout, Stderr }
+
 pub service Child {
     /// Starts `cmd` and returns the first line of its stdout that contains `ready`. Fails when the
     /// program cannot be run, when it exits first (the message has its status and stderr), and when
@@ -26,6 +29,9 @@ pub service Child {
     /// `start` for a child of its own under `name`, to run several at once. Only the child started
     /// before under the same name is stopped. The empty name is the unnamed child's.
     fn start_named(name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed }
+    /// `start_named` for a program that says it is ready on `stream`. What is read from stderr
+    /// while waiting stays in `Exited.stderr`. The empty name is the unnamed child's.
+    fn start_on(stream: Stream, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed }
     /// `.None` when the unnamed child is still running after `wait_ms`. Fails when none was started.
     fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed }
     /// `exited` for the child started under `name`.
@@ -41,11 +47,15 @@ pub layer Process: Child needs { std.sys.Process } {
     defer stop_all(move held)
 
     fn start(cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
-        start_in(held, "", cmd, ready, within_ms)?
+        start_in(held, .Stdout, "", cmd, ready, within_ms)?
     }
 
     fn start_named(name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
-        start_in(held, name, cmd, ready, within_ms)?
+        start_in(held, .Stdout, name, cmd, ready, within_ms)?
+    }
+
+    fn start_on(stream: Stream, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str fails { bdd.Failed } {
+        start_in(held, stream, name, cmd, ready, within_ms)?
     }
 
     fn exited(wait_ms: u64) -> Option<Exited> fails { bdd.Failed } {
@@ -58,7 +68,7 @@ pub layer Process: Child needs { std.sys.Process } {
 }
 
 /// `said` is the stderr already read from `child`.
-priv struct Slot { name: str, said: str, child: std.sys.IoChild }
+priv struct Slot { name: str, said: std.bytes.Bytes, child: std.sys.IoChild }
 
 priv struct Held { slots: std.Vec<Slot> }
 
@@ -75,7 +85,7 @@ priv fn take(mut slots: std.Vec<Slot>, name: str) -> Option<Slot> {
     found
 }
 
-priv fn start_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str
+priv fn start_in(held: std.sync.Shared<std.sync.Mutex<Held>>, stream: Stream, name: str, cmd: std.sys.Command, ready: str, within_ms: u64) -> str
     needs { std.sys.Process } fails { bdd.Failed }
 {
     // Stopped outside the lock: it can take the whole grace period.
@@ -91,11 +101,11 @@ priv fn start_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, cmd: st
     } catch {
         std.sys.IoError { kind, .. } => { fail bdd.Failed { msg: "cannot run ${cmd.program}: ${std.text.show(kind)}" } }
     }
-    let waited: Waited = wait_ready(mut child, ready, within_ms)
+    let said: std.bytes.Bytes = std.bytes.Bytes.new()
+    let waited: Waited = wait_ready(mut child, stream, ready, within_ms, mut said)
     // Held whatever happened, so that clean-up stops it and `exited` can be asked.
     std.sync.Shared.with_mutex<Held, ()>(held, |mut h: Held| -> () {
-        let said: str = if waited is .Ended(how) { how.stderr.clone() } else { "".clone() }
-        std.Vec.push_linear(mut h.slots, Slot { name: name.clone(), said: said, child: move child })
+        std.Vec.push_linear(mut h.slots, Slot { name: name.clone(), said: said.clone(), child: move child })
     })
     match waited {
         .Line(line) => line.clone(),
@@ -112,13 +122,8 @@ priv fn exited_in(held: std.sync.Shared<std.sync.Mutex<Held>>, name: str, wait_m
     let seen: Seen = std.sync.Shared.with_mutex<Held, Seen>(held, |mut h: Held| -> Seen {
         let .Some(slot) = take(mut h.slots, name) else { return .Never }
         let Slot { name: n, said, child } = move slot
-        let how: Option<Exited> = ended(mut child, wait_ms)
-        let out: Seen = match how {
-            .Some(e) => {
-                // stderr can be read once: keep it for the next time this is asked.
-                said.push(e.stderr)
-                .Gone(Exited { status: e.status, stderr: said.clone() })
-            }
+        let out: Seen = match ended(mut child, wait_ms, mut said) {
+            .Some(how) => .Gone(how.clone()),
             .None => .Running,
         }
         std.Vec.push_linear(mut h.slots, Slot { name: n, said: said, child: move child })
@@ -175,19 +180,19 @@ priv fn kill_group(signal: str, group: u32, pause: str) -> bool needs { std.sys.
     try { let _ = std.sys.Process.run(cmd)?; true } catch { _ => false }
 }
 
-/// The exit status and the rest of stderr, or `.None` when still running after `wait_ms`.
-priv fn ended(mut child: std.sys.IoChild, wait_ms: u64) -> Option<Exited> {
+/// How the child ended, or `.None` when still running after `wait_ms`. The rest of its stderr is
+/// added to `said`: it can be read only once.
+priv fn ended(mut child: std.sys.IoChild, wait_ms: u64, mut said: std.bytes.Bytes) -> Option<Exited> {
     // `wait_within` also empties the pipes, so a child that writes a lot is not left blocked.
     let status: Option<std.sys.Exit> = try {
         std.sys.IoChild.wait_within(mut child, wait_ms * 1000000)?
     } catch { _ => .None }
     let .Some(code) = status else { return .None }
-    let bytes: std.bytes.Bytes = std.bytes.Bytes.new()
     while true {
-        let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut bytes, 0)? } catch { _ => 0 }
+        let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut said, 0)? } catch { _ => 0 }
         if n == 0 { break }
     }
-    let text: str = try { std.text.from_utf8_slice(bytes.view_of())? } catch { _ => "<not text>".clone() }
+    let text: str = try { std.text.from_utf8_slice(said.view_of())? } catch { _ => "<not text>".clone() }
     if text.len() > 2000 { text = text[text.floor_char_boundary(text.len() - 2000)..text.len()].clone() }
     .Some(Exited { status: code, stderr: text.trim().clone() })
 }
@@ -203,18 +208,29 @@ priv fn line_with(bytes: [u8], ready: str) -> Option<str> {
     .None
 }
 
-priv fn wait_ready(mut child: std.sys.IoChild, ready: str, within_ms: u64) -> Waited {
+/// What is read from stderr on the way is left in `said`.
+priv fn wait_ready(mut child: std.sys.IoChild, stream: Stream, ready: str, within_ms: u64, mut said: std.bytes.Bytes) -> Waited {
     let until: u64 = std.perf.now_ns() + within_ms * 1000000
     let out: std.bytes.Bytes = std.bytes.Bytes.new()
     while true {
         let now: u64 = std.perf.now_ns()
         if now >= until { break }
         // A failure here is the deadline or a broken pipe: either way there is no more to read.
-        let n: u64 = try { std.sys.IoChild.read_stdout_within(mut child, mut out, until - now)? } catch { _ => { break } }
-        if line_with(out.view_of(), ready) is .Some(line) { return .Line(line.clone()) }
+        // Either call also takes in the other pipe, so a child that writes there is not blocked.
+        let n: u64 = try {
+            match stream {
+                .Stdout => std.sys.IoChild.read_stdout_within(mut child, mut out, until - now)?,
+                .Stderr => std.sys.IoChild.read_stderr_within(mut child, mut said, until - now)?,
+            }
+        } catch { _ => { break } }
+        let found: Option<str> = match stream {
+            .Stdout => line_with(out.view_of(), ready),
+            .Stderr => line_with(said.view_of(), ready),
+        }
+        if found is .Some(line) { return .Line(line.clone()) }
         if n == 0 { break }
     }
     // A child that is gone says more than "no line".
-    if ended(mut child, 100) is .Some(how) { return .Ended(how.clone()) }
+    if ended(mut child, 100, mut said) is .Some(how) { return .Ended(how.clone()) }
     .Silent
 }
