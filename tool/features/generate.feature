@@ -339,7 +339,7 @@ Feature: Generating tests from feature files
       | bdd.Record.begin()                                                                   |
       | bdd.Record.passed()                                                                  |
       | provide { bdd.recorder.Recorder("rec", "id_add_01.in-process") } {                            |
-      | bdd.Record.failed(bdd_failure.clone())                                               |
+      | bdd.Record.failed(bdd_failure)                                                       |
       | let bdd_unrecorded: str = bdd.Record.finish()                                        |
       | provide { bdd.recorder.Recorder("rec", "id_add_01.binary") } {                                |
 

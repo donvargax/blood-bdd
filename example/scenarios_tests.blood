@@ -39,7 +39,7 @@ test "ID-CART-01 Adding an item writes the cart file [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -101,7 +101,7 @@ test "ID-CART-02 Showing a cart that was there already [binary]" {
                 let bin: str = program_path()?
                 let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
                 let dir: str = folder.keep()
-                defer std.sys.Fs.remove_tree(dir.clone())?
+                defer std.sys.Fs.remove_tree(dir)?
                 provide { Binary(move dir.clone(), move bin) } {
                     if false { let _ = main() }
                     let bdd_at: str = ""
@@ -159,7 +159,7 @@ test "ID-CART-03-r1 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -215,7 +215,7 @@ test "ID-CART-03-r2 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -271,7 +271,7 @@ test "ID-CART-03-r3 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -327,7 +327,7 @@ test "ID-CART-03-r4 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -383,7 +383,7 @@ test "ID-CART-03-r5 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -439,7 +439,7 @@ test "ID-CART-03-r6 Refused changes leave the cart alone [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -493,7 +493,7 @@ test "ID-CART-04 A damaged cart file is reported [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -547,7 +547,7 @@ test "ID-CART-05 Two commands in a row share the file [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
@@ -601,7 +601,7 @@ test "ID-CART-06 A named cart file is used instead of cart.txt [binary]" {
             let bin: str = program_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
             let dir: str = folder.keep()
-            defer std.sys.Fs.remove_tree(dir.clone())?
+            defer std.sys.Fs.remove_tree(dir)?
             provide { Binary(move dir.clone(), move bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""

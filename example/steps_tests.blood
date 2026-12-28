@@ -95,7 +95,7 @@ pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
 // let bin: str = program_path()?
 // let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("cart")?
 // let dir: str = folder.keep()
-// defer std.sys.Fs.remove_tree(dir.clone())?
+// defer std.sys.Fs.remove_tree(dir)?
 // provide { Binary(move dir.clone(), move bin) }
 // @end
 

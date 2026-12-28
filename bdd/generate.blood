@@ -324,7 +324,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, m
     out.push("let _ = dbg(bdd_failure.clone())\n")
     if recording {
         indent(mut out, depth + 2)
-        out.push("bdd.Record.failed(bdd_failure.clone())\n")
+        out.push("bdd.Record.failed(bdd_failure)\n")
     }
     indent(mut out, depth + 1)
     out.push("}\n")
