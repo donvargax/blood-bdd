@@ -28,14 +28,17 @@ block() { # block NAME: the lines of the fenced block of that name
         inside { print }
         END { exit !found }' "$readme" || { echo "README.md has no block named $1" >&2; exit 1; }
 }
+localise() { # localise FILE: its `pkg add` lines take the local source, when there is one
+    if [ -n "$local_source" ]; then
+        # `blood pkg add` wants `--flag=value` for a source that is not on GitHub.
+        sed -i -e "/blood pkg add github:donvargax/{s|github:donvargax/blood-bdd@$tag|$local_source|;s/ --\(path\|name\|caps\) / --\1=/g}" "$1"
+    fi
+}
 run() { # run NAME: the block's commands, in this shell, so that its `cd` lasts
     echo "== $1"
     echo "$1" >>"$work/ran"
     block "$1" >"$work/$1.sh"
-    if [ -n "$local_source" ]; then
-        # `blood pkg add` wants `--flag=value` for a source that is not on GitHub.
-        sed -i -e "/blood pkg add github:donvargax/{s|github:donvargax/blood-bdd@$tag|$local_source|;s/ --\(path\|name\|caps\) / --\1=/g}" "$work/$1.sh"
-    fi
+    localise "$work/$1.sh"
     . "$work/$1.sh"
 }
 same() { # same NAME FILE: the block is what FILE holds
@@ -110,6 +113,31 @@ block ws-gen >greetgen/main.blood
 run ws-test
 run child-add
 blood check
+
+echo "== several projects in one repository"
+# greet records as "A record of a run" says, and shop is greet under its own names.
+shop() { sed 's/greet/shop/g; s/GREET/SHOP/g'; }
+(cd greet && run record-add)
+blood new shop >/dev/null
+blood new shopgen >/dev/null
+sed -i 's/members: \["greet", "greetgen"\]/members: ["greet", "greetgen", "shop", "shopgen"]/' workspace.blood
+block ws-add | shop >"$work/shop-add.sh"
+block record-add >"$work/shop-record.sh"
+localise "$work/shop-add.sh"
+localise "$work/shop-record.sh"
+. "$work/shop-add.sh"
+(cd shop && . "$work/shop-record.sh")
+block record-gen | sed 's/greet\.gen/greetgen/; s|"\([a-z_]*\.blood\)"|"greet/\1"|; s|"features"|"greet/features"|' >greetgen/main.blood
+block record-collect | sed 's/greet\.collect/greetgen.collect/; s/greet\.gen\./greetgen./' >greetgen/collect.blood
+mkdir shop/features
+for file in main.blood steps_tests.blood features/greet.feature; do shop <"greet/$file" >"shop/$file"; done
+shop <greetgen/main.blood >shopgen/main.blood
+shop <greetgen/collect.blood >shopgen/collect.blood
+run shared-optin
+run shared-run
+test -s record/greet/record.ndjson
+test -s record/shop/record.ndjson
+test ! -e record/record.ndjson
 
 echo "== exit codes"
 mkdir "$work/codes" && cd "$work/codes" && git init -q .

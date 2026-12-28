@@ -680,6 +680,7 @@ Projects that run from one folder, such as the members of a workspace, would wri
 other's `record/`. Opt the whole workspace in once, with an empty file in the folder you generate,
 test and collect from, and generate again:
 
+<!-- readme: shared-optin -->
 ```sh
 touch bdd-record.shared               # commit it
 ```
@@ -687,6 +688,7 @@ touch bdd-record.shared               # commit it
 Nothing is set per project: they can all keep `record: "record"`, and each needs only its own
 namespace (`ns`). With two packages, `greet` and `shop`, each with its own generator:
 
+<!-- readme: shared-run -->
 ```sh
 blood run greetgen.main
 blood run shopgen.main

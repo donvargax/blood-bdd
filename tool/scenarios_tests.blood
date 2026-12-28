@@ -5093,29 +5093,29 @@ fn sc_id_gen_50(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:417: the file \"bdd-record.shared\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:516: the file \"bdd-record.shared\" holds:".clone()
     file_holds("bdd-record.shared".clone(), "shared".clone())
-    bdd_at = "tool/features/generate.feature:421: the file \"rec/newest-run\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:520: the file \"rec/newest-run\" holds:".clone()
     file_holds("rec/newest-run".clone(), "7-100".clone())
-    bdd_at = "tool/features/generate.feature:425: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:524: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/demo.id_add_01.in-process".clone(), "start 1000000000 7-100\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:430: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:529: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/other.id_add_01.binary".clone(), "start 1100000000 7-100\nfinish 1600000000".clone())
-    bdd_at = "tool/features/generate.feature:435: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:534: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:436: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:535: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:437: I collect the record in \"rec\" for the namespace \"other\"".clone()
+    bdd_at = "tool/features/generate.feature:536: I collect the record in \"rec\" for the namespace \"other\"".clone()
     collect_namespace("rec".clone(), "other".clone())
-    bdd_at = "tool/features/generate.feature:438: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:537: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:439: the file \"rec/demo/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:538: the file \"rec/demo/record.ndjson\" has:".clone()
     file_has("rec/demo/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"in-process/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:442: the file \"rec/demo/record.ndjson\" does not have \"binary/features\"".clone()
+    bdd_at = "tool/features/generate.feature:541: the file \"rec/demo/record.ndjson\" does not have \"binary/features\"".clone()
     file_lacks("rec/demo/record.ndjson".clone(), "binary/features".clone())?
-    bdd_at = "tool/features/generate.feature:443: the file \"rec/other/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:542: the file \"rec/other/record.ndjson\" has:".clone()
     file_has("rec/other/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:446: there is no file \"rec/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:545: there is no file \"rec/record.ndjson\"".clone()
     no_such_file("rec/record.ndjson".clone())?
 }
 
@@ -5166,43 +5166,43 @@ fn sc_id_gen_51(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:451: the file \"bdd-record.shared\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:550: the file \"bdd-record.shared\" holds:".clone()
     file_holds("bdd-record.shared".clone(), "shared".clone())
-    bdd_at = "tool/features/generate.feature:455: the file \"rec/newest-run\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:554: the file \"rec/newest-run\" holds:".clone()
     file_holds("rec/newest-run".clone(), "8-200".clone())
-    bdd_at = "tool/features/generate.feature:459: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:558: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/demo.id_add_01.in-process".clone(), "start 1000000000 7-100\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:464: the file \"rec/parts/demo.id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:563: the file \"rec/parts/demo.id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/demo.id_add_01.binary".clone(), "start 9000000000 8-200\nfinish 9500000000".clone())
-    bdd_at = "tool/features/generate.feature:469: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:568: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/other.id_add_01.binary".clone(), "start 1100000000 7-100\nfinish 1600000000".clone())
-    bdd_at = "tool/features/generate.feature:474: the file \"rec/other/record.ndjson\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:573: the file \"rec/other/record.ndjson\" holds:".clone()
     file_holds("rec/other/record.ndjson".clone(), "an earlier run".clone())
-    bdd_at = "tool/features/generate.feature:478: the file \"rec/other/from-run\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:577: the file \"rec/other/from-run\" holds:".clone()
     file_holds("rec/other/from-run".clone(), "7-100".clone())
-    bdd_at = "tool/features/generate.feature:482: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:581: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:483: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:582: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:484: the file \"rec/demo/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:583: the file \"rec/demo/record.ndjson\" has:".clone()
     file_has("rec/demo/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:487: the file \"rec/demo/record.ndjson\" does not have \"in-process/features\"".clone()
+    bdd_at = "tool/features/generate.feature:586: the file \"rec/demo/record.ndjson\" does not have \"in-process/features\"".clone()
     file_lacks("rec/demo/record.ndjson".clone(), "in-process/features".clone())?
-    bdd_at = "tool/features/generate.feature:488: I collect the record in \"rec\" for the namespace \"other\"".clone()
+    bdd_at = "tool/features/generate.feature:587: I collect the record in \"rec\" for the namespace \"other\"".clone()
     collect_namespace("rec".clone(), "other".clone())
-    bdd_at = "tool/features/generate.feature:489: the exit status is 82".clone()
+    bdd_at = "tool/features/generate.feature:588: the exit status is 82".clone()
     exit_status(82)?
-    bdd_at = "tool/features/generate.feature:490: there is no file \"rec/other/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:589: there is no file \"rec/other/record.ndjson\"".clone()
     no_such_file("rec/other/record.ndjson".clone())?
-    bdd_at = "tool/features/generate.feature:491: there is no file \"rec/parts/other.id_add_01.binary\"".clone()
+    bdd_at = "tool/features/generate.feature:590: there is no file \"rec/parts/other.id_add_01.binary\"".clone()
     no_such_file("rec/parts/other.id_add_01.binary".clone())?
-    bdd_at = "tool/features/generate.feature:492: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:591: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:493: the exit status is 82".clone()
+    bdd_at = "tool/features/generate.feature:592: the exit status is 82".clone()
     exit_status(82)?
-    bdd_at = "tool/features/generate.feature:494: the file \"rec/demo/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:593: the file \"rec/demo/record.ndjson\" has:".clone()
     file_has("rec/demo/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:497: there is no file \"rec/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:596: there is no file \"rec/record.ndjson\"".clone()
     no_such_file("rec/record.ndjson".clone())?
 }
 
@@ -5253,43 +5253,43 @@ fn sc_id_gen_52(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:502: the file \"bdd-record.shared\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:601: the file \"bdd-record.shared\" holds:".clone()
     file_holds("bdd-record.shared".clone(), "shared".clone())
-    bdd_at = "tool/features/generate.feature:506: the file \"rec/newest-run\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:605: the file \"rec/newest-run\" holds:".clone()
     file_holds("rec/newest-run".clone(), "8-200".clone())
-    bdd_at = "tool/features/generate.feature:510: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:609: the file \"rec/parts/demo.id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/demo.id_add_01.in-process".clone(), "start 1000000000 7-100\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:515: the file \"rec/parts/demo.id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:614: the file \"rec/parts/demo.id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/demo.id_add_01.binary".clone(), "start 9000000000 8-200\nfinish 9500000000".clone())
-    bdd_at = "tool/features/generate.feature:520: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:619: the file \"rec/parts/other.id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/other.id_add_01.binary".clone(), "start 1100000000 7-100\nfinish 1600000000".clone())
-    bdd_at = "tool/features/generate.feature:525: the file \"rec/other/record.ndjson\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:624: the file \"rec/other/record.ndjson\" holds:".clone()
     file_holds("rec/other/record.ndjson".clone(), "an earlier run".clone())
-    bdd_at = "tool/features/generate.feature:529: the file \"rec/other/from-run\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:628: the file \"rec/other/from-run\" holds:".clone()
     file_holds("rec/other/from-run".clone(), "7-100".clone())
-    bdd_at = "tool/features/generate.feature:533: I collect the record in \"rec\" for the namespace \"other\"".clone()
+    bdd_at = "tool/features/generate.feature:632: I collect the record in \"rec\" for the namespace \"other\"".clone()
     collect_namespace("rec".clone(), "other".clone())
-    bdd_at = "tool/features/generate.feature:534: the exit status is 82".clone()
+    bdd_at = "tool/features/generate.feature:633: the exit status is 82".clone()
     exit_status(82)?
-    bdd_at = "tool/features/generate.feature:535: there is no file \"rec/other/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:634: there is no file \"rec/other/record.ndjson\"".clone()
     no_such_file("rec/other/record.ndjson".clone())?
-    bdd_at = "tool/features/generate.feature:536: there is no file \"rec/parts/other.id_add_01.binary\"".clone()
+    bdd_at = "tool/features/generate.feature:635: there is no file \"rec/parts/other.id_add_01.binary\"".clone()
     no_such_file("rec/parts/other.id_add_01.binary".clone())?
-    bdd_at = "tool/features/generate.feature:537: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:636: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:538: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:637: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:539: the file \"rec/demo/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:638: the file \"rec/demo/record.ndjson\" has:".clone()
     file_has("rec/demo/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:542: the file \"rec/demo/record.ndjson\" does not have \"in-process/features\"".clone()
+    bdd_at = "tool/features/generate.feature:641: the file \"rec/demo/record.ndjson\" does not have \"in-process/features\"".clone()
     file_lacks("rec/demo/record.ndjson".clone(), "in-process/features".clone())?
-    bdd_at = "tool/features/generate.feature:543: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:642: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:544: the exit status is 82".clone()
+    bdd_at = "tool/features/generate.feature:643: the exit status is 82".clone()
     exit_status(82)?
-    bdd_at = "tool/features/generate.feature:545: the file \"rec/demo/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:644: the file \"rec/demo/record.ndjson\" has:".clone()
     file_has("rec/demo/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:548: there is no file \"rec/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:647: there is no file \"rec/record.ndjson\"".clone()
     no_such_file("rec/record.ndjson".clone())?
 }
 
@@ -5340,17 +5340,17 @@ fn sc_id_gen_53(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:553: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:652: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/id_add_01.in-process".clone(), "start 1000000000\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:558: the file \"rec/parts/id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:657: the file \"rec/parts/id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/id_add_01.binary".clone(), "start 9000000000\nfinish 9500000000".clone())
-    bdd_at = "tool/features/generate.feature:563: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:662: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:564: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:663: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:565: the file \"rec/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:664: the file \"rec/record.ndjson\" has:".clone()
     file_has("rec/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"in-process/features/a.feature\"".clone()], ["\"uri\":\"binary/features/a.feature\"".clone()]])?
-    bdd_at = "tool/features/generate.feature:569: there is no file \"rec/demo/record.ndjson\"".clone()
+    bdd_at = "tool/features/generate.feature:668: there is no file \"rec/demo/record.ndjson\"".clone()
     no_such_file("rec/demo/record.ndjson".clone())?
 }
 
@@ -5401,13 +5401,13 @@ fn sc_id_gen_54(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:574: the file \"bdd-record.shared\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:673: the file \"bdd-record.shared\" holds:".clone()
     file_holds("bdd-record.shared".clone(), "shared".clone())
-    bdd_at = "tool/features/generate.feature:578: I generate recording to \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:677: I generate recording to \"rec\"".clone()
     generate_recording("rec".clone())
-    bdd_at = "tool/features/generate.feature:579: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:678: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:580: the generated file contains:".clone()
+    bdd_at = "tool/features/generate.feature:679: the generated file contains:".clone()
     output_contains([["line".clone()], ["provide { bdd.recorder.Recorder(\"rec\".clone(), \"demo.id_add_01.binary\".clone()) } {".clone()]])?
 }
 
