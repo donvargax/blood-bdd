@@ -64,6 +64,24 @@ jobs:
         run: blood pkg update
       - run: blood pkg fetch
       - run: blood check
+      # Lint exits 1 for warnings, which are shown and don't fail the run yet. Any other failure does.
+      - name: Lint
+        run: |
+          rc=0
+          blood lint || rc=$?
+          if [ "$rc" -eq 1 ]; then echo "::warning::blood lint has warnings: see the Lint step's log"; else exit "$rc"; fi
+      # What the change made worse than the pull request's base, or than main before the push.
+      # One leg is enough: bandage reads the source and needs no compiler.
+      - name: Audit
+        if: matrix.blood == '0.0.24'
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
+        run: |
+          tgz="$RUNNER_TEMP/bandage.tar.gz"
+          curl -sSfL -o "$tgz" https://github.com/anveld-dev/bandage/releases/download/v0.2.1/bandage-linux-x86_64.tar.gz
+          echo "92348da06fc14528dc875fb6c1228c603b8c05235d4ddd63274ee32e7fdd3328  $tgz" | sha256sum -c -
+          tar -xzf "$tgz" -C "$RUNNER_TEMP" bandage
+          "$RUNNER_TEMP/bandage" audit --base "$BASE" --format github
       - name: Generated files are current
         run: |
           blood run tool.main -- --namespace tool --program 'main()' --steps tool/steps_tests.blood --out tool/scenarios_tests.blood --check tool/features

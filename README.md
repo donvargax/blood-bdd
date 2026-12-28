@@ -865,9 +865,20 @@ compares the output shown above.
 ## Releases
 
 Every push to `main` and every pull request runs the whole of the above in GitHub Actions on Linux,
-with Blood 0.0.24 and 0.0.25: the check, the generated files, the parser's conformance, the tests,
-the demo and this README's commands. A push to `main` that passes is released by the same run, if its commits call for it.
+with Blood 0.0.24 and 0.0.25: the check, the lint, the generated files, the parser's conformance,
+the tests, the demo and this README's commands. A push to `main` that passes is released by the same run, if its commits call for it.
 Nobody tags by hand.
+
+Lint warnings from `blood lint` are shown in the run and don't fail it. The same run also has
+[bandage](https://github.com/anveld-dev/bandage) 0.2.1 report what a change made worse, against the
+pull request's base or `main` as it was before the push. It runs with bandage's default rules, so
+only its errors fail the run. To see the same here:
+
+<!-- readme: repository -->
+```sh
+blood lint
+bandage audit --base origin/main
+```
 
 The commit subjects since the last tag choose the version, so write them as
 [Conventional Commits](https://www.conventionalcommits.org/):
