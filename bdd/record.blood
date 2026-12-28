@@ -37,7 +37,7 @@ pub layer NoRecord: Record {
     fn begin() {}
     fn passed() {}
     fn failed(message: str) {}
-    fn finish() -> str { "".clone() }
+    fn finish() -> str { "" }
 }
 
 /// Where a test writes its events, and where `collect` looks for them.
@@ -56,14 +56,14 @@ priv struct StepRun {
 
 priv struct CaseRun { run: str, start: i64, last: i64, finished: bool, steps: Vec<StepRun> }
 
-priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { _ => 0 } }
+priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }
 
-priv fn time(field: str) -> i64 { try { std.num.parse_i64(field)? } catch { _ => 0 } }
+priv fn time(field: str) -> i64 { try { std.num.parse_i64(field)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }
 
 priv fn text_of(field: str) -> str {
     let bytes: Vec<u8> = try { std.enc.base64_decode_vec(std.bytes.of_str(field).view_of(), std.enc.Base64.Standard)? }
         catch { std.Malformed { .. } => Vec.new<u8>() }
-    std.bytes.to_str(bytes.view_of()) ?? "".clone()
+    std.bytes.to_str(bytes.view_of()) ?? ""
 }
 
 priv fn read_part(source: str, count: u64) -> CaseRun {
@@ -71,7 +71,7 @@ priv fn read_part(source: str, count: u64) -> CaseRun {
     for _i in 0..count {
         steps.push(StepRun { begun: .None, ended: .None, failure: .None, attached: Vec.new<Attached>() })
     }
-    let run: CaseRun = CaseRun { run: "".clone(), start: 0, last: 0, finished: false, steps }
+    let run: CaseRun = CaseRun { run: "", start: 0, last: 0, finished: false, steps }
     for line in source.lines() {
         let f: Vec<str> = std.text.split(line, " ")
         if f.len() < 2 { continue }
@@ -110,7 +110,7 @@ priv fn stamp(ns: i64) -> str {
 priv struct Total { start: i64, end: i64, success: bool, hooked: bool }
 
 priv fn step_finished(run_id: str, step_id: str, status: str, message: str, took: i64, at: i64) -> str {
-    let why: str = if message.is_empty() { "".clone() } else { ",\"message\":${json(message)}" }
+    let why: str = if message.is_empty() { "" } else { ",\"message\":${json(message)}" }
     "{\"testStepFinished\":{\"testCaseStartedId\":${json(run_id)},\"testStepId\":${json(step_id)},\"testStepResult\":{\"status\":\"$status\"$why,\"duration\":${stamp(took)}},\"timestamp\":${stamp(at)}}}"
 }
 
@@ -148,15 +148,15 @@ priv fn case_messages(case: Case, driver: str, prefix: str, run: CaseRun, mut to
         for a in run.steps[i].attached {
             out.push("{\"attachment\":{\"testCaseStartedId\":${json(run_id)},\"testStepId\":${json(ids[i])},\"fileName\":${json(a.name)},\"mediaType\":${json(a.media_type)},\"contentEncoding\":\"BASE64\",\"body\":${json(a.body)},\"timestamp\":${stamp(a.at)}}}")
         }
-        let status: str = "PASSED".clone()
-        let message: str = "".clone()
-        if !(run.steps[i].begun is .Some(_)) { status = "SKIPPED".clone() }
+        let status: str = "PASSED"
+        let message: str = ""
+        if !(run.steps[i].begun is .Some(_)) { status = "SKIPPED" }
         else if run.steps[i].failure is .Some(why) {
-            status = "FAILED".clone()
+            status = "FAILED"
             message = why.clone()
         } else if !(run.steps[i].ended is .Some(_)) {
-            status = "FAILED".clone()
-            message = "the test ended during this step".clone()
+            status = "FAILED"
+            message = "the test ended during this step"
         }
         out.push(step_finished(run_id, ids[i], status, message, ended - began, ended))
     }
@@ -170,10 +170,10 @@ priv fn case_messages(case: Case, driver: str, prefix: str, run: CaseRun, mut to
 
 priv fn os_name() -> str {
     match std.os.target() {
-        .Linux => "linux".clone(),
-        .MacOs => "macos".clone(),
-        .Windows => "windows".clone(),
-        .Wasm => "wasm".clone(),
+        .Linux => "linux",
+        .MacOs => "macos",
+        .Windows => "windows",
+        .Wasm => "wasm",
     }
 }
 
@@ -184,45 +184,58 @@ priv fn part_name(case: Case, driver: str) -> str {
 
 /// What a file holds, or empty when there is none.
 priv fn text_in(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    if !std.sys.Fs.exists(path)? { return "".clone() }
+    if !std.sys.Fs.exists(path)? { return "" }
     std.sys.Fs.read_text(path)?
 }
 
 /// The messages of a record, or `.None` when no scenario left a part; `used` gets the parts read. A part of another run than `only_run`, unless that is
 /// empty, is read and not recorded. Each driver gets the feature
 /// files to itself, under `DRIVER/path`: a viewer shows one result for a scenario of a document.
-priv fn messages(project: Project, cases: Vec<Case>, only_run: str, mut used: Vec<str>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+priv fn messages(project: Project, read: Read, only_run: str, mut used: Vec<str>) -> Option<Vec<str>> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let documents: Vec<str> = Vec.new<str>()
     let runs: Vec<str> = Vec.new<str>()
     let total: Total = Total { start: 0, end: 0, success: true, hooked: false }
     for driver in names_of(project.only) {
-        let paths: Vec<str> = Vec.new<str>()
-        for case in cases { add_once(mut paths, case.path) }
-        for path in paths {
-            let uri: str = "$driver/$path"
-            let prefix: str = "$driver:$path:"
+        for feature in read.features {
+            let uri: str = "$driver/${feature.path}"
+            let prefix: str = "$driver:${feature.path}:"
             let pickles: Vec<str> = Vec.new<str>()
-            for case in cases {
-                if case.path != path || !case.drivers.contains(driver) { continue }
-                let part: str = part_path(project.record, part_name(case, driver))
-                if !std.sys.Fs.exists(part)? { continue }
-                used.push(part.clone())
-                let run: CaseRun = read_part(std.sys.Fs.read_text(part)?, case.pickle.steps.len())
-                if !only_run.is_empty() && run.run != only_run { continue }
-                let pickle: gherkin.Pickle = case.pickle.clone()
-                pickle.tags.push(gherkin.PickleTag { ast_node_id: pickle.ast_node_ids[0].clone(), name: "@$driver" })
-                pickles.push(gherkin.pickle_json(pickle, uri, prefix))
+            for case in read.cases {
+                if case.path != feature.path || !case.drivers.contains(driver) { continue }
+                let .Some(run) = take_part(project.record, case, driver, only_run, mut used)? else { continue }
+                pickles.push(pickle_message(case.pickle, driver, uri, prefix))
                 case_messages(case, driver, prefix, run, mut total, mut runs)
             }
             if pickles.is_empty() { continue }
-            let source: str = std.sys.Fs.read_text(path)?
-            documents.push("{\"source\":{\"uri\":${json(uri)},\"data\":${json(source)},\"mediaType\":\"text/x.cucumber.gherkin+plain\"}}")
-            // It parsed when the cases were read.
-            try { documents.push(gherkin.document_json(gherkin.parse(source)?, uri, prefix)) } catch { gherkin.Invalid { .. } => {} }
+            documents.push("{\"source\":{\"uri\":${json(uri)},\"data\":${json(feature.source)},\"mediaType\":\"text/x.cucumber.gherkin+plain\"}}")
+            documents.push(gherkin.document_json(feature.document, uri, prefix))
             for p in pickles { documents.push(p.clone()) }
         }
     }
     if runs.is_empty() { return .None }
+    .Some(envelope(documents, runs, total))
+}
+
+/// What a case's test wrote under one driver, or `.None` when it left no part or one of another
+/// run than `only_run`. A part that is there goes into `used` either way.
+priv fn take_part(dir: str, case: Case, driver: str, only_run: str, mut used: Vec<str>) -> Option<CaseRun> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let part: str = part_path(dir, part_name(case, driver))
+    if !std.sys.Fs.exists(part)? { return .None }
+    used.push(part.clone())
+    let run: CaseRun = read_part(std.sys.Fs.read_text(part)?, case.pickle.steps.len())
+    if !only_run.is_empty() && run.run != only_run { return .None }
+    .Some(run)
+}
+
+/// A scenario as the driver that ran it: its document's uri, and a tag with the driver's name.
+priv fn pickle_message(source: gherkin.Pickle, driver: str, uri: str, prefix: str) -> str {
+    let pickle: gherkin.Pickle = source.clone()
+    pickle.tags.push(gherkin.PickleTag { ast_node_id: pickle.ast_node_ids[0].clone(), name: "@$driver" })
+    gherkin.pickle_json(pickle, uri, prefix)
+}
+
+/// The whole record around what the documents and the test cases said.
+priv fn envelope(documents: Vec<str>, runs: Vec<str>, total: Total) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
     out.push("{\"meta\":{\"protocolVersion\":\"35.0.0\",\"implementation\":{\"name\":\"blood-bdd\"},\"cpu\":{\"name\":\"unknown\"},\"os\":{\"name\":\"${os_name()}\"},\"runtime\":{\"name\":\"Blood\"}}}")
     for line in documents { out.push(line.clone()) }
@@ -232,7 +245,7 @@ priv fn messages(project: Project, cases: Vec<Case>, only_run: str, mut used: Ve
     }
     for line in runs { out.push(line.clone()) }
     out.push("{\"testRunFinished\":{\"testRunStartedId\":\"run\",\"success\":${total.success},\"timestamp\":${stamp(total.end)}}}")
-    .Some(out)
+    out
 }
 
 /// Writes `record.ndjson` in `project.record` from the parts there, and removes the parts it
@@ -245,34 +258,7 @@ priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys
         problems.push(bdd.exitcode.problem("record.unset", "no record folder is set",
             "Set record in bdd.Project.", bdd.exitcode.USAGE))
     } else {
-        try {
-            let read: Read = read_project(project)?
-            let used: Vec<str> = Vec.new<str>()
-            let own: str = std.path.join(project.record, project.ns)
-            let from: str = std.path.join(own, "from-run")
-            let newest: str = "".clone()
-            if read.shared {
-                out = std.path.join(own, "record.ndjson")
-                newest = text_in(newest_run_path(project.record))?
-            }
-            if messages(project, read.cases, newest, mut used)? is .Some(lines) {
-                if read.shared {
-                    std.sys.Fs.make_dir_all(own)?
-                    std.sys.write_text(from, newest)?
-                }
-                std.sys.write_text(out, "${std.text.join(lines, "\n")}\n")?
-                // Only these: the folder may hold files of others.
-                for part in used { std.sys.Fs.remove(part)? }
-            } else {
-                if read.shared {
-                    // Parts of earlier runs only, and perhaps the record of one.
-                    for part in used { std.sys.Fs.remove(part)? }
-                    if std.sys.Fs.exists(out)? && text_in(from)? != newest { std.sys.Fs.remove(out)? }
-                }
-                problems.push(bdd.exitcode.about(move bdd.exitcode.problem("record.empty", "nothing was recorded in ${project.record}",
-                    "Generate, then run blood test from this folder.", bdd.exitcode.REQUIREMENT), bdd.exitcode.text("file", project.record)))
-            }
-        } catch {
+        try { collect(project, mut out, mut problems)? } catch {
             Refused { problems: found } => { for p in found { problems.push(p.clone()) } }
             std.sys.IoError { path, kind } => { problems.push(io_problem(path, kind)) }
             std.Malformed { .. } => { problems.push(not_utf8(project.record)) }
@@ -284,4 +270,35 @@ priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys
         keys.push(bdd.exitcode.text("mode", "collect"))
     }
     report(keys.view_of(), problems.view_of(), as_json)
+}
+
+/// `collect_reporting` once there is a record folder. `out` becomes the namespace's record where
+/// the folder is shared.
+priv fn collect(project: Project, mut out: str, mut problems: Vec<bdd.exitcode.Problem>) needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
+    let read: Read = read_project(project)?
+    let used: Vec<str> = Vec.new<str>()
+    let own: str = std.path.join(project.record, project.ns)
+    let from: str = std.path.join(own, "from-run")
+    let newest: str = ""
+    if read.shared {
+        out = std.path.join(own, "record.ndjson")
+        newest = text_in(newest_run_path(project.record))?
+    }
+    if messages(project, read, newest, mut used)? is .Some(lines) {
+        if read.shared {
+            std.sys.Fs.make_dir_all(own)?
+            std.sys.write_text(from, newest)?
+        }
+        std.sys.write_text(out, "${std.text.join(lines, "\n")}\n")?
+        // Only these: the folder may hold files of others.
+        for part in used { std.sys.Fs.remove(part)? }
+    } else {
+        if read.shared {
+            // Parts of earlier runs only, and perhaps the record of one.
+            for part in used { std.sys.Fs.remove(part)? }
+            if std.sys.Fs.exists(out)? && text_in(from)? != newest { std.sys.Fs.remove(out)? }
+        }
+        problems.push(bdd.exitcode.about(move bdd.exitcode.problem("record.empty", "nothing was recorded in ${project.record}",
+            "Generate, then run blood test from this folder.", bdd.exitcode.REQUIREMENT), bdd.exitcode.text("file", project.record)))
+    }
 }

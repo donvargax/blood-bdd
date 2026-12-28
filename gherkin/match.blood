@@ -42,20 +42,20 @@ priv fn step_words_of(d: Dialect) -> Vec<str> {
 
 /// A keyword listed under more than one kind (`* ` always is) has no one kind.
 fn Dialect.keyword_type(d: Dialect, word: str) -> str {
-    let found: str = "".clone()
+    let found: str = ""
     let n: u64 = 0
     for key in ["given", "when", "then", "and", "but"] {
         if !keywords_of(d, key).contains(word) { continue }
-        let kind: str = if key == "given" { "Context".clone() }
-            else if key == "when" { "Action".clone() }
-            else if key == "then" { "Outcome".clone() }
-            else { "Conjunction".clone() }
+        let kind: str = if key == "given" { "Context" }
+            else if key == "when" { "Action" }
+            else if key == "then" { "Outcome" }
+            else { "Conjunction" }
         if kind != found {
             found = kind
             n = n + 1
         }
     }
-    if n == 1 { found } else { "Unknown".clone() }
+    if n == 1 { found } else { "Unknown" }
 }
 
 priv fn dialect(language: str) -> Option<Dialect> {
@@ -120,9 +120,9 @@ priv fn token(kind: Kind, line: u64, index: u64) -> Token {
     Token {
         kind,
         location: Location { line, column: index + 1 },
-        keyword: "".clone(),
-        keyword_type: "".clone(),
-        text: "".clone(),
+        keyword: "",
+        keyword_type: "",
+        text: "",
         items: Vec.new<Span>(),
     }
 }
@@ -167,7 +167,7 @@ priv fn tags(mut p: Parser, line: Line, rest: str) -> Token {
         if name.contains(" ") || name.contains("\t") || name.contains("\r") {
             p.errors.push(ParseError {
                 location: Location { line: line.number, column },
-                message: "A tag may not contain whitespace".clone(),
+                message: "A tag may not contain whitespace",
             })
             break
         }
@@ -179,7 +179,7 @@ priv fn tags(mut p: Parser, line: Line, rest: str) -> Token {
 
 priv fn table_row(line: Line, rest: str) -> Token {
     let t: Token = token(.TableRow, line.number, line.indent)
-    let cell: str = "".clone()
+    let cell: str = ""
     let start: u64 = line.indent + 2
     let col: u64 = start
     let escaped: bool = false
@@ -196,19 +196,19 @@ priv fn table_row(line: Line, rest: str) -> Token {
             escaped = true
         } else if c == '|' {
             let lead: u64 = 0
-            let kept: str = "".clone()
-            let tail: str = "".clone()
+            let kept: str = ""
+            let tail: str = ""
             for x in cell.chars() {
                 if x != '\n' && is_space(x) {
                     if kept.is_empty() { lead = lead + 1 } else { std.text.push_char(mut tail, x) }
                 } else {
                     kept.push(tail)
-                    tail = "".clone()
+                    tail = ""
                     std.text.push_char(mut kept, x)
                 }
             }
             t.items.push(Span { column: start + lead, text: kept })
-            cell = "".clone()
+            cell = ""
             start = col + 1
         } else {
             std.text.push_char(mut cell, c)
@@ -256,11 +256,11 @@ priv fn match_line(mut p: Parser, kind: Kind, line: Line) -> Option<Token> {
             let t: Token = token(kind, line.number, line.indent)
             if open {
                 t.keyword = p.separator.clone()
-                p.separator = "".clone()
+                p.separator = ""
                 p.remove_indent = 0
             } else {
-                if rest.starts_with("\"\"\"") { p.separator = "\"\"\"".clone() }
-                else if rest.starts_with("```") { p.separator = "```".clone() }
+                if rest.starts_with("\"\"\"") { p.separator = "\"\"\"" }
+                else if rest.starts_with("```") { p.separator = "```" }
                 else { return .None }
                 p.remove_indent = line.indent
                 t.keyword = p.separator.clone()

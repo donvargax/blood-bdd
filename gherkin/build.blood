@@ -74,7 +74,7 @@ fn Node.node(n: Node, rule: RuleKind) -> Node {
 
 fn Node.description(n: Node) -> str {
     for item in n.items { if item is .Description(d) { return d.clone() } }
-    "".clone()
+    ""
 }
 
 fn Node.steps(n: Node) -> Vec<Step> {
@@ -120,7 +120,7 @@ priv fn rows_of(mut p: Parser, n: Node) -> Vec<TableRow> {
         if rows[i].cells.len() != rows[0].cells.len() {
             p.errors.push(ParseError {
                 location: rows[i].location.clone(),
-                message: "inconsistent cell count within the table".clone(),
+                message: "inconsistent cell count within the table",
             })
             break
         }
@@ -129,7 +129,7 @@ priv fn rows_of(mut p: Parser, n: Node) -> Vec<TableRow> {
 }
 
 /// What a rule without its title line becomes: nothing. Only a source with errors has one.
-priv fn nothing() -> Item { .Description("".clone()) }
+priv fn nothing() -> Item { .Description("") }
 
 priv fn transform(mut p: Parser, node: Node) -> Item {
     match node.rule {

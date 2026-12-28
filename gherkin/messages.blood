@@ -203,7 +203,7 @@ priv fn Out.children(mut o: Out, children: [Child]) {
 }
 
 pub fn document_json(d: Document, uri: str, prefix: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false, prefix: prefix.clone() }
+    let o: Out = Out { text: "", sep: false, prefix: prefix.clone() }
     o.open("{")
     o.key("gherkinDocument")
     o.open("{")
@@ -258,7 +258,7 @@ priv fn Out.table(mut o: Out, rows: Vec<Vec<str>>, index: u64) {
 }
 
 pub fn pickle_json(p: Pickle, uri: str, prefix: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false, prefix: prefix.clone() }
+    let o: Out = Out { text: "", sep: false, prefix: prefix.clone() }
     o.open("{")
     o.key("pickle")
     o.open("{")
@@ -312,7 +312,7 @@ pub fn pickle_json(p: Pickle, uri: str, prefix: str) -> str {
 }
 
 pub fn error_json(e: ParseError, uri: str) -> str {
-    let o: Out = Out { text: "".clone(), sep: false, prefix: "".clone() }
+    let o: Out = Out { text: "", sep: false, prefix: "" }
     o.open("{")
     o.key("parseError")
     o.open("{")

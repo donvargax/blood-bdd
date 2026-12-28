@@ -65,7 +65,7 @@ pub fn apply(c: Cart, change: Change) -> Result<Cart, Refusal> {
 
 /// The stored form: one `name qty` line per item held.
 pub fn render(c: Cart) -> str {
-    let out: str = "".clone()
+    let out: str = ""
     for s in [Sku.Apple, Sku.Pear, Sku.Bread] {
         if c.qty(s) > 0 { out.push("${s.name()} ${c.qty(s)}\n") }
     }
@@ -78,7 +78,7 @@ pub fn parse(text: str) -> Option<Cart> {
         let words = line.split(" ")
         if words.len() != 2 { return .None }
         let .Some(sku) = sku_from(words[0]) else { return .None }
-        let n: u64 = try { std.num.parse_u64(words[1])? } catch { _ => { return .None } }
+        let n: u64 = try { std.num.parse_u64(words[1])? } catch { std.Malformed { .. } => { return .None }, std.Overflow { .. } => { return .None } }
         if n == 0 || n > LIMIT || c.qty(sku) != 0 { return .None }
         c = c.with(sku, n)
     }

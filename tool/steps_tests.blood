@@ -20,7 +20,7 @@ pub service Driver {
 priv struct Seen { status: u64, out: str, err: str }
 
 priv fn new_seen() -> std.sync.Shared<std.sync.Mutex<Seen>> {
-    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, out: "".clone(), err: "".clone() })
+    std.sync.Shared.new_mutex<Seen>(Seen { status: 999, out: "", err: "" })
 }
 
 priv fn keep(c: std.sync.Shared<std.sync.Mutex<Seen>>, status: u64, out: str, err: str) {
@@ -42,8 +42,8 @@ priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
 /// The folder `name` is in, `.` for a bare name.
 priv fn folder_of(name: str) -> str {
     let parts: Vec<str> = name.split("/")
-    if parts.len() < 2 { return ".".clone() }
-    let _ = try { parts.pop()? } catch { _ => "".clone() }
+    if parts.len() < 2 { return "." }
+    let _ = parts.pop() ?? ""
     std.text.join(parts, "/")
 }
 
@@ -81,22 +81,22 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
     fn spoil(name: str) {
         try { std.sys.write_text(name, SPOILT[0..SPOILT.len()].clone())? } catch { _ => { let _ = dbg("cannot write $name") } }
     }
-    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>".clone() } }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
+    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { std.sys.IoError { .. } => false } }
     fn generator(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
         std.sys.Stdio.CaptureControl.clear_stdout()
         let status: u8 = bdd.cli(args.view_of())
-        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
-        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, status.to_u64(), out, err)
     }
     fn collector(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
         std.sys.Stdio.CaptureControl.clear_stdout()
         let status: u8 = bdd.collect_cli(args.view_of())
-        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>".clone() }
-        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>".clone() }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, status.to_u64(), out, err)
     }
     fn status() -> u64 { kept_status(last) }
@@ -122,9 +122,9 @@ pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver ne
         try { std.sys.Fs.symlink("/proc/self/mem", std.path.join(dir, name))? } catch { _ => { let _ = dbg("cannot link $name") } }
     }
     fn read_file(name: str) -> str {
-        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>".clone() }
+        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" }
     }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { _ => false } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => false } }
     fn generator(args: Vec<str>) {
         let cmd: std.sys.Command = std.sys.command(bin)
         for a in args { cmd.args.push(a.clone()) }
@@ -152,14 +152,14 @@ pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver ne
 
 pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
     let .Some(path) = std.sys.Env.var("BDD_BIN") else {
-        fail bdd.Failed { msg: "BDD_BIN is not set: build tool.main and name it".clone() }
+        fail bdd.Failed { msg: "BDD_BIN is not set: build tool.main and name it" }
     }
     path
 }
 
 pub fn collector_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
     let .Some(path) = std.sys.Env.var("BDD_COLLECT_BIN") else {
-        fail bdd.Failed { msg: "BDD_COLLECT_BIN is not set: build tool.collect.main and name it".clone() }
+        fail bdd.Failed { msg: "BDD_COLLECT_BIN is not set: build tool.collect.main and name it" }
     }
     path
 }
@@ -228,7 +228,7 @@ pub fn i_have_generated() needs { Driver } fails { bdd.Failed } {
 /// @step I check
 pub fn i_check() needs { Driver } {
     let args: Vec<str> = flags()
-    args.push("--check".clone())
+    args.push("--check")
     Driver.generator(args)
 }
 
@@ -254,14 +254,14 @@ pub fn generate_without_entry() needs { Driver } {
 /// @step I check with no program entry
 pub fn check_without_entry() needs { Driver } {
     let args: Vec<str> = flags_without_program()
-    args.push("--check".clone())
+    args.push("--check")
     Driver.generator(args)
 }
 
 priv fn running_only(move args: Vec<str>, driver: str, check: bool) needs { Driver } {
-    args.push("--only".clone())
+    args.push("--only")
     args.push(driver.clone())
-    if check { args.push("--check".clone()) }
+    if check { args.push("--check") }
     Driver.generator(args)
 }
 
@@ -292,13 +292,13 @@ pub fn check_only_without_entry(driver: str) needs { Driver } {
 
 /// @step I run the generator with no program
 pub fn run_without_program() needs { Driver } {
-    Driver.generator(["--namespace".clone(), "demo".clone()])
+    Driver.generator(["--namespace", "demo"])
 }
 
 /// @step I generate recording to {string}
 pub fn generate_recording(dir: str) needs { Driver } {
     let args: Vec<str> = flags()
-    args.push("--record".clone())
+    args.push("--record")
     args.push(dir.clone())
     Driver.generator(args)
 }
@@ -330,7 +330,7 @@ pub fn collect_adding(line: str) needs { Driver } {
 
 /// @step I collect with no record folder
 pub fn collect_without_folder() needs { Driver } {
-    Driver.collector(["--namespace".clone(), "demo".clone(), "--steps".clone(), "steps_tests.blood".clone(), "features".clone()])
+    Driver.collector(["--namespace", "demo", "--steps", "steps_tests.blood", "features"])
 }
 
 /// @step the file {string} has:

@@ -11,8 +11,8 @@ pub struct Reply {
 
 pub fn respond(greeting: str, path: str) -> Reply {
     if path == "/" { return Reply { code: 200, body: greeting.clone(), stop: .None } }
-    if path == "/quit" { return Reply { code: 200, body: "bye".clone(), stop: .Some(3) } }
-    Reply { code: 404, body: "no such page".clone(), stop: .None }
+    if path == "/quit" { return Reply { code: 200, body: "bye", stop: .Some(3) } }
+    Reply { code: 404, body: "no such page", stop: .None }
 }
 
 /// Prints `listening on PORT` once it accepts connections.
@@ -40,7 +40,7 @@ priv fn serve(greeting: str) -> u8 needs { std.sys.Net, std.sys.Stdio } fails { 
         let request: std.bytes.Bytes = std.bytes.Bytes.new()
         if std.sys.Net.recv_upto(peer, mut request, 4096)? == 0 { continue }
         let words: Vec<str> = lossy(request.view_of()).split(" ")
-        let path: str = if words.len() > 1 { words[1].clone() } else { "".clone() }
+        let path: str = if words.len() > 1 { words[1].clone() } else { "" }
         let reply: Reply = respond(greeting, path)
         std.sys.Net.send(peer, std.bytes.of_str(
             "HTTP/1.1 ${reply.code} -\r\nContent-Length: ${reply.body.len()}\r\nConnection: close\r\n\r\n${reply.body}"))?
@@ -53,5 +53,5 @@ priv fn serve(greeting: str) -> u8 needs { std.sys.Net, std.sys.Stdio } fails { 
 }
 
 priv fn lossy(bytes: [u8]) -> str {
-    try { std.text.from_utf8_slice(bytes)? } catch { _ => "".clone() }
+    try { std.text.from_utf8_slice(bytes)? } catch { _ => "" }
 }

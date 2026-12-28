@@ -4,7 +4,7 @@ namespace cart
 
 /// 0 done, 1 refused by the cart's rules or a bad cart file, 2 wrong usage.
 pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
-    let path: str = "cart.txt".clone()
+    let path: str = "cart.txt"
     let first: u64 = 0
     if args.len() >= 2 && args[0] == "--file" {
         path = args[1].clone()
@@ -14,9 +14,9 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let verb: str = args[first].clone()
     let rest: u64 = args.len() - first - 1
 
-    let text: str = "".clone()
-    if try { std.sys.Fs.exists(path)? } catch { _ => { return complain("cannot read the cart file", 1) } } {
-        text = try { std.sys.Fs.read_text(path)? } catch { _ => { return complain("cannot read the cart file", 1) } }
+    let text: str = ""
+    if try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => { return complain("cannot read the cart file", 1) } } {
+        text = try { std.sys.Fs.read_text(path)? } catch { std.sys.IoError { .. } => { return complain("cannot read the cart file", 1) }, std.Malformed { .. } => { return complain("cannot read the cart file", 1) } }
     }
     let .Some(c) = parse(text) else { return complain("the cart file is damaged", 1) }
 
@@ -28,7 +28,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     }
     if (verb == "add" || verb == "remove") && rest == 2 {
         let .Some(sku) = sku_from(args[first + 1]) else { return complain("unknown item ${args[first + 1]}", 1) }
-        let n: u64 = try { std.num.parse_u64(args[first + 2])? } catch { _ => { return usage() } }
+        let n: u64 = try { std.num.parse_u64(args[first + 2])? } catch { std.Malformed { .. } => { return usage() }, std.Overflow { .. } => { return usage() } }
         if verb == "add" {
             return change(path, c, .Add { sku, n }, "added $n ${sku.name()}\n")
         }
@@ -40,7 +40,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
 priv fn change(path: str, c: Cart, ch: Change, done: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     match apply(c, ch) {
         .Ok(next) => {
-            try { std.sys.write_text(path, render(next))? } catch { _ => { return complain("cannot write the cart file", 1) } }
+            try { std.sys.write_text(path, render(next))? } catch { std.sys.IoError { .. } => { return complain("cannot write the cart file", 1) } }
             say(done)
         }
         .Err(.OverLimit) => complain("a cart holds at most $LIMIT of one item", 1),
@@ -50,7 +50,7 @@ priv fn change(path: str, c: Cart, ch: Change, done: str) -> u8 needs { std.sys.
 }
 
 priv fn say(text: str) -> u8 needs { std.sys.Stdio } {
-    try { let _ = std.sys.Stdio.write_out(text)? } catch { _ => { return 1 } }
+    try { let _ = std.sys.Stdio.write_out(text)? } catch { std.sys.IoError { .. } => { return 1 } }
     0
 }
 

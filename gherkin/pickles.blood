@@ -53,7 +53,7 @@ priv fn Row.fill(r: Row, text: str) -> str {
 
 priv fn pickle_steps(mut c: Compiler, steps: [Step], row: Row) -> Vec<PickleStep> {
     let out: Vec<PickleStep> = Vec.new<PickleStep>()
-    let previous: str = "Unknown".clone()
+    let previous: str = "Unknown"
     for step in steps {
         let id: str = id_of(mut c)
         let kind: str = if step.keyword_type == "Conjunction" { previous.clone() } else { step.keyword_type.clone() }
@@ -96,7 +96,7 @@ priv fn push_tags(mut out: Vec<PickleTag>, tags: [Tag]) {
 }
 
 priv fn one(mut c: Compiler, s: Scenario, background: Vec<Step>, inherited: Vec<PickleTag>) {
-    let row: Row = Row { id: "".clone(), names: Vec.new<str>(), values: Vec.new<str>() }
+    let row: Row = Row { id: "", names: Vec.new<str>(), values: Vec.new<str>() }
     let steps: Vec<PickleStep> = Vec.new<PickleStep>()
     if s.steps.len() > 0 {
         let all: Vec<Step> = background.clone()
@@ -132,7 +132,7 @@ priv fn outline(mut c: Compiler, s: Scenario, background: Vec<Step>, inherited: 
             let row: Row = Row { id: values.id.clone(), names: names.clone(), values: cells }
             let steps: Vec<PickleStep> = Vec.new<PickleStep>()
             if s.steps.len() > 0 {
-                let none: Row = Row { id: "".clone(), names: Vec.new<str>(), values: Vec.new<str>() }
+                let none: Row = Row { id: "", names: Vec.new<str>(), values: Vec.new<str>() }
                 let before: Vec<PickleStep> = pickle_steps(mut c, background.view_of(), none)
                 let after: Vec<PickleStep> = pickle_steps(mut c, s.steps.view_of(), row)
                 for step in before { steps.push(step.clone()) }
@@ -177,7 +177,7 @@ priv fn walk(mut c: Compiler, children: [Child], before: Vec<Step>, inherited: V
 }
 
 pub fn pickles(document: Document) -> Vec<Pickle> {
-    let c: Compiler = Compiler { next_id: document.next_id, language: "".clone(), out: Vec.new<Pickle>() }
+    let c: Compiler = Compiler { next_id: document.next_id, language: "", out: Vec.new<Pickle>() }
     if document.feature is .Some(f) {
         c.language = f.language.clone()
         let tags: Vec<PickleTag> = Vec.new<PickleTag>()

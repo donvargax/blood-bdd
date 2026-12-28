@@ -38,18 +38,18 @@ fn broken(name: str) -> str {
     if name == "old only" { return "$STEPS\n// @only in-process\n" }
     if name == "old only, one driver" { return "${broken("one driver")}\n// @only in-process\n" }
     if name == "assert in step" { return STEPS[0..STEPS.len()].replace("pub fn add(n: u64) {}", "pub fn add(n: u64) { assert n > 0 }") }
-    if name == "quoted inner" { return "Feature: f\n\n  Scenario: s\n    Given I greet \"say \"hi\" now\"\n".clone() }
-    if name == "quoted single" { return "Feature: f\n\n  Scenario: s\n    Given I greet 'say \"hi\" now'\n".clone() }
-    if name == "quoted unknown" { return "Feature: f\n\n  Scenario: s\n    Given I shout \"say \"hi\" now\"\n".clone() }
-    if name == "quoted both kinds" { return "Feature: f\n\n  Scenario: s\n    Given I greet \"the \"best\" of Jo's\"\n".clone() }
-    if name == "quoted then literal" { return "Feature: f\n\n  Scenario: s\n    Given I write \"say \"hi\" in English\" in \"notes\"\n".clone() }
-    if name == "quoted literal single" { return "Feature: f\n\n  Scenario: s\n    Given I write 'say \"hi\" in English' in \"notes\"\n".clone() }
-    if name == "two steps" { return "Feature: f\n\n  Scenario: s\n    Given I add 7\n".clone() }
-    if name == "unknown step" { return "Feature: f\n\n  Scenario: s\n    Given I fly\n".clone() }
-    if name == "no row" { return "Feature: f\n\n  Scenario Outline: s\n    Given I add <n>\n".clone() }
-    if name == "no steps" { return "Feature: f\n\n  Scenario: s\n".clone() }
-    if name == "same id" { return "Feature: f\n\n  @ID-ADD-01\n  Scenario: s\n    Given I add 1\n".clone() }
-    if name == "not gherkin" { return "not gherkin\n".clone() }
-    if name == "missing table" { return "Feature: f\n\n  Scenario: s\n    Given the counts:\n".clone() }
-    "Feature: f\n\n  Scenario: s\n    Given I add 1\n      | 1 |\n".clone()
+    if name == "quoted inner" { return "Feature: f\n\n  Scenario: s\n    Given I greet \"say \"hi\" now\"\n" }
+    if name == "quoted single" { return "Feature: f\n\n  Scenario: s\n    Given I greet 'say \"hi\" now'\n" }
+    if name == "quoted unknown" { return "Feature: f\n\n  Scenario: s\n    Given I shout \"say \"hi\" now\"\n" }
+    if name == "quoted both kinds" { return "Feature: f\n\n  Scenario: s\n    Given I greet \"the \"best\" of Jo's\"\n" }
+    if name == "quoted then literal" { return "Feature: f\n\n  Scenario: s\n    Given I write \"say \"hi\" in English\" in \"notes\"\n" }
+    if name == "quoted literal single" { return "Feature: f\n\n  Scenario: s\n    Given I write 'say \"hi\" in English' in \"notes\"\n" }
+    if name == "two steps" { return "Feature: f\n\n  Scenario: s\n    Given I add 7\n" }
+    if name == "unknown step" { return "Feature: f\n\n  Scenario: s\n    Given I fly\n" }
+    if name == "no row" { return "Feature: f\n\n  Scenario Outline: s\n    Given I add <n>\n" }
+    if name == "no steps" { return "Feature: f\n\n  Scenario: s\n" }
+    if name == "same id" { return "Feature: f\n\n  @ID-ADD-01\n  Scenario: s\n    Given I add 1\n" }
+    if name == "not gherkin" { return "not gherkin\n" }
+    if name == "missing table" { return "Feature: f\n\n  Scenario: s\n    Given the counts:\n" }
+    "Feature: f\n\n  Scenario: s\n    Given I add 1\n      | 1 |\n"
 }

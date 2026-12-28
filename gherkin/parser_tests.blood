@@ -12,7 +12,7 @@ priv fn last_of(d: Dialect, key: str) -> str {
 }
 
 priv fn words(code: str) -> Words {
-    let d: Dialect = dialect(code) ?? Dialect { language: "".clone(), keys: Vec.new<str>(), words: Vec.new<Vec<str>>() }
+    let d: Dialect = dialect(code) ?? Dialect { language: "", keys: Vec.new<str>(), words: Vec.new<Vec<str>>() }
     Words {
         code: code.clone(),
         feature: last_of(d, "feature"),
@@ -28,10 +28,10 @@ priv fn words(code: str) -> Words {
 
 /// Text that means nothing to Gherkin where it is put, with what a table cell must escape.
 priv fn draw_text(mut t: std.Tape, cell: bool) -> str {
-    let out: str = "x".clone()
+    let out: str = "x"
     for _i in 0..t.pick(6) {
-        let plain: Vec<str> = [" ".clone(), "a".clone(), "é".clone(), "😀".clone(), "#".clone(), "@".clone(), ":".clone(), "\"".clone()]
-        let odd: Vec<str> = ["|".clone(), "\\".clone(), "\n".clone()]
+        let plain: Vec<str> = [" ", "a", "é", "😀", "#", "@", ":", "\""]
+        let odd: Vec<str> = ["|", "\\", "\n"]
         if cell && t.bool() { out.push(odd[t.pick(3)]) } else { out.push(plain[t.pick(8)]) }
     }
     out.push("y")
@@ -50,7 +50,7 @@ priv fn noise(mut t: std.Tape, mut out: str) {
 priv fn draw_step(mut t: std.Tape, w: Words, first: bool, column: str, mut out: str, mut want: str) {
     let text: str = draw_text(mut t, false)
     let key: str = if first { w.given.clone() } else { w.and.clone() }
-    let shown: str = if column.is_empty() { "".clone() } else { " <$column>" }
+    let shown: str = if column.is_empty() { "" } else { " <$column>" }
     noise(mut t, mut out)
     out.push("    $key$text$shown\n")
     want.push("$text$shown")
@@ -59,9 +59,9 @@ priv fn draw_step(mut t: std.Tape, w: Words, first: bool, column: str, mut out: 
         out.push("      \"\"\"\n")
         let lines: Vec<str> = Vec.new<str>()
         for _i in 0..t.pick(4) {
-            let line: str = if t.bool() { "  | not a table |".clone() }
+            let line: str = if t.bool() { "  | not a table |" }
                 else if t.bool() { "${w.given}not a step".clone() }
-                else if t.bool() { "".clone() }
+                else if t.bool() { "" }
                 else { draw_text(mut t, false) }
             out.push("      $line\n")
             lines.push(line)
@@ -93,7 +93,7 @@ priv fn draw_tags(mut t: std.Tape, mut out: str, mut into: Vec<str>) {
 
 priv fn draw_steps(mut t: std.Tape, w: Words, mut out: str, mut into: Vec<str>) {
     for i in 0..t.pick(3) {
-        let want: str = "".clone()
+        let want: str = ""
         draw_step(mut t, w, i == 0, "", mut out, mut want)
         into.push(want)
     }
@@ -117,8 +117,8 @@ priv fn draw_scenario(mut t: std.Tape, w: Words, background: Vec<str>, tags: Vec
         wants.push(Want { name, steps: all, tags: own })
         return
     }
-    let body: str = "".clone()
-    let step: str = "".clone()
+    let body: str = ""
+    let step: str = ""
     draw_step(mut t, w, true, "col", mut body, mut step)
     out.push(body)
     let examples: u64 = t.pick(3)
@@ -165,7 +165,7 @@ priv fn describe(w: Want) -> str {
 
 test "a document written any way gives the pickles of its model, in several dialects" {
     verify.property(seed: 11, trials: 400) { mut t =>
-        let codes: Vec<str> = ["en".clone(), "fr".clone(), "ja".clone(), "em".clone(), "ru".clone()]
+        let codes: Vec<str> = ["en", "fr", "ja", "em", "ru"]
         let w: Words = words(codes[t.pick(5)])
         let out: str = "# language: ${w.code}\n"
         let wants: Vec<Want> = Vec.new<Want>()
@@ -218,7 +218,7 @@ test "any text at all is parsed or refused" {
             "Given ", "And ", "* ", "@", " ", " ", "\n", "\n", "\n", "|", "\\", "#", "\"\"\"", "```",
             "<", ">", "a", "é", "😀", "\t", "\r", "language", "fr", ":", "\u{a0}", "\u{feff}",
         ]
-        let out: str = "".clone()
+        let out: str = ""
         for _i in 0..t.pick(60) { out.push(parts[t.pick(parts.len())]) }
         try {
             let _ = pickles(parse(out)?)
