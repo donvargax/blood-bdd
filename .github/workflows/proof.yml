@@ -1,0 +1,42 @@
+# Proof only, not to be merged: the fresh-project check against two commits that broke projects
+# installing them (both jobs are meant to fail), and against the change that adds the check.
+name: Proof
+
+on:
+  push:
+    branches: [proof/bdd-outside-ci]
+
+permissions:
+  contents: read
+
+env:
+  BLOOD_TOOLCHAIN: local
+
+jobs:
+  old:
+    name: old ${{ matrix.rev }} (meant to fail)
+    strategy:
+      fail-fast: false
+      matrix:
+        rev: [ad0f950, 24d45e5]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/blood
+        with:
+          version: "0.0.24"
+      - run: sh proof/readme.sh ${{ matrix.rev }}
+
+  current:
+    name: current (meant to pass)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/blood
+        with:
+          version: "0.0.24"
+      - run: sh tools/readme.sh checkout HEAD^
