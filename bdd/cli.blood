@@ -46,6 +46,60 @@ priv fn usage_problem(rule: str, message: str, key: str, value: str) -> bdd.exit
         bdd.exitcode.text(key, value))
 }
 
+/// A `--name=value` argument apart, or the whole argument and `.None`.
+priv struct Flag { name: str, given: Option<str> }
+
+priv fn split_flag(arg: str) -> Flag {
+    try {
+        let at: u64 = arg.find("=")?
+        Flag { name: arg[0..at].clone(), given: .Some(arg[at + 1..arg.len()].clone()) }
+    } catch { NotFound => Flag { name: arg.clone(), given: .None } }
+}
+
+priv fn is_switch(name: str) -> bool {
+    name == "-h" || name == "--help" || name == "--check" || name == "--json"
+}
+
+priv fn read_switch(mut out: Args, flag: Flag) {
+    let name: str = flag.name.clone()
+    if flag.given is .Some(value) {
+        out.problems.push(usage_problem("flags.switch-value", "$name takes no value: $value", "flag", name))
+        // Whoever wrote --json=… reads the refusal as data.
+        if name == "--json" { out.json = true }
+    } else if name == "--check" {
+        if out.check { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
+        out.check = true
+    } else if name == "--json" {
+        if out.json { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
+        out.json = true
+    } else {
+        out.help = true
+    }
+}
+
+/// A flag that takes a value, which is after its `=` or else the argument at `next`. Gives where
+/// reading goes on.
+priv fn read_valued(mut out: Args, flag: Flag, args: [str], next: u64, repeatable: str) -> u64 {
+    let name: str = flag.name.clone()
+    let value: str = ""
+    let i: u64 = next
+    if flag.given is .Some(text) {
+        value = text.clone()
+    } else if i < args.len() && (args[i] == "-" || !args[i].starts_with("-")) {
+        value = args[i].clone()
+        i = i + 1
+    } else {
+        out.problems.push(usage_problem("flags.value-missing", "$name needs a value", "flag", name))
+        return i
+    }
+    if name != repeatable && out.flags.contains(name) {
+        out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name))
+    }
+    out.flags.push(name)
+    out.values.push(value)
+    i
+}
+
 /// `valued` are the flags that take a value, of which `repeatable` may be given more than once.
 /// A value is never a flag, `--` ends the flags, and `-h` or `--help` counts wherever it stands.
 priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
@@ -71,47 +125,15 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
             ended = true
             continue
         }
-        let name: str = arg.clone()
-        let given: Option<str> = .None
-        try {
-            let at: u64 = arg.find("=")?
-            name = arg[0..at].clone()
-            given = .Some(arg[at + 1..arg.len()].clone())
-        } catch { NotFound => {} }
+        let flag: Flag = split_flag(arg)
         let takes: bool = false
-        for flag in valued { if flag == name { takes = true } }
-        if name == "-h" || name == "--help" || name == "--check" || name == "--json" {
-            if given is .Some(value) {
-                out.problems.push(usage_problem("flags.switch-value", "$name takes no value: $value", "flag", name))
-                // Whoever wrote --json=… reads the refusal as data.
-                if name == "--json" { out.json = true }
-            } else if name == "--check" {
-                if out.check { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
-                out.check = true
-            } else if name == "--json" {
-                if out.json { out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name)) }
-                out.json = true
-            } else {
-                out.help = true
-            }
+        for name in valued { if name == flag.name { takes = true } }
+        if is_switch(flag.name) {
+            read_switch(mut out, flag)
         } else if takes {
-            let value: str = ""
-            if given is .Some(text) {
-                value = text.clone()
-            } else if i < args.len() && (args[i] == "-" || !args[i].starts_with("-")) {
-                value = args[i].clone()
-                i = i + 1
-            } else {
-                out.problems.push(usage_problem("flags.value-missing", "$name needs a value", "flag", name))
-                continue
-            }
-            if name != repeatable && out.flags.contains(name) {
-                out.problems.push(usage_problem("flags.repeated", "$name is given twice", "flag", name))
-            }
-            out.flags.push(name)
-            out.values.push(value)
+            i = read_valued(mut out, flag, args, i, repeatable)
         } else {
-            out.problems.push(usage_problem("flags.unknown", "unknown flag $name", "flag", name))
+            out.problems.push(usage_problem("flags.unknown", "unknown flag ${flag.name}", "flag", flag.name))
         }
     }
     out
@@ -147,6 +169,11 @@ pub fn project_main(args: [str], project: Project) -> u8 needs { std.sys.Fs, std
     run_reporting(project, line.check, line.json)
 }
 
+/// The project of a command line, before its flags' values are put in.
+priv fn flags_project(move features: Vec<str>) -> Project {
+    Project { steps: Vec.new<str>(), features, out: "", ns: "", program: "" }
+}
+
 /// Puts the values of the flags into `project`.
 priv fn fill(mut project: Project, mut line: Args) {
     for i in 0..line.flags.len() {
@@ -174,13 +201,7 @@ pub fn cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     if line.help {
         return help("$USAGE\n\nWrites a test file from feature files. FEATURE is a .feature file or a folder of them.\n$COMMON_FLAGS  --namespace NS, --program CALL, --out FILE, --steps FILE (may be repeated),\n  --only in-process|binary, --record DIR (the tests record into DIR). --flag=value works too, and -- ends the flags.\n\nExample: blood run tool.main -- --namespace demo --program 'main()' --steps steps_tests.blood --out scenarios_tests.blood features\n$EXITS", line.json)
     }
-    let project: Project = Project {
-        steps: Vec.new<str>(),
-        features: line.positionals.clone(),
-        out: "",
-        ns: "",
-        program: "",
-    }
+    let project: Project = flags_project(move line.positionals.clone())
     fill(mut project, mut line)
     // Missing flags are only worth saying about a line that could be read.
     if line.problems.is_empty() {
@@ -251,13 +272,7 @@ pub fn collect_cli(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     if line.help {
         return help("$COLLECT_USAGE\n\nJoins the parts a recorded run left into DIR/record.ndjson, and removes the parts it read. With the\nfile bdd-record.shared here, writes DIR/NS/record.ndjson of the newest run instead.\nFEATURE is as for the generator.\n$COLLECT_FLAGS  --record DIR, --namespace NS, --steps FILE (may be repeated), --only in-process|binary.\n\nExample: blood run tool.collect.main -- --record record --namespace demo --steps steps_tests.blood features\n$COLLECT_EXITS", line.json)
     }
-    let project: Project = Project {
-        steps: Vec.new<str>(),
-        features: line.positionals.clone(),
-        out: "",
-        ns: "",
-        program: "",
-    }
+    let project: Project = flags_project(move line.positionals.clone())
     no_check(mut line)
     fill(mut project, mut line)
     if line.problems.is_empty() {

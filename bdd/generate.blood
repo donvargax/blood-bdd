@@ -100,8 +100,8 @@ priv fn table_literal(rows: Vec<Vec<str>>) -> str {
     "[${std.text.join(out, ", ")}]"
 }
 
-priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, mut case: Case, mut problems: Vec<bdd.exitcode.Problem>) {
-    let at: str = "$path:${step.location.line}"
+/// The one definition a step matches, or `.None` with the problem said.
+priv fn find_def(path: str, step: gherkin.PickleStep, defs: Vec<Def>, mut problems: Vec<bdd.exitcode.Problem>) -> Option<u64> {
     let found: Vec<u64> = Vec.new<u64>()
     for i in 0..defs.len() {
         if match_def(defs[i], step.text, false) is .Some(_) { found.push(i) }
@@ -116,7 +116,7 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec
         }
         refuse_once(mut problems, bdd.exitcode.about(move refusal("step.unmatched", path, step.location.line, "no step matches: ${step.text}$hint",
             "Write a `/// @step` sentence that matches it, or change the step."), bdd.exitcode.text("step", step.text)))
-        return
+        return .None
     }
     if found.len() > 1 {
         let which: Vec<str> = Vec.new<str>()
@@ -124,24 +124,35 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec
         refuse_once(mut problems, bdd.exitcode.about(move refusal("step.ambiguous", path, step.location.line,
             "${found.len()} steps match: ${step.text}: ${std.text.join(which, " and ")}",
             "Change the sentences so that only one matches."), bdd.exitcode.text("step", step.text)))
-        return
+        return .None
     }
-    let d: u64 = found[0]
+    .Some(found[0])
+}
+
+/// Whether the step has a table or doc string where its definition takes one, and only there.
+priv fn argument_fits(path: str, step: gherkin.PickleStep, def: Def, mut problems: Vec<bdd.exitcode.Problem>) -> bool {
+    let block: bool = step.table is .Some(_) || step.doc_string is .Some(_)
+    if def.takes_block && !block {
+        refuse_once(mut problems, refusal("step.argument-missing", path, step.location.line,
+            "\"${def.sentence}\" ends in a colon and needs a table or a doc string below the step",
+            "Add the table or doc string, or end the sentence without a colon."))
+        return false
+    }
+    if !def.takes_block && block {
+        refuse_once(mut problems, refusal("step.argument-unexpected", path, step.location.line,
+            "\"${def.sentence}\" takes no table or doc string: end the sentence with a colon if it should",
+            "Remove the table or doc string, or end the sentence with a colon."))
+        return false
+    }
+    true
+}
+
+priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, mut case: Case, mut problems: Vec<bdd.exitcode.Problem>) {
+    let at: str = "$path:${step.location.line}"
+    let .Some(d) = find_def(path, step, defs, mut problems) else { return }
     let args: Vec<str> = match_def(defs[d], step.text, false) ?? Vec.new<str>()
     let table: bool = step.table is .Some(_)
-    let doc: bool = step.doc_string is .Some(_)
-    if defs[d].takes_block && !table && !doc {
-        refuse_once(mut problems, refusal("step.argument-missing", path, step.location.line,
-            "\"${defs[d].sentence}\" ends in a colon and needs a table or a doc string below the step",
-            "Add the table or doc string, or end the sentence without a colon."))
-        return
-    }
-    if !defs[d].takes_block && (table || doc) {
-        refuse_once(mut problems, refusal("step.argument-unexpected", path, step.location.line,
-            "\"${defs[d].sentence}\" takes no table or doc string: end the sentence with a colon if it should",
-            "Remove the table or doc string, or end the sentence with a colon."))
-        return
-    }
+    if !argument_fits(path, step, defs[d], mut problems) { return }
     if table && step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
     if step.doc_string is .Some(text) { args.push(literal(text.content)) }
     if table && !step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
@@ -185,6 +196,58 @@ priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
     out
 }
 
+/// What would otherwise run nothing, or run once with its placeholders unfilled.
+priv fn refuse_empty_outlines(path: str, language: str, by_id: Map<str, gherkin.Scenario>, mut problems: Vec<bdd.exitcode.Problem>) {
+    by_id.for_each { (_: str, s: gherkin.Scenario) -> () =>
+        let rows: u64 = 0
+        for e in s.examples { rows = rows + e.body.len() }
+        if rows == 0 && (!s.examples.is_empty() || gherkin.is_outline(language, s.keyword)) {
+            problems.push(refusal("outline.no-rows", path, s.location.line, "an outline with no example row", "Add a row under Examples."))
+        }
+    }
+}
+
+/// The `@ID-` tag of a scenario, or else its file and line.
+priv fn scenario_name(path: str, scenario: gherkin.Scenario) -> str {
+    let id: str = ""
+    for t in scenario.tags {
+        if t.name.starts_with("@ID-") || t.name.starts_with("@id-") { id = t.name[1..t.name.len()].clone() }
+    }
+    if id.is_empty() { "${stem(path)}-l${scenario.location.line}" } else { id }
+}
+
+/// A case with its tags and drivers, and no step yet.
+priv fn new_case(path: str, pickle: gherkin.Pickle, scenario_case: str, name: str, project_drivers: Vec<str>) -> Case {
+    let case: Case = Case {
+        name: name.clone(),
+        title: "$name ${pickle.name}",
+        tags: Vec.new<str>(),
+        drivers: Vec.new<str>(),
+        calls: Vec.new<str>(),
+        needs_row: Vec.new<str>(),
+        fails_row: Vec.new<str>(),
+        path: path.clone(),
+        pickle: pickle.clone(),
+        part_prefix: "",
+    }
+    for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
+    add_once(mut case.tags, lower_dashed(scenario_case, "-"))
+    add_once(mut case.tags, lower_dashed(name, "-"))
+    let tags: Vec<str> = Vec.new<str>()
+    for t in pickle.tags { tags.push(t.name[1..t.name.len()].clone()) }
+    case.drivers = drivers_of(project_drivers, tags)
+    case
+}
+
+priv fn refuse_repeated_id(path: str, line: u64, case: Case, cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
+    for other in cases {
+        if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
+            problems.push(bdd.exitcode.about(move refusal("scenario.id-repeated", path, line, "${case.name} is used twice",
+                "Give each scenario its own @ID- tag."), bdd.exitcode.text("id", case.name)))
+        }
+    }
+}
+
 priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut features: Vec<Feature>, mut cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
     try {
         let document: gherkin.Document = gherkin.parse(source)?
@@ -194,23 +257,11 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
             language = f.language.clone()
             scenarios(f.children.view_of(), mut by_id)
         }
-        // What would otherwise run nothing, or run once with its placeholders unfilled.
-        by_id.for_each { (_: str, s: gherkin.Scenario) -> () =>
-            let rows: u64 = 0
-            for e in s.examples { rows = rows + e.body.len() }
-            if rows == 0 && (!s.examples.is_empty() || gherkin.is_outline(language, s.keyword)) {
-                problems.push(refusal("outline.no-rows", path, s.location.line, "an outline with no example row", "Add a row under Examples."))
-            }
-        }
+        refuse_empty_outlines(path, language, by_id, mut problems)
         let row_counts: Map<str, u64> = Map.new<str, u64>()
         for pickle in gherkin.pickles(document) {
             let .Some(scenario) = by_id.lookup(pickle.ast_node_ids[0]) else { continue }
-            let at: str = "$path:${pickle.location.line}"
-            let id: str = ""
-            for t in scenario.tags {
-                if t.name.starts_with("@ID-") || t.name.starts_with("@id-") { id = t.name[1..t.name.len()].clone() }
-            }
-            let scenario_case: str = if id.is_empty() { "${stem(path)}-l${scenario.location.line}" } else { id }
+            let scenario_case: str = scenario_name(path, scenario)
             let name: str = scenario_case.clone()
             if pickle.ast_node_ids.len() > 1 {
                 let n: u64 = (row_counts.lookup(pickle.ast_node_ids[0]) ?? 0) + 1
@@ -221,35 +272,13 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
                 problems.push(refusal("scenario.no-steps", path, pickle.location.line, "a scenario with no steps would always pass", "Give it a step, or remove it."))
                 continue
             }
-            let case: Case = Case {
-                name: name.clone(),
-                title: "$name ${pickle.name}",
-                tags: Vec.new<str>(),
-                drivers: Vec.new<str>(),
-                calls: Vec.new<str>(),
-                needs_row: Vec.new<str>(),
-                fails_row: Vec.new<str>(),
-                path: path.clone(),
-                pickle: pickle.clone(),
-                part_prefix: "",
-            }
-            for t in pickle.tags { add_once(mut case.tags, lower_dashed(t.name[1..t.name.len()].clone(), "-")) }
-            add_once(mut case.tags, lower_dashed(scenario_case, "-"))
-            add_once(mut case.tags, lower_dashed(name, "-"))
-            let tags: Vec<str> = Vec.new<str>()
-            for t in pickle.tags { tags.push(t.name[1..t.name.len()].clone()) }
-            case.drivers = drivers_of(project_drivers, tags)
+            let case: Case = new_case(path, pickle, scenario_case, name, project_drivers)
             if case.drivers.is_empty() {
                 problems.push(refusal("scenario.no-driver", path, pickle.location.line, "no driver is left to run it: $name",
                     "Remove an @only- tag, or run that driver in the project."))
             }
             for step in pickle.steps { add_step(path, step, defs, hooks, recording, mut case, mut problems) }
-            for other in cases {
-                if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
-                    problems.push(bdd.exitcode.about(move refusal("scenario.id-repeated", path, pickle.location.line, "${case.name} is used twice",
-                        "Give each scenario its own @ID- tag."), bdd.exitcode.text("id", case.name)))
-                }
-            }
+            refuse_repeated_id(path, pickle.location.line, case, cases, mut problems)
             cases.push(case)
         }
         features.push(Feature { path: path.clone(), source: source.clone(), document })
@@ -431,12 +460,20 @@ priv fn no_steps() -> Steps {
 
 /// Whether a steps file still has the `// @only` line. A file that cannot be read says nothing.
 pub fn has_only_line(project: Project) -> bool needs { std.sys.Fs } {
+    for path in project.steps { if file_says_only(path, project.ns) { return true } }
+    false
+}
+
+priv fn file_says_only(path: str, ns: str) -> bool needs { std.sys.Fs } {
     let steps: Steps = no_steps()
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
-    for path in project.steps {
-        try { read_steps(path, std.sys.Fs.read_text(path)?, project.ns, mut steps, mut problems) } catch { _ => {} }
+    try {
+        read_steps(path, std.sys.Fs.read_text(path)?, ns, mut steps, mut problems)
+        steps.says_only
+    } catch {
+        std.sys.IoError { .. } => false
+        std.Malformed { .. } => false
     }
-    steps.says_only
 }
 
 priv fn names_of(only: Only) -> Vec<str> {
@@ -451,9 +488,8 @@ priv struct Feature { path: str, source: str, document: gherkin.Document }
 
 priv struct Read { steps: Steps, features: Vec<Feature>, cases: Vec<Case>, shared: bool }
 
-/// The steps files and the feature files, or why they cannot be used.
-priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refused } {
-    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+/// Every steps file of the project, with a block for each driver it runs, or why not.
+priv fn load_steps(project: Project, mut problems: Vec<bdd.exitcode.Problem>) -> Steps needs { std.sys.Fs } fails { Refused } {
     let steps: Steps = no_steps()
     let unread: bool = false
     for path in project.steps {
@@ -464,28 +500,49 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
     }
     // What a file that was not read holds cannot be called missing. And a project that still has
     // the `@only` line set nothing else yet: a missing driver would mislead.
-    if unread || steps.says_only { fail Refused { problems } }
-    let project_drivers: Vec<str> = names_of(project.only)
-    for name in project_drivers {
-        let found: bool = false
-        for d in steps.drivers { if d.name == name { found = true } }
-        if !found {
-            problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.driver-missing", "no steps file has a // @driver $name block",
-                "Write the block, or run one driver only.", bdd.exitcode.FAILED), bdd.exitcode.text("driver", name)))
-        }
-    }
-    if !problems.is_empty() { fail Refused { problems } }
+    if unread || steps.says_only { fail Refused { problems: problems.clone() } }
+    for name in names_of(project.only) { require_driver(name, steps.drivers, mut problems) }
+    if !problems.is_empty() { fail Refused { problems: problems.clone() } }
+    steps
+}
+
+priv fn require_driver(name: str, drivers: Vec<Driver>, mut problems: Vec<bdd.exitcode.Problem>) {
+    for d in drivers { if d.name == name { return } }
+    problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.driver-missing", "no steps file has a // @driver $name block",
+        "Write the block, or run one driver only.", bdd.exitcode.FAILED), bdd.exitcode.text("driver", name)))
+}
+
+priv fn all_feature_files(paths: Vec<str>, mut problems: Vec<bdd.exitcode.Problem>) -> Vec<str> needs { std.sys.Fs } {
     let files: Vec<str> = Vec.new<str>()
-    for path in project.features {
+    for path in paths {
         let one: Vec<str> = Vec.new<str>()
         one.push(path.clone())
         try { feature_files(one, mut files)? } catch {
             std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
         }
     }
+    files
+}
+
+/// Whether projects share the record folder of this one.
+priv fn shares_record(project: Project, mut problems: Vec<bdd.exitcode.Problem>) -> bool needs { std.sys.Fs } {
+    if project.record.is_empty() { return false }
+    try { std.sys.Fs.exists(SHARED)? } catch {
+        std.sys.IoError { path: at, kind } => {
+            problems.push(io_problem(at, kind))
+            false
+        }
+    }
+}
+
+/// The steps files and the feature files, or why they cannot be used.
+priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refused } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let steps: Steps = load_steps(project, mut problems)?
+    let project_drivers: Vec<str> = names_of(project.only)
     let features: Vec<Feature> = Vec.new<Feature>()
     let cases: Vec<Case> = Vec.new<Case>()
-    for path in files {
+    for path in all_feature_files(project.features, mut problems) {
         try { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, steps.hooks, !project.record.is_empty(), project_drivers, mut features, mut cases, mut problems) } catch {
             std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
             std.Malformed { .. } => { problems.push(not_utf8(path)) }
@@ -494,12 +551,7 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
     if cases.is_empty() && problems.is_empty() {
         problems.push(bdd.exitcode.problem("features.no-scenario", "no scenario in any feature file", "Write a scenario.", bdd.exitcode.FAILED))
     }
-    let shared: bool = false
-    if !project.record.is_empty() {
-        try { shared = std.sys.Fs.exists(SHARED)? } catch {
-            std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
-        }
-    }
+    let shared: bool = shares_record(project, mut problems)
     if shared { for i in 0..cases.len() { cases[i].part_prefix = "${project.ns}." } }
     if !problems.is_empty() { fail Refused { problems } }
     Read { steps, features, cases, shared }
