@@ -185,7 +185,7 @@ priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
     out
 }
 
-priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
+priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut features: Vec<Feature>, mut cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
     try {
         let document: gherkin.Document = gherkin.parse(source)?
         let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
@@ -252,6 +252,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, re
             }
             cases.push(case)
         }
+        features.push(Feature { path: path.clone(), source: source.clone(), document })
     } catch {
         gherkin.Invalid { errors } => {
             for e in errors {
@@ -445,7 +446,10 @@ priv fn names_of(only: Only) -> Vec<str> {
     out
 }
 
-priv struct Read { steps: Steps, cases: Vec<Case>, shared: bool }
+/// A feature file as it was read, once: a record is made from this, not from a second read.
+priv struct Feature { path: str, source: str, document: gherkin.Document }
+
+priv struct Read { steps: Steps, features: Vec<Feature>, cases: Vec<Case>, shared: bool }
 
 /// The steps files and the feature files, or why they cannot be used.
 priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refused } {
@@ -479,9 +483,10 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
             std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
         }
     }
+    let features: Vec<Feature> = Vec.new<Feature>()
     let cases: Vec<Case> = Vec.new<Case>()
     for path in files {
-        try { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, steps.hooks, !project.record.is_empty(), project_drivers, mut cases, mut problems) } catch {
+        try { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, steps.hooks, !project.record.is_empty(), project_drivers, mut features, mut cases, mut problems) } catch {
             std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
             std.Malformed { .. } => { problems.push(not_utf8(path)) }
         }
@@ -497,7 +502,7 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
     }
     if shared { for i in 0..cases.len() { cases[i].part_prefix = "${project.ns}." } }
     if !problems.is_empty() { fail Refused { problems } }
-    Read { steps, cases, shared }
+    Read { steps, features, cases, shared }
 }
 
 /// The test file's text.

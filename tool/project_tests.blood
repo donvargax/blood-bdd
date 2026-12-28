@@ -101,3 +101,42 @@ test "ID-CLI-19 A project's own collector is an entry apart, with the same codes
         assert std.sys.Stdio.CaptureControl.stdout_text()?.contains(r#""rule":"flags.unknown""#)
     }
 }
+
+/// `a.feature` holds something else from its second read on, as when an editor saves over it
+/// between the two.
+priv layer SavedOver: std.sys.Fs needs { std.sys.Fs } {
+    let reads: std.sync.Shared<std.sync.Mutex<u64>> = std.sync.Shared.new_mutex<u64>(0)
+    fn read_text(path: str) -> str fails { std.sys.IoError, std.Malformed } {
+        let text: str = std.sys.Fs.read_text(path)?
+        if path != "a.feature" { return text }
+        let before: u64 = std.sync.Shared.with_mutex<u64, u64>(reads, |mut n: u64| -> u64 {
+            n = n + 1
+            n - 1
+        })
+        if before == 0 { text } else { "not gherkin\n".clone() }
+    }
+    ..
+}
+
+@tag("id-gen-55")
+test "ID-GEN-55 A record is of the feature file its cases were read from, though the file is saved over" {
+    provide { std.sys.MemFs, SavedOver, std.sys.Stdio.Capture } {
+        std.sys.write_text("steps_tests.blood", STEPS[0..STEPS.len()].clone())?
+        std.sys.write_text("a.feature", "Feature: f\n\n  Scenario: s\n    Given I add 1\n".clone())?
+        std.sys.Fs.make_dir_all("rec/parts")?
+        std.sys.write_text("rec/parts/a_l3.in-process", "start 1\nfinish 2\n".clone())?
+        let project: bdd.Project = bdd.Project {
+            steps: ["steps_tests.blood".clone()],
+            features: ["a.feature".clone()],
+            out: "out_tests.blood".clone(),
+            ns: "demo".clone(),
+            program: "app.entry()".clone(),
+            record: "rec".clone(),
+        }
+        let none: Vec<str> = Vec.new<str>()
+        assert bdd.collect_main(none.view_of(), project) == 0
+        let record: str = std.sys.Fs.read_text("rec/record.ndjson")?
+        assert record.contains(r#""gherkinDocument""#)
+        assert !record.contains("not gherkin")
+    }
+}
