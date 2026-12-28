@@ -97,7 +97,7 @@ priv fn table_literal(rows: Vec<Vec<str>>) -> str {
     "[${std.text.join(out, ", ")}]"
 }
 
-priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, recording: bool, mut case: Case, mut problems: Vec<bdd.exitcode.Problem>) {
+priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, mut case: Case, mut problems: Vec<bdd.exitcode.Problem>) {
     let at: str = "$path:${step.location.line}"
     let found: Vec<u64> = Vec.new<u64>()
     for i in 0..defs.len() {
@@ -144,6 +144,14 @@ priv fn add_step(path: str, step: gherkin.PickleStep, defs: Vec<Def>, recording:
     if table && !step.table_first { if step.table is .Some(rows) { args.push(table_literal(rows)) } }
     let may_fail: str = if defs[d].fails_row.is_empty() { "".clone() } else { "?".clone() }
     let call: str = "    ${defs[d].call}(${std.text.join(args, ", ")})$may_fail\n"
+    for hook in hooks {
+        // `errdefer`, so that the hook also runs when the step fails, with whatever it fails.
+        if !may_fail.is_empty() { call = "    if true {\n        errdefer bdd_after_failed(mut bdd_hook)\n    $call    }\n" }
+        let hook_may_fail: str = if hook.fails_row.is_empty() { "".clone() } else { "?".clone() }
+        call.push("    bdd_after_passed()$hook_may_fail\n")
+        for n in hook.needs_row { add_once(mut case.needs_row, n) }
+        for f in hook.fails_row { add_once(mut case.fails_row, f) }
+    }
     if recording {
         call = "    bdd.Record.begin()\n$call    bdd.Record.passed()\n"
         add_once(mut case.needs_row, "bdd.Record")
@@ -174,7 +182,7 @@ priv fn drivers_of(project_drivers: Vec<str>, tags: Vec<str>) -> Vec<str> {
     out
 }
 
-priv fn read_feature(path: str, source: str, defs: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
+priv fn read_feature(path: str, source: str, defs: Vec<Def>, hooks: Vec<Def>, recording: bool, project_drivers: Vec<str>, mut cases: Vec<Case>, mut problems: Vec<bdd.exitcode.Problem>) {
     try {
         let document: gherkin.Document = gherkin.parse(source)?
         let by_id: Map<str, gherkin.Scenario> = Map.new<str, gherkin.Scenario>()
@@ -231,7 +239,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, recording: bool, pr
                 problems.push(refusal("scenario.no-driver", path, pickle.location.line, "no driver is left to run it: $name",
                     "Remove an @only- tag, or run that driver in the project."))
             }
-            for step in pickle.steps { add_step(path, step, defs, recording, mut case, mut problems) }
+            for step in pickle.steps { add_step(path, step, defs, hooks, recording, mut case, mut problems) }
             for other in cases {
                 if lower_dashed(other.name, "_") == lower_dashed(case.name, "_") {
                     problems.push(bdd.exitcode.about(move refusal("scenario.id-repeated", path, pickle.location.line, "${case.name} is used twice",
@@ -249,7 +257,7 @@ priv fn read_feature(path: str, source: str, defs: Vec<Def>, recording: bool, pr
     }
 }
 
-priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
+priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, mut out: str) {
     let tags: Vec<str> = Vec.new<str>()
     for t in case.tags { tags.push("\"$t\"") }
     tags.push("\"${driver.name}\"")
@@ -291,13 +299,23 @@ priv fn write_test(project: Project, case: Case, driver: Driver, mut out: str) {
     for f in case.fails_row { if f != "bdd.Failed" { other = true } }
     indent(mut out, depth)
     out.push("let bdd_at: str = \"\".clone()\n")
+    if hooked {
+        indent(mut out, depth)
+        out.push("let bdd_hook: str = \"\".clone()\n")
+    }
     indent(mut out, depth)
-    out.push("try { sc_${lower_dashed(case.name, "_")}(mut bdd_at)? } catch {\n")
+    let also: str = if hooked { ", mut bdd_hook".clone() } else { "".clone() }
+    out.push("try { sc_${lower_dashed(case.name, "_")}(mut bdd_at$also)? } catch {\n")
     indent(mut out, depth + 1)
     // Printed at once too: a clean-up that fails would otherwise be all the test reports.
     out.push("bdd.Failed { msg } => {\n")
     indent(mut out, depth + 2)
     out.push("bdd_failure = \"$$bdd_at: $$msg\"\n")
+    if hooked {
+        // The step's failure first: the hook failed while the step was already failing.
+        indent(mut out, depth + 2)
+        out.push("if !bdd_hook.is_empty() { bdd_failure = \"$$bdd_failure; $$bdd_hook\" }\n")
+    }
     indent(mut out, depth + 2)
     out.push("let _ = dbg(bdd_failure.clone())\n")
     if recording {
@@ -335,8 +353,42 @@ priv fn indent(mut out: str, depth: u64) {
     for _i in 0..depth { out.push("    ") }
 }
 
-priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, mut out: str) {
-    out.push("fn sc_${lower_dashed(case.name, "_")}(mut bdd_at: str)")
+/// The two ways the hook is called, once for the file: after a step that passed, where its failure
+/// is the step's, and while a failed step unwinds, where `errdefer` lets nothing out.
+priv fn write_hook(hook: Def, mut out: str) {
+    let failed: bool = hook.fails_row.contains("bdd.Failed")
+    let other: bool = false
+    for f in hook.fails_row { if f != "bdd.Failed" { other = true } }
+    let needs_row: str = if hook.needs_row.is_empty() { "".clone() } else { " needs { ${std.text.join(hook.needs_row, ", ")} }" }
+    let fails_row: str = if hook.fails_row.is_empty() { "".clone() } else { " fails { ${std.text.join(hook.fails_row, ", ")} }" }
+    out.push("fn bdd_after_passed()$needs_row$fails_row {\n")
+    if failed {
+        out.push("    try { ${hook.call}()? } catch {\n")
+        out.push("        bdd.Failed { msg } => { fail bdd.Failed { msg: \"after-step hook: $$msg\" } }\n")
+        if other { out.push("        _ => ?\n") }
+        out.push("    }\n")
+    } else {
+        let may_fail: str = if other { "?".clone() } else { "".clone() }
+        out.push("    ${hook.call}()$may_fail\n")
+    }
+    out.push("}\n\n")
+    out.push("fn bdd_after_failed(mut bdd_hook: str)$needs_row {\n")
+    if failed || other {
+        out.push("    try { ${hook.call}()? } catch {\n")
+        if failed { out.push("        bdd.Failed { msg } => { bdd_hook = \"after-step hook: $$msg\" }\n") }
+        if other { out.push("        _ => { bdd_hook = \"after-step hook: failed, and not with bdd.Failed\".clone() }\n") }
+        out.push("    }\n")
+        // At once: a step that failed with another error ends the test with only that one.
+        out.push("    if !bdd_hook.is_empty() { let _ = dbg(bdd_hook.clone()) }\n")
+    } else {
+        out.push("    ${hook.call}()\n")
+    }
+    out.push("}\n\n")
+}
+
+priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, hooked: bool, mut out: str) {
+    let also: str = if hooked { ", mut bdd_hook: str".clone() } else { "".clone() }
+    out.push("fn sc_${lower_dashed(case.name, "_")}(mut bdd_at: str$also)")
     if !case.needs_row.is_empty() { out.push(" needs { ${std.text.join(case.needs_row, ", ")} }") }
     let fails_row: Vec<str> = case.fails_row.clone()
     add_once(mut fails_row, "bdd.Failed")
@@ -344,7 +396,7 @@ priv fn write_case(project: Project, case: Case, drivers: Vec<Driver>, mut out: 
     for call in case.calls { out.push(call) }
     out.push("}\n\n")
     for name in case.drivers {
-        for d in drivers { if d.name == name { write_test(project, case, d, mut out) } }
+        for d in drivers { if d.name == name { write_test(project, case, d, hooked, mut out) } }
     }
 }
 
@@ -369,7 +421,7 @@ priv fn feature_files(paths: Vec<str>, mut into: Vec<str>) needs { std.sys.Fs } 
 }
 
 priv fn no_steps() -> Steps {
-    Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>(), says_only: false }
+    Steps { defs: Vec.new<Def>(), drivers: Vec.new<Driver>(), hooks: Vec.new<Def>(), says_only: false }
 }
 
 /// Whether a steps file still has the `// @only` line. A file that cannot be read says nothing.
@@ -425,7 +477,7 @@ priv fn read_project(project: Project) -> Read needs { std.sys.Fs } fails { Refu
     }
     let cases: Vec<Case> = Vec.new<Case>()
     for path in files {
-        try { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, !project.record.is_empty(), project_drivers, mut cases, mut problems) } catch {
+        try { read_feature(path, std.sys.Fs.read_text(path)?, steps.defs, steps.hooks, !project.record.is_empty(), project_drivers, mut cases, mut problems) } catch {
             std.sys.IoError { path: at, kind } => { problems.push(io_problem(at, kind)) }
             std.Malformed { .. } => { problems.push(not_utf8(path)) }
         }
@@ -442,7 +494,8 @@ pub fn generate(project: Project) -> str needs { std.sys.Fs } fails { Refused } 
     let read: Read = read_project(project)?
     let out: str = "// Generated by blood-bdd from the feature files. Edit those and the steps, not this.\n"
     out.push("namespace ${project.ns}\n\n")
-    for case in read.cases { write_case(project, case, read.steps.drivers, mut out) }
+    for hook in read.steps.hooks { write_hook(hook, mut out) }
+    for case in read.cases { write_case(project, case, read.steps.drivers, !read.steps.hooks.is_empty(), mut out) }
     while out.ends_with("\n\n") { out = out[0..out.len() - 1].clone() }
     out
 }

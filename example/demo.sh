@@ -3,7 +3,8 @@
 # the generated file is current; every scenario passes both ways; one row can be picked; a fault
 # in the wiring fails only the built program's tests; and a step that fails on purpose still runs
 # each driver's clean-up, stopping a child process; a recorded run tells a failed step from one
-# that never ran and holds a picture; and a server started by a Given step is gone
+# that never ran and holds a picture; an @after-step hook runs after every step, failed
+# ones too, and its own failure is reported; and a server started by a Given step is gone
 # after a pass, after a failed step and after it exits by itself. Exits 1 if any of that is not so.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -68,6 +69,74 @@ expect "pictures attached" "$(recorded '"mediaType":"image/svg+xml"')" 2
 expect "the feature once for each driver" "$(recorded '"uri":"[a-z-]*/features/cart.feature","data"')" 2
 expect "parts left after collecting" "$(ls record/parts 2>/dev/null | wc -l | tr -d ' ')" 0
 cp "$work/keep/gen.blood" "$work/keep/package.blood" .
+cp "$work/keep/cart.feature" features/
+blood run cart.gen.main
+
+echo "== an @after-step hook"
+cp steps_tests.blood "$work/keep/"
+sed -i 's|^        program: "main()".clone(),$|&\n        record: "record".clone(),|' gen.blood
+sed -i 's|test_caps: \[.Process\]|test_caps: [.Process, .Clock]|' package.blood
+sed -i 's|^    test_deps: \[|&Dep { name: "bdd.recorder", caps: [.Fs, .Clock, .Stdio] }, |' package.blood
+# The hook attaches what the program printed after every step; no step function calls it. It fails
+# once `boom.txt` is there. The last step traps, which ends the test where it stands.
+cat >>steps_tests.blood <<'STEPS'
+
+/// @after-step
+pub fn screen_after_step() needs { Driver, bdd.Record } fails { bdd.Failed } {
+    bdd.Record.attach("screen.txt", "text/x.screen", std.bytes.of_str(Driver.out()).view_of())
+    bdd.check(!Driver.has_file("boom.txt"), "the hook cannot see the screen")?
+}
+
+/// @step the hook is about to break
+pub fn hook_about_to_break() needs { Driver } {
+    Driver.write_file("boom.txt", "boom")
+}
+
+/// @step the step and the hook break
+pub fn both_break() needs { Driver } fails { bdd.Failed } {
+    Driver.write_file("boom.txt", "boom")
+    bdd.check(false, "the step is wrong")?
+}
+
+/// @step the test traps
+pub fn traps() {
+    let none: Vec<u64> = Vec.new<u64>()
+    let _ = none[1]
+}
+STEPS
+cat >>features/cart.feature <<'FEATURE'
+
+  @ID-HOOK-01
+  Scenario: A step that fails
+    When I run "add apple 1"
+    Then the exit code is 9
+
+  @ID-HOOK-02
+  Scenario: A hook that fails
+    Given the hook is about to break
+    Then there is no file "cart.txt"
+
+  @ID-HOOK-03
+  Scenario: A step and the hook both fail
+    When the step and the hook break
+
+  @ID-HOOK-04
+  Scenario: A trap
+    When the test traps
+FEATURE
+blood run cart.gen.main
+mkdir "$work/tmp" # a trap leaves the binary driver's folder behind
+TMPDIR="$work/tmp" test_with hook "$work/bin/cart" --tag id-hook-01,id-hook-02,id-hook-03,id-hook-04 || true
+blood run cart.collect.main
+expect "failed tests" "$(counts hook failed)" failed=8
+expect "one attachment after each step that did not trap" "$(recorded '"mediaType":"text/x.screen"')" 16
+expect "failed steps" "$(recorded '"status":"FAILED"')" 8
+expect "steps that never ran" "$(recorded '"status":"SKIPPED"')" 2
+# A message is in the record once for each driver.
+expect "a failed hook fails a step that passed" "$(recorded 'the hook is about to break: after-step hook: the hook cannot see the screen')" 2
+expect "a failed step keeps its own message first" "$(recorded 'the step is wrong; after-step hook: the hook cannot see the screen')" 2
+expect "a trap runs no hook" "$(recorded '"the test ended during this step"')" 2
+cp "$work/keep/gen.blood" "$work/keep/package.blood" "$work/keep/steps_tests.blood" .
 cp "$work/keep/cart.feature" features/
 blood run cart.gen.main
 

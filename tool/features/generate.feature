@@ -343,6 +343,105 @@ Feature: Generating tests from feature files
       | let bdd_unrecorded: str = bdd.Record.finish()                                        |
       | provide { bdd.recorder.Recorder("rec".clone(), "id_add_01.binary".clone()) } {                |
 
+  @ID-GEN-29
+  Scenario: An @after-step function is called after every step, and while a failed step unwinds
+    When I generate
+    Then the generated file does not contain "bdd_after"
+    And the generated file does not contain "bdd_hook"
+    Given the file "steps_tests.blood" holds:
+      """
+      // @driver in-process
+      // provide { Fake }
+      // @end
+      // @driver binary
+      // provide { Real }
+      // @end
+      namespace demo
+
+      /// @step a count of {int}
+      pub fn count_of(n: u64) {}
+
+      /// @step I add {int}
+      pub fn add(n: u64) {}
+
+      /// @step the count is {int}
+      pub fn is_count(n: u64) fails { bdd.Failed } {}
+
+      /// @after-step
+      pub fn shot() needs { Shots, bdd.Record } fails { bdd.Failed } {}
+      """
+    When I generate
+    Then it succeeds
+    And the generated file contains, in this order:
+      | line                                                                                                  |
+      | fn bdd_after_passed() needs { Shots, bdd.Record } fails { bdd.Failed } {                              |
+      | bdd.Failed { msg } => { fail bdd.Failed { msg: "after-step hook: $msg" } }                            |
+      | fn bdd_after_failed(mut bdd_hook: str) needs { Shots, bdd.Record } {                                  |
+      | fn sc_id_add_01(mut bdd_at: str, mut bdd_hook: str) needs { Shots, bdd.Record } fails { bdd.Failed } { |
+      | count_of(1)                                                                                           |
+      | bdd_after_passed()?                                                                                   |
+      | add(2)                                                                                                |
+      | bdd_after_passed()?                                                                                   |
+      | errdefer bdd_after_failed(mut bdd_hook)                                                               |
+      | is_count(3)?                                                                                          |
+      | bdd_after_passed()?                                                                                   |
+      | provide { bdd.NoRecord } {                                                                            |
+      | try { sc_id_add_01(mut bdd_at, mut bdd_hook)? } catch {                                               |
+      | if !bdd_hook.is_empty() { bdd_failure = "$bdd_failure; $bdd_hook" }                                   |
+    When I generate recording to "rec"
+    Then the generated file contains, in this order:
+      | line                 |
+      | bdd.Record.begin()   |
+      | count_of(1)          |
+      | bdd_after_passed()?  |
+      | bdd.Record.passed()  |
+
+  @ID-GEN-30
+  Scenario: A hook may live in another namespace and fail with something other than bdd.Failed
+    Given the file "hook_tests.blood" holds:
+      """
+      namespace shots
+
+      /// @after-step
+      pub fn take() needs { Screen } fails { std.sys.IoError } {}
+      """
+    When I generate with the arguments "--steps hook_tests.blood" added
+    Then it succeeds
+    And the generated file contains:
+      | line                                                                                 |
+      | fn bdd_after_passed() needs { shots.Screen } fails { std.sys.IoError } {             |
+      | shots.take()?                                                                        |
+      | _ => { bdd_hook = "after-step hook: failed, and not with bdd.Failed".clone() }       |
+
+  @ID-GEN-31
+  Scenario: A project has one @after-step function
+    Given the file "hook_tests.blood" holds:
+      """
+      namespace demo
+
+      /// @after-step
+      pub fn one() {}
+
+      /// @after-step
+      pub fn two() {}
+      """
+    When I generate with the arguments "--steps hook_tests.blood" added
+    Then it is refused
+    And it says "hook_tests.blood:6: a second @after-step"
+    And there is no generated file
+
+  @ID-GEN-32
+  Scenario: An @after-step with no function under it is refused
+    Given the file "hook_tests.blood" holds:
+      """
+      namespace demo
+
+      /// @after-step
+      """
+    When I generate with the arguments "--steps hook_tests.blood" added
+    Then it is refused
+    And it says "no pub fn under @after-step"
+
   @ID-GEN-25
   Scenario: A record tells a failed step from one that never ran, and holds what was attached
     Given the file "rec/parts/id_add_01.in-process" holds:

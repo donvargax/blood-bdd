@@ -288,6 +288,40 @@ Each driver is a block of comment lines in a steps file, written around every sc
 [`example/demo.sh`](example/demo.sh) makes a step fail on purpose and checks that both drivers
 cleaned up and that a child process was stopped.
 
+## After every step
+
+Mark one `pub fn` with `/// @after-step` in a steps file, and it runs after every step of every
+scenario, under both drivers. No step function calls it. It takes no parameters, may `needs` what a
+step may (your driver, `bdd.Record`), and fails as a step does, with `bdd`:
+
+```blood
+/// @after-step
+pub fn after_step() needs { Driver, bdd.Record } {
+    if !bdd.Record.on() { return }
+    let png: Vec<u8> = Driver.screenshot()
+    bdd.Record.attach("screen.png", "image/png", png.view_of())
+    bdd.Record.attach("screen.txt", "text/plain", std.bytes.of_str(Driver.screen_name()).view_of())
+}
+```
+
+In a [recorded run](#a-record-of-a-run) what it attaches is under the step it followed. It runs
+whether the run is recorded or not, so ask `bdd.Record.on()` before work that is only for the
+record.
+
+- **After a step that failed**, it runs too, before any clean-up of the driver's, whatever the step
+  failed with.
+- **If it fails after a step that passed**, that step fails, with `after-step hook: <message>`, and
+  the steps after it do not run.
+- **If it fails after a step that had failed**, the step stays the failure, and the hook's is added:
+  `file:line: step: <step's message>; after-step hook: <message>`.
+- **If it fails with something other than `bdd.Failed`**, after a step that passed, the test ends
+  with that error, as it does for a step. After a failed step, the step's failure is kept, and
+  `after-step hook: failed, and not with bdd.Failed` is added to it.
+- **A trap or an `assert`** ends the test where it stands, so the hook does not run for that step.
+
+A project has one; a second is refused. A project with none gets the same generated file as before. v0.4.0
+and earlier do not have the hook: install a newer [release](https://github.com/donvargax/blood-bdd/releases).
+
 ## A program that keeps running
 
 A server usually cannot start in the driver: a Given step says how to configure it. A layer of
@@ -511,13 +545,16 @@ pub fn picture() needs { Driver, bdd.Record } {
 }
 ```
 
+To attach after every step without asking in each one, write an
+[`@after-step`](#after-every-step) function.
+
 **Reading it.**
 
 - Both drivers run every scenario, so the record has each feature file twice, as
   `in-process/features/…` and `binary/features/…`, and each scenario also has the tag
   `@in-process` or `@binary`.
 - A step that failed is `FAILED`, with the message; the steps after it, which never ran, are
-  `SKIPPED`. A step during which the test ended is `FAILED` too.
+  `SKIPPED`. A step after which the `@after-step` hook failed is `FAILED` too. A step during which the test ended is `FAILED` too.
 - A test that ended early with no failed step, because a driver's set-up or clean-up failed, has
   one more `FAILED` entry, a hook, that says so. What went wrong is in the output of `blood test`.
 - A trap or an `assert` ends the test there: its step is `FAILED` without a message.
@@ -591,7 +628,8 @@ are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `
 - Known failures are not reported apart. A scenario tagged `@known` still runs and still fails
   the run; `blood test --skip-tag known` leaves it out.
 - No custom parameter types, `{}`, optional text or alternative words in sentences.
-- No hooks before or after all scenarios.
+- No hooks before a step, or before or after a scenario or all of them: only
+  [after each step](#after-every-step).
 - Steps files are read line by line, not parsed as Blood. `pub fn` must start its line, and a
   multi-line string that holds `/// @step` or `// @driver` lines will be read as the real thing.
 - Every scenario goes into one test file.
