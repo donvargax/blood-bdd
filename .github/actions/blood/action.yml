@@ -53,7 +53,8 @@ runs:
         echo "$sha256  $file" | $sum -c -
         mkdir "$RUNNER_TEMP/blood"
         case "$asset" in
-          *.zip) unzip -q "$file" -d "$RUNNER_TEMP/blood"; bin="$RUNNER_TEMP/blood/bin" ;;
+          # Windows' own tar reads zips; the runner's bash has no unzip, and its GNU tar cannot.
+          *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$file" -C "$RUNNER_TEMP/blood"; bin="$RUNNER_TEMP/blood/bin" ;;
           *) tar -xzf "$file" -C "$RUNNER_TEMP/blood"; bin="$RUNNER_TEMP/blood" ;;
         esac
         echo "$bin" >> "$GITHUB_PATH"
