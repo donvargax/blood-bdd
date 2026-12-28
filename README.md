@@ -76,7 +76,7 @@ The shortest start runs scenarios in process only: three files, nothing to build
 ```sh
 mkdir quick && cd quick && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
 mkdir features
 ```
 
@@ -148,7 +148,8 @@ blood new greet && cd greet
 blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
-Add the compiler version to `package.blood`, inside `Package { … }`:
+Add your compiler's version to `package.blood`, inside `Package { … }` (`blood version` prints it;
+write `0.0.25` here if that is yours):
 
 <!-- readme: walk-toolchain -->
 ```blood
@@ -301,7 +302,7 @@ blood new greet
 blood new greetgen
 ```
 
-In `workspace.blood`, inside `Workspace { … }`, name both and the compiler version:
+In `workspace.blood`, inside `Workspace { … }`, name both and your compiler's version:
 
 <!-- readme: ws-workspace -->
 ```blood

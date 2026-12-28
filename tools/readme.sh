@@ -2,13 +2,24 @@
 # Runs the README's commands as written, in a new temporary folder, and compares the output it shows
 # with what `blood test` prints. A block is found by the `<!-- readme: NAME -->` line above it. Every
 # `sh` block needs a name that is used here. It installs the release the README names from GitHub,
-# so it needs the network, and `blood` on PATH.
+# so it needs the network, and `blood` on PATH. A release the README names before it is tagged is
+# taken from this checkout's HEAD in its place, with only the source of each `pkg add` changed.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 readme="$repo/README.md"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export XDG_CACHE_HOME="$work/cache"
+
+local_source=
+tag=$(sed -n 's|.*blood pkg add github:donvargax/blood-bdd@\(v[0-9.]*\) .*|\1|p' "$readme" | head -n 1)
+if ! git -C "$repo" rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+    echo "$tag is not tagged yet: installing this checkout's HEAD under that name"
+    git clone -q --bare "$repo" "$work/blood-bdd.git"
+    git -C "$work/blood-bdd.git" tag -f "$tag" "$(git -C "$repo" rev-parse HEAD)" >/dev/null
+    export BLOOD_PKG_ALLOW_LOCAL=1
+    local_source="file://$work/blood-bdd.git --tag=$tag"
+fi
 
 block() { # block NAME: the lines of the fenced block of that name
     awk -v mark="<!-- readme: $1 -->" '
@@ -21,6 +32,10 @@ run() { # run NAME: the block's commands, in this shell, so that its `cd` lasts
     echo "== $1"
     echo "$1" >>"$work/ran"
     block "$1" >"$work/$1.sh"
+    if [ -n "$local_source" ]; then
+        # `blood pkg add` wants `--flag=value` for a source that is not on GitHub.
+        sed -i -e "/blood pkg add github:donvargax/{s|github:donvargax/blood-bdd@$tag|$local_source|;s/ --\(path\|name\|caps\) / --\1=/g}" "$work/$1.sh"
+    fi
     . "$work/$1.sh"
 }
 same() { # same NAME FILE: the block is what FILE holds
@@ -40,7 +55,9 @@ same quick-pass "$work/last"
 echo "== walk-through"
 mkdir "$work/walk" && cd "$work/walk"
 run walk-add
-block walk-toolchain >"$work/toolchain"
+# The README says to write your compiler's version.
+version=$(blood version | awk 'NR == 1 { print $2 }')
+block walk-toolchain | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/toolchain"
 sed -i "/^Package {/r $work/toolchain" package.blood
 block walk-main >main.blood
 mkdir features
@@ -81,7 +98,7 @@ test -s record/record.ndjson
 echo "== the generator in a package of its own"
 mkdir "$work/ws" && cd "$work/ws"
 run ws-new
-block ws-workspace >"$work/members"
+block ws-workspace | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/members"
 sed -i -e "/members: \[\]/r $work/members" -e '/members: \[\]/d' workspace.blood
 run ws-add
 walk="$work/walk/try/greet"
