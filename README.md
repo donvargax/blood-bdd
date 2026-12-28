@@ -65,7 +65,7 @@ disk. If you have no program to build, or want only one side, a project can
 scenario can with a tag.
 
 Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.4.0`.
+[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.5.0`.
 
 ## Try it
 
@@ -145,7 +145,7 @@ Start a program (or use yours), and add the generator. It brings the Gherkin par
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
 ```
 
 Add the compiler version to `package.blood`, inside `Package { … }`:
@@ -313,8 +313,8 @@ Add `bdd` to each, to the program with `--test`:
 
 <!-- readme: ws-add -->
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path bdd --name bdd --caps Fs --caps Stdio)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
+(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio)
 ```
 
 Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
@@ -423,6 +423,40 @@ Each driver is a block of comment lines in a steps file, written around every sc
 [`example/demo.sh`](example/demo.sh) makes a step fail on purpose and checks that both drivers
 cleaned up and that a child process was stopped.
 
+## After every step
+
+Mark one `pub fn` with `/// @after-step` in a steps file, and it runs after every step of every
+scenario, under both drivers. No step function calls it. It takes no parameters, may `needs` what a
+step may (your driver, `bdd.Record`), and fails as a step does, with `bdd`:
+
+```blood
+/// @after-step
+pub fn after_step() needs { Driver, bdd.Record } {
+    if !bdd.Record.on() { return }
+    let png: Vec<u8> = Driver.screenshot()
+    bdd.Record.attach("screen.png", "image/png", png.view_of())
+    bdd.Record.attach("screen.txt", "text/plain", std.bytes.of_str(Driver.screen_name()).view_of())
+}
+```
+
+In a [recorded run](#a-record-of-a-run) what it attaches is under the step it followed. It runs
+whether the run is recorded or not, so ask `bdd.Record.on()` before work that is only for the
+record.
+
+- **After a step that failed**, it runs too, before any clean-up of the driver's, whatever the step
+  failed with.
+- **If it fails after a step that passed**, that step fails, with `after-step hook: <message>`, and
+  the steps after it do not run.
+- **If it fails after a step that had failed**, the step stays the failure, and the hook's is added:
+  `file:line: step: <step's message>; after-step hook: <message>`.
+- **If it fails with something other than `bdd.Failed`**, after a step that passed, the test ends
+  with that error, as it does for a step. After a failed step, the step's failure is kept, and
+  `after-step hook: failed, and not with bdd.Failed` is added to it.
+- **A trap or an `assert`** ends the test where it stands, so the hook does not run for that step.
+
+A project has one; a second is refused. A project with none gets the same generated file as before. v0.4.0
+and earlier do not have the hook: install a newer [release](https://github.com/donvargax/blood-bdd/releases).
+
 ## A program that keeps running
 
 A server usually cannot start in the driver: a Given step says how to configure it. A layer of
@@ -434,7 +468,7 @@ folder (with one package, run the command inside it, without the subshell):
 
 <!-- readme: child-add -->
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.4.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -476,6 +510,16 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
 | `exited(wait_ms)` | `.None` while the child runs. After it has ended, `.Some(e)`: `e.status` and the end of its stderr in `e.stderr`. Waits up to `wait_ms`. |
 | `start_named(name, cmd, ready, within_ms)` | `start` for a child of its own under `name`. Starting a name again stops only the child of that name. |
 | `exited_named(name, wait_ms)` | `exited` for the child started under `name`. Fails when none was. |
+| `start_on(stream, name, cmd, ready, within_ms)` | `start_named` for a program that says it is ready on `stream`: `.Stdout` or `.Stderr`. The empty name is the unnamed child. |
+
+**Ready on stderr.** `start` and `start_named` look for the line on stdout. A server that announces
+itself on stderr needs no shell wrapper with `2>&1`:
+
+```blood
+let line: str = bdd.child.Child.start_on(.Stderr, "", cmd, "listening on ", 10000)?
+```
+
+What was read while waiting stays in that child's `e.stderr`.
 
 **Stopping.** A child is stopped when another is started under its name, and where the `provide`
 closes, after a pass and after a failed step. Its process group is sent `SIGTERM`, so that a program
@@ -510,6 +554,7 @@ if bdd.child.Child.exited(1000)? is .Some(e) {
 
 - Let the server listen on port 0 and print the port it got, as [`greeter/`](greeter/) does; then
   two tests cannot want the same port.
+- The line is looked for on one stream only, stdout unless `start_on` says otherwise.
 - The line must end in a newline, so a program that buffers its output has to flush it.
 - A child's output is read only while it is being started or asked with `exited` or `exited_named`. A program that writes much more than
   64 KiB between those calls stops until it is read: ask `bdd.child.Child.exited(100)?` (or
@@ -567,7 +612,7 @@ a project that records grants `.Clock`. The commands and files below go on from
 
 <!-- readme: record-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
 ```
 
 Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` also needs `.Fs` in
@@ -651,13 +696,16 @@ pub fn picture() needs { Driver, bdd.Record } {
 }
 ```
 
+To attach after every step without asking in each one, write an
+[`@after-step`](#after-every-step) function.
+
 **Reading it.**
 
 - Both drivers run every scenario, so the record has each feature file twice, as
   `in-process/features/…` and `binary/features/…`, and each scenario also has the tag
   `@in-process` or `@binary`.
 - A step that failed is `FAILED`, with the message; the steps after it, which never ran, are
-  `SKIPPED`. A step during which the test ended is `FAILED` too.
+  `SKIPPED`. A step after which the `@after-step` hook failed is `FAILED` too. A step during which the test ended is `FAILED` too.
 - A test that ended early with no failed step, because a driver's set-up or clean-up failed, has
   one more `FAILED` entry, a hook, that says so. What went wrong is in the output of `blood test`.
 - A trap or an `assert` ends the test there: its step is `FAILED` without a message.
@@ -696,7 +744,7 @@ use it without the generator. It is there from v0.3.0:
 
 <!-- readme: exitcode-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.4.0 --path exitcode --name bdd.exitcode
+blood pkg add github:donvargax/blood-bdd@v0.5.0 --path exitcode --name bdd.exitcode
 ```
 
 Collect the problems of a run, print them, and return their status from `main`. Nothing in the
@@ -734,7 +782,8 @@ are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `
 - Known failures are not reported apart. A scenario tagged `@known` still runs and still fails
   the run; `blood test --skip-tag known` leaves it out.
 - No custom parameter types, `{}`, optional text or alternative words in sentences.
-- No hooks before or after all scenarios.
+- No hooks before a step, or before or after a scenario or all of them: only
+  [after each step](#after-every-step).
 - Steps files are read line by line, not parsed as Blood. `pub fn` must start its line, and a
   multi-line string that holds `/// @step` or `// @driver` lines will be read as the real thing.
 - Every scenario goes into one test file.

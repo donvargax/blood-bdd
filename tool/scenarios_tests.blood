@@ -4606,24 +4606,264 @@ test "ID-GEN-24 Only a project that sets a record folder gets tests that record 
     if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
 }
 
+fn sc_id_gen_29(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:348: I generate".clone()
+    i_generate()
+    bdd_at = "tool/features/generate.feature:349: the generated file does not contain \"bdd_after\"".clone()
+    output_lacks("bdd_after".clone())?
+    bdd_at = "tool/features/generate.feature:350: the generated file does not contain \"bdd_hook\"".clone()
+    output_lacks("bdd_hook".clone())?
+    bdd_at = "tool/features/generate.feature:351: the file \"steps_tests.blood\" holds:".clone()
+    file_holds("steps_tests.blood".clone(), "// @driver in-process\n// provide { Fake }\n// @end\n// @driver binary\n// provide { Real }\n// @end\nnamespace demo\n\n/// @step a count of {int}\npub fn count_of(n: u64) {}\n\n/// @step I add {int}\npub fn add(n: u64) {}\n\n/// @step the count is {int}\npub fn is_count(n: u64) fails { bdd.Failed } {}\n\n/// @after-step\npub fn shot() needs { Shots, bdd.Record } fails { bdd.Failed } {}".clone())
+    bdd_at = "tool/features/generate.feature:373: I generate".clone()
+    i_generate()
+    bdd_at = "tool/features/generate.feature:374: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:375: the generated file contains, in this order:".clone()
+    output_contains_in_order([["line".clone()], ["fn bdd_after_passed() needs { Shots, bdd.Record } fails { bdd.Failed } {".clone()], ["bdd.Failed { msg } => { fail bdd.Failed { msg: \"after-step hook: $$msg\" } }".clone()], ["fn bdd_after_failed(mut bdd_hook: str) needs { Shots, bdd.Record } {".clone()], ["fn sc_id_add_01(mut bdd_at: str, mut bdd_hook: str) needs { Shots, bdd.Record } fails { bdd.Failed } {".clone()], ["count_of(1)".clone()], ["bdd_after_passed()?".clone()], ["add(2)".clone()], ["bdd_after_passed()?".clone()], ["errdefer bdd_after_failed(mut bdd_hook)".clone()], ["is_count(3)?".clone()], ["bdd_after_passed()?".clone()], ["provide { bdd.NoRecord } {".clone()], ["try { sc_id_add_01(mut bdd_at, mut bdd_hook)? } catch {".clone()], ["if !bdd_hook.is_empty() { bdd_failure = \"$$bdd_failure; $$bdd_hook\" }".clone()]])?
+    bdd_at = "tool/features/generate.feature:391: I generate recording to \"rec\"".clone()
+    generate_recording("rec".clone())
+    bdd_at = "tool/features/generate.feature:392: the generated file contains, in this order:".clone()
+    output_contains_in_order([["line".clone()], ["bdd.Record.begin()".clone()], ["count_of(1)".clone()], ["bdd_after_passed()?".clone()], ["bdd.Record.passed()".clone()]])?
+}
+
+@tag("id-gen-29", "in-process")
+test "ID-GEN-29 An @after-step function is called after every step, and while a failed step unwinds [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_29(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-29", "binary")
+test "ID-GEN-29 An @after-step function is called after every step, and while a failed step unwinds [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_29(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_30(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:401: the file \"hook_tests.blood\" holds:".clone()
+    file_holds("hook_tests.blood".clone(), "namespace shots\n\n/// @after-step\npub fn take() needs { Screen } fails { std.sys.IoError } {}".clone())
+    bdd_at = "tool/features/generate.feature:408: I generate with the arguments \"--steps hook_tests.blood\" added".clone()
+    generate_adding("--steps hook_tests.blood".clone())
+    bdd_at = "tool/features/generate.feature:409: it succeeds".clone()
+    succeeds()?
+    bdd_at = "tool/features/generate.feature:410: the generated file contains:".clone()
+    output_contains([["line".clone()], ["fn bdd_after_passed() needs { shots.Screen } fails { std.sys.IoError } {".clone()], ["shots.take()?".clone()], ["_ => { bdd_hook = \"after-step hook: failed, and not with bdd.Failed\".clone() }".clone()]])?
+}
+
+@tag("id-gen-30", "in-process")
+test "ID-GEN-30 A hook may live in another namespace and fail with something other than bdd.Failed [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_30(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-30", "binary")
+test "ID-GEN-30 A hook may live in another namespace and fail with something other than bdd.Failed [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_30(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_31(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:418: the file \"hook_tests.blood\" holds:".clone()
+    file_holds("hook_tests.blood".clone(), "namespace demo\n\n/// @after-step\npub fn one() {}\n\n/// @after-step\npub fn two() {}".clone())
+    bdd_at = "tool/features/generate.feature:428: I generate with the arguments \"--steps hook_tests.blood\" added".clone()
+    generate_adding("--steps hook_tests.blood".clone())
+    bdd_at = "tool/features/generate.feature:429: it is refused".clone()
+    refused()?
+    bdd_at = "tool/features/generate.feature:430: it says \"hook_tests.blood:6: a second @after-step\"".clone()
+    says("hook_tests.blood:6: a second @after-step".clone())?
+    bdd_at = "tool/features/generate.feature:431: there is no generated file".clone()
+    no_output()?
+}
+
+@tag("id-gen-31", "in-process")
+test "ID-GEN-31 A project has one @after-step function [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_31(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-31", "binary")
+test "ID-GEN-31 A project has one @after-step function [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_31(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+fn sc_id_gen_32(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
+    usual_steps()
+    bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
+    file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
+    bdd_at = "tool/features/generate.feature:435: the file \"hook_tests.blood\" holds:".clone()
+    file_holds("hook_tests.blood".clone(), "namespace demo\n\n/// @after-step".clone())
+    bdd_at = "tool/features/generate.feature:441: I generate with the arguments \"--steps hook_tests.blood\" added".clone()
+    generate_adding("--steps hook_tests.blood".clone())
+    bdd_at = "tool/features/generate.feature:442: it is refused".clone()
+    refused()?
+    bdd_at = "tool/features/generate.feature:443: it says \"no pub fn under @after-step\"".clone()
+    says("no pub fn under @after-step".clone())?
+}
+
+@tag("id-gen-32", "in-process")
+test "ID-GEN-32 An @after-step with no function under it is refused [in-process]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+            let bdd_at: str = "".clone()
+            try { sc_id_gen_32(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
+@tag("id-gen-32", "binary")
+test "ID-GEN-32 An @after-step with no function under it is refused [binary]" {
+    let bdd_failure: str = "".clone()
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir.clone())?
+            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = "".clone()
+                try { sc_id_gen_32(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }
+}
+
 fn sc_id_gen_25(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     bdd_at = "tool/features/generate.feature:4: the usual steps file".clone()
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:348: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:447: the file \"rec/parts/id_add_01.in-process\" holds:".clone()
     file_holds("rec/parts/id_add_01.in-process".clone(), "start 1000000000\nbegin 0 1100000000\npassed 0 1200000000\nbegin 1 1300000000\nattach 1 1350000000 c2hvdC5wbmc= aW1hZ2UvcG5n iVBORw0KGgo=\nfailed 1 1400000000 Ym9vbQ==\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:358: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:457: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:359: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:458: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:360: there is no file \"rec/parts/id_add_01.in-process\"".clone()
+    bdd_at = "tool/features/generate.feature:459: there is no file \"rec/parts/id_add_01.in-process\"".clone()
     no_such_file("rec/parts/id_add_01.in-process".clone())?
-    bdd_at = "tool/features/generate.feature:361: the file \"rec/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:460: the file \"rec/record.ndjson\" has:".clone()
     file_has("rec/record.ndjson".clone(), [["line".clone()], ["\"uri\":\"in-process/features/a.feature\",\"data\":".clone()], ["\"name\":\"@in-process\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:0\",\"testStepResult\":{\"status\":\"PASSED\",\"duration\":{\"seconds\":0,\"nanos\":100000000}}".clone()], ["\"fileName\":\"shot.png\",\"mediaType\":\"image/png\",\"contentEncoding\":\"BASE64\",\"body\":\"iVBORw0KGgo=\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:1\",\"testStepResult\":{\"status\":\"FAILED\",\"message\":\"boom\"".clone()], ["\"testStepId\":\"in-process:ID-ADD-01:2\",\"testStepResult\":{\"status\":\"SKIPPED\"".clone()], ["\"success\":false".clone()]])?
-    bdd_at = "tool/features/generate.feature:370: the file \"rec/record.ndjson\" does not have \"binary/features\"".clone()
+    bdd_at = "tool/features/generate.feature:469: the file \"rec/record.ndjson\" does not have \"binary/features\"".clone()
     file_lacks("rec/record.ndjson".clone(), "binary/features".clone())?
-    bdd_at = "tool/features/generate.feature:371: the file \"rec/record.ndjson\" does not have \"hookId\"".clone()
+    bdd_at = "tool/features/generate.feature:470: the file \"rec/record.ndjson\" does not have \"hookId\"".clone()
     file_lacks("rec/record.ndjson".clone(), "hookId".clone())?
 }
 
@@ -4674,13 +4914,13 @@ fn sc_id_gen_26(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:375: the file \"rec/parts/id_add_01.binary\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:474: the file \"rec/parts/id_add_01.binary\" holds:".clone()
     file_holds("rec/parts/id_add_01.binary".clone(), "start 1000000000".clone())
-    bdd_at = "tool/features/generate.feature:379: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:478: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:380: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:479: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:381: the file \"rec/record.ndjson\" has:".clone()
+    bdd_at = "tool/features/generate.feature:480: the file \"rec/record.ndjson\" has:".clone()
     file_has("rec/record.ndjson".clone(), [["line".clone()], ["\"testStepId\":\"binary:ID-ADD-01:0\",\"testStepResult\":{\"status\":\"SKIPPED\"".clone()], ["\"hookId\":\"driver\"".clone()], ["a driver's set-up or clean-up failed".clone()], ["\"success\":false".clone()]])?
 }
 
@@ -4731,17 +4971,17 @@ fn sc_id_gen_27(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:390: I collect with no record folder".clone()
+    bdd_at = "tool/features/generate.feature:489: I collect with no record folder".clone()
     collect_without_folder()
-    bdd_at = "tool/features/generate.feature:391: the exit status is 80".clone()
+    bdd_at = "tool/features/generate.feature:490: the exit status is 80".clone()
     exit_status(80)?
-    bdd_at = "tool/features/generate.feature:392: it says \"--record is missing\"".clone()
+    bdd_at = "tool/features/generate.feature:491: it says \"--record is missing\"".clone()
     says("--record is missing".clone())?
-    bdd_at = "tool/features/generate.feature:393: I collect the record in \"rec\"".clone()
+    bdd_at = "tool/features/generate.feature:492: I collect the record in \"rec\"".clone()
     collect_record("rec".clone())
-    bdd_at = "tool/features/generate.feature:394: the exit status is 82".clone()
+    bdd_at = "tool/features/generate.feature:493: the exit status is 82".clone()
     exit_status(82)?
-    bdd_at = "tool/features/generate.feature:395: it says \"nothing was recorded in rec\"".clone()
+    bdd_at = "tool/features/generate.feature:494: it says \"nothing was recorded in rec\"".clone()
     says("nothing was recorded in rec".clone())?
 }
 
@@ -4792,17 +5032,17 @@ fn sc_id_gen_28(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
     usual_steps()
     bdd_at = "tool/features/generate.feature:5: the file \"features/a.feature\" holds:".clone()
     file_holds("features/a.feature".clone(), "Feature: Counting\n\n  @ID-ADD-01 @Smoke\n  Scenario: Adding\n    Given a count of 1\n    When I add 2\n    Then the count is 3".clone())
-    bdd_at = "tool/features/generate.feature:399: the file \"parts/notes.txt\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:498: the file \"parts/notes.txt\" holds:".clone()
     file_holds("parts/notes.txt".clone(), "keep me".clone())
-    bdd_at = "tool/features/generate.feature:403: the file \"parts/id_add_01.in-process\" holds:".clone()
+    bdd_at = "tool/features/generate.feature:502: the file \"parts/id_add_01.in-process\" holds:".clone()
     file_holds("parts/id_add_01.in-process".clone(), "start 1000000000\nfinish 1500000000".clone())
-    bdd_at = "tool/features/generate.feature:408: I collect the record in \".\"".clone()
+    bdd_at = "tool/features/generate.feature:507: I collect the record in \".\"".clone()
     collect_record(".".clone())
-    bdd_at = "tool/features/generate.feature:409: it succeeds".clone()
+    bdd_at = "tool/features/generate.feature:508: it succeeds".clone()
     succeeds()?
-    bdd_at = "tool/features/generate.feature:410: there is no file \"parts/id_add_01.in-process\"".clone()
+    bdd_at = "tool/features/generate.feature:509: there is no file \"parts/id_add_01.in-process\"".clone()
     no_such_file("parts/id_add_01.in-process".clone())?
-    bdd_at = "tool/features/generate.feature:411: the file \"parts/notes.txt\" has:".clone()
+    bdd_at = "tool/features/generate.feature:510: the file \"parts/notes.txt\" has:".clone()
     file_has("parts/notes.txt".clone(), [["line".clone()], ["keep me".clone()]])?
 }
 
