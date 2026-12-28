@@ -36,14 +36,14 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
     fn write_file(name: str, text: str) {
         try { std.sys.write_text(name, text)? } catch { _ => { let _ = dbg("cannot write $name") } }
     }
-    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>" } }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
+    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { std.sys.IoError { .. } => false } }
     fn run_program(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stdout()
         std.sys.Stdio.CaptureControl.clear_stderr()
         let code: u8 = run(args.view_of())
-        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>" }
-        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, code.to_u64(), out, err)
     }
     fn status() -> u64 { kept_status(last) }
@@ -58,9 +58,9 @@ pub layer Binary(move dir: str, move bin: str): Driver needs { std.sys.Fs, std.s
         try { std.sys.write_text(std.path.join(dir, name), text)? } catch { _ => { let _ = dbg("cannot write $name") } }
     }
     fn read_file(name: str) -> str {
-        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>" }
+        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" }
     }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { _ => false } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => false } }
     fn run_program(args: Vec<str>) {
         let cmd: std.sys.Command = std.sys.command(bin)
         for a in args { cmd.args.push(a.clone()) }
@@ -154,7 +154,7 @@ pub fn picture_of_the_cart() needs { Driver, bdd.Record } {
     for line in Driver.read_file("cart.txt").lines() {
         let parts: Vec<str> = std.text.split(line, " ")
         if parts.len() != 2 { continue }
-        let count: u64 = try { std.num.parse_u64(parts[1])? } catch { _ => 0 }
+        let count: u64 = try { std.num.parse_u64(parts[1])? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
         bars.push("<rect x=\"90\" y=\"$y\" width=\"${count * 40}\" height=\"20\" fill=\"#3b6ea5\"/><text x=\"8\" y=\"${y + 15}\">$line</text>")
         y = y + 30
     }

@@ -82,7 +82,7 @@ pub layer Binary(move bin: str): Driver needs { bdd.child.Child, std.sys.Net } {
         let words: Vec<str> = text.split(" ")
         let parts: Vec<str> = text.split("\r\n\r\n")
         if words.len() < 2 || parts.len() < 2 { fail bdd.Failed { msg: "not an HTTP answer: $text" } }
-        let code: u64 = try { std.num.parse_u64(words[1])? } catch { _ => 0 }
+        let code: u64 = try { std.num.parse_u64(words[1])? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
         keep_answer(seen, code, parts[1], .None)
     }
     fn code() -> u64 { kept_code(seen) }
@@ -111,7 +111,7 @@ priv fn ask(port: u16, path: str) -> str needs { std.sys.Net } fails { std.sys.I
     std.sys.Net.send(conn, std.bytes.of_str("GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"))?
     let answer: std.bytes.Bytes = std.bytes.Bytes.new()
     while std.sys.Net.recv_upto(conn, mut answer, 4096)? > 0 {}
-    try { std.text.from_utf8_slice(answer.view_of())? } catch { _ => "<not text>" }
+    try { std.text.from_utf8_slice(answer.view_of())? } catch { std.Malformed { .. } => "<not text>" }
 }
 
 pub fn program_path() -> str needs { std.sys.Env } fails { bdd.Failed } {

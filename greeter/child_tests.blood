@@ -16,7 +16,7 @@ priv fn started(script: str, within_ms: u64) -> str needs { bdd.child.Child } {
 
 priv fn gone(pid: str) -> bool needs { std.sys.Process } {
     let cmd: std.sys.Command = sh("kill -0 $pid 2>/dev/null")
-    try { let _ = std.sys.Process.run(cmd)?; false } catch { _ => true }
+    try { let _ = std.sys.Process.run(cmd)?; false } catch { std.sys.IoError { .. } => true, std.sys.Nonzero { .. } => true }
 }
 
 priv fn status_of() -> str needs { bdd.child.Child } {
@@ -62,7 +62,7 @@ test "a child that never says so fails at the deadline" {
 }
 
 priv fn bdd_running() -> bool needs { bdd.child.Child } {
-    try { bdd.child.Child.exited(0)? is .None } catch { _ => false }
+    try { bdd.child.Child.exited(0)? is .None } catch { bdd.Failed { .. } => false }
 }
 
 test "one child at a time, and none before the first" {
@@ -151,14 +151,14 @@ priv fn cleans_up(marker: str) -> str {
 }
 
 priv fn there(path: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.exists(path)? } catch { _ => false }
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
 }
 
 test "a child that cleans up on SIGTERM finishes, when replaced and where the provide closes" {
     provide { std.sys.Host } {
         let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd-child")?
         let dir: str = folder.keep()
-        defer std.sys.Fs.remove_tree(dir.clone())?
+        defer std.sys.Fs.remove_tree(dir)?
         provide { bdd.child.Process } {
             let _ = started_named("display", cleans_up("$dir/replaced"))
             let _ = started_named("display", cleans_up("$dir/closed"))

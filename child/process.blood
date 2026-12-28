@@ -78,7 +78,7 @@ priv fn new_held() -> std.sync.Shared<std.sync.Mutex<Held>> {
 
 /// Removes the child called `name`, if there is one. The others are all kept.
 priv fn take(mut slots: std.Vec<Slot>, name: str) -> Option<Slot> {
-    let slot: Slot = try { std.Vec.pop_linear(mut slots)? } catch { _ => { return .None } }
+    let slot: Slot = try { std.Vec.pop_linear(mut slots)? } catch { NotFound => { return .None } }
     if slot.name == name { return .Some(move slot) }
     let found: Option<Slot> = take(mut slots, name)
     std.Vec.push_linear(mut slots, move slot)
@@ -160,14 +160,14 @@ priv fn abort_slot(move slot: Slot) needs { std.sys.Process } {
 /// that has already exited is not signalled: its process id may be another's by now.
 priv fn terminate(mut child: std.sys.IoChild) needs { std.sys.Process } {
     if std.os.windows() { return }
-    let exited: bool = try { std.sys.IoChild.try_wait(mut child)? is .Some(_) } catch { _ => false }
+    let exited: bool = try { std.sys.IoChild.try_wait(mut child)? is .Some(_) } catch { std.sys.IoError { .. } => false }
     let group: u32 = std.sys.IoChild.pid(child)
     if exited || group == 0 { return }
     if !kill_group("TERM", group, "0") { return }
     let until: u64 = std.perf.now_ns() + GRACE_MS * 1000000
     while std.perf.now_ns() < until {
         // Reaps the child, which would keep the group alive, and empties its pipes meanwhile.
-        let _ = try { std.sys.IoChild.wait_within(mut child, 1000000)? } catch { _ => .None }
+        let _ = try { std.sys.IoChild.wait_within(mut child, 1000000)? } catch { std.sys.IoError { .. } => .None }
         if !kill_group("0", group, "0.05") { return }
     }
 }
@@ -177,7 +177,7 @@ priv fn kill_group(signal: str, group: u32, pause: str) -> bool needs { std.sys.
     let cmd: std.sys.Command = std.sys.command("sh")
     cmd.args.push("-c")
     cmd.args.push("sleep $pause; kill -s $signal -- -$group".clone())
-    try { let _ = std.sys.Process.run(cmd)?; true } catch { _ => false }
+    try { let _ = std.sys.Process.run(cmd)?; true } catch { std.sys.IoError { .. } => false, std.sys.Nonzero { .. } => false }
 }
 
 /// How the child ended, or `.None` when still running after `wait_ms`. The rest of its stderr is
@@ -186,13 +186,13 @@ priv fn ended(mut child: std.sys.IoChild, wait_ms: u64, mut said: std.bytes.Byte
     // `wait_within` also empties the pipes, so a child that writes a lot is not left blocked.
     let status: Option<std.sys.Exit> = try {
         std.sys.IoChild.wait_within(mut child, wait_ms * 1000000)?
-    } catch { _ => .None }
+    } catch { std.sys.IoError { .. } => .None }
     let .Some(code) = status else { return .None }
     while true {
-        let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut said, 0)? } catch { _ => 0 }
+        let n: u64 = try { std.sys.IoChild.read_stderr_within(mut child, mut said, 0)? } catch { std.sys.IoError { .. } => 0 }
         if n == 0 { break }
     }
-    let text: str = try { std.text.from_utf8_slice(said.view_of())? } catch { _ => "<not text>" }
+    let text: str = try { std.text.from_utf8_slice(said.view_of())? } catch { std.Malformed { .. } => "<not text>" }
     if text.len() > 2000 { text = text[text.floor_char_boundary(text.len() - 2000)..text.len()].clone() }
     .Some(Exited { status: code, stderr: text.trim().clone() })
 }
@@ -222,7 +222,7 @@ priv fn wait_ready(mut child: std.sys.IoChild, stream: Stream, ready: str, withi
                 .Stdout => std.sys.IoChild.read_stdout_within(mut child, mut out, until - now)?,
                 .Stderr => std.sys.IoChild.read_stderr_within(mut child, mut said, until - now)?,
             }
-        } catch { _ => { break } }
+        } catch { std.sys.IoError { .. } => { break } }
         let found: Option<str> = match stream {
             .Stdout => line_with(out.view_of(), ready),
             .Stderr => line_with(said.view_of(), ready),

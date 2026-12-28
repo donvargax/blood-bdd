@@ -43,7 +43,7 @@ priv fn kept_err(c: std.sync.Shared<std.sync.Mutex<Seen>>) -> str {
 priv fn folder_of(name: str) -> str {
     let parts: Vec<str> = name.split("/")
     if parts.len() < 2 { return "." }
-    let _ = try { parts.pop()? } catch { _ => "" }
+    let _ = parts.pop() ?? ""
     std.text.join(parts, "/")
 }
 
@@ -81,22 +81,22 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
     fn spoil(name: str) {
         try { std.sys.write_text(name, SPOILT[0..SPOILT.len()].clone())? } catch { _ => { let _ = dbg("cannot write $name") } }
     }
-    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { _ => "<no such file>" } }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { _ => false } }
+    fn read_file(name: str) -> str { try { std.sys.Fs.read_text(name)? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(name)? } catch { std.sys.IoError { .. } => false } }
     fn generator(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
         std.sys.Stdio.CaptureControl.clear_stdout()
         let status: u8 = bdd.cli(args.view_of())
-        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>" }
-        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>" }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, status.to_u64(), out, err)
     }
     fn collector(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
         std.sys.Stdio.CaptureControl.clear_stdout()
         let status: u8 = bdd.collect_cli(args.view_of())
-        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { _ => "<not text>" }
-        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>" }
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, status.to_u64(), out, err)
     }
     fn status() -> u64 { kept_status(last) }
@@ -122,9 +122,9 @@ pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver ne
         try { std.sys.Fs.symlink("/proc/self/mem", std.path.join(dir, name))? } catch { _ => { let _ = dbg("cannot link $name") } }
     }
     fn read_file(name: str) -> str {
-        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { _ => "<no such file>" }
+        try { std.sys.Fs.read_text(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => "<no such file>", std.Malformed { .. } => "<no such file>" }
     }
-    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { _ => false } }
+    fn has_file(name: str) -> bool { try { std.sys.Fs.exists(std.path.join(dir, name))? } catch { std.sys.IoError { .. } => false } }
     fn generator(args: Vec<str>) {
         let cmd: std.sys.Command = std.sys.command(bin)
         for a in args { cmd.args.push(a.clone()) }

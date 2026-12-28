@@ -56,9 +56,9 @@ priv struct StepRun {
 
 priv struct CaseRun { run: str, start: i64, last: i64, finished: bool, steps: Vec<StepRun> }
 
-priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { _ => 0 } }
+priv fn number(field: str) -> u64 { try { std.num.parse_u64(field)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }
 
-priv fn time(field: str) -> i64 { try { std.num.parse_i64(field)? } catch { _ => 0 } }
+priv fn time(field: str) -> i64 { try { std.num.parse_i64(field)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }
 
 priv fn text_of(field: str) -> str {
     let bytes: Vec<u8> = try { std.enc.base64_decode_vec(std.bytes.of_str(field).view_of(), std.enc.Base64.Standard)? }

@@ -57,9 +57,9 @@ priv fn start(dir: str, part: str) -> std.sync.Shared<std.sync.Mutex<Writing>> n
 
 priv fn note(state: std.sync.Shared<std.sync.Mutex<Writing>>, path: str, line: str) needs { std.sys.Fs } {
     try { append(path, line)? } catch {
-        std.sys.IoError { path, .. } => {
+        std.sys.IoError { path: failed, .. } => {
             std.sync.Shared.with_mutex<Writing, ()>(state, |mut w: Writing| -> () {
-                w.trouble = "cannot write the record: $path".clone()
+                w.trouble = "cannot write the record: $failed".clone()
             })
         }
     }

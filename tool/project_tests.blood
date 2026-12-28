@@ -38,7 +38,7 @@ priv fn project_run(line: [str], status: u8) -> str needs { std.sys.Fs, std.sys.
     std.sys.Stdio.CaptureControl.clear_stdout()
     std.sys.Stdio.CaptureControl.clear_stderr()
     assert bdd.project_main(line, project) == status
-    try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { _ => "<not text>" }
+    try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
 }
 
 @tag("id-cli-13")
