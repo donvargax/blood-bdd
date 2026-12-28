@@ -64,34 +64,34 @@ priv fn advance(mut p: Parser, state: u64, line: Line) -> u64 {
 
 priv fn state_0(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .EOF, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Language, line) is .Some(token) {
         start_rule(mut p, .Feature)
         start_rule(mut p, .FeatureHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 1
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
         start_rule(mut p, .Feature)
         start_rule(mut p, .FeatureHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 2
     }
     if match_line(mut p, .FeatureLine, line) is .Some(token) {
         start_rule(mut p, .Feature)
         start_rule(mut p, .FeatureHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 3
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 0
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 0
     }
     unexpected(mut p, line, "#EOF, #Language, #TagLine, #FeatureLine, #Comment, #Empty")
@@ -101,19 +101,19 @@ priv fn state_0(mut p: Parser, line: Line) -> u64 {
 priv fn state_1(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 2
     }
     if match_line(mut p, .FeatureLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 3
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 1
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 1
     }
     unexpected(mut p, line, "#TagLine, #FeatureLine, #Comment, #Empty")
@@ -122,20 +122,20 @@ priv fn state_1(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_2(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 2
     }
     if match_line(mut p, .FeatureLine, line) is .Some(token) {
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 3
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 2
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 2
     }
     unexpected(mut p, line, "#TagLine, #FeatureLine, #Comment, #Empty")
@@ -146,22 +146,22 @@ priv fn state_3(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .EOF, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 3
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 4
     }
     if match_line(mut p, .BackgroundLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Background)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 5
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -169,7 +169,7 @@ priv fn state_3(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -178,26 +178,26 @@ priv fn state_3(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 4
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #BackgroundLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -209,18 +209,18 @@ priv fn state_4(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 4
     }
     if match_line(mut p, .BackgroundLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Background)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 5
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -229,7 +229,7 @@ priv fn state_4(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -239,7 +239,7 @@ priv fn state_4(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -247,7 +247,7 @@ priv fn state_4(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -255,11 +255,11 @@ priv fn state_4(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 4
     }
     unexpected(mut p, line, "#EOF, #Comment, #BackgroundLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -270,21 +270,21 @@ priv fn state_5(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .EOF, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 5
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 6
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -292,7 +292,7 @@ priv fn state_5(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -301,26 +301,26 @@ priv fn state_5(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 6
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -332,17 +332,17 @@ priv fn state_6(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 6
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -351,7 +351,7 @@ priv fn state_6(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -361,7 +361,7 @@ priv fn state_6(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -369,7 +369,7 @@ priv fn state_6(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -377,11 +377,11 @@ priv fn state_6(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 6
     }
     unexpected(mut p, line, "#EOF, #Comment, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -393,23 +393,23 @@ priv fn state_7(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 8
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 52
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -418,7 +418,7 @@ priv fn state_7(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -428,7 +428,7 @@ priv fn state_7(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -436,7 +436,7 @@ priv fn state_7(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -444,15 +444,15 @@ priv fn state_7(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -465,24 +465,24 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 8
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 9
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -492,7 +492,7 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -503,7 +503,7 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -512,7 +512,7 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -521,15 +521,15 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 8
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 8
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -538,11 +538,11 @@ priv fn state_8(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_9(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 10
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 9
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -555,14 +555,14 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -572,7 +572,7 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -583,7 +583,7 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -592,7 +592,7 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -601,15 +601,15 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 10
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 10
     }
     unexpected(mut p, line, "#EOF, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -618,21 +618,21 @@ priv fn state_10(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_11(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 11
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 11
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 11
     }
     unexpected(mut p, line, "#TagLine, #ScenarioLine, #Comment, #Empty")
@@ -644,28 +644,28 @@ priv fn state_12(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 13
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
         if lookahead(mut p, .ExamplesLine) {
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -675,7 +675,7 @@ priv fn state_12(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -685,13 +685,13 @@ priv fn state_12(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -699,7 +699,7 @@ priv fn state_12(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -707,12 +707,12 @@ priv fn state_12(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 13
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -725,17 +725,17 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 13
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -743,7 +743,7 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -754,7 +754,7 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -765,14 +765,14 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -781,7 +781,7 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -790,11 +790,11 @@ priv fn state_13(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 13
     }
     unexpected(mut p, line, "#EOF, #Comment, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -807,23 +807,23 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 15
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 49
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -831,7 +831,7 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -842,7 +842,7 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -853,14 +853,14 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -869,7 +869,7 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -878,15 +878,15 @@ priv fn state_14(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -900,24 +900,24 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 15
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 16
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -926,7 +926,7 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -938,7 +938,7 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -950,7 +950,7 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -958,7 +958,7 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -968,7 +968,7 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -978,15 +978,15 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 15
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 15
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -995,11 +995,11 @@ priv fn state_15(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_16(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 17
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 16
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -1013,14 +1013,14 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1029,7 +1029,7 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -1041,7 +1041,7 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -1053,7 +1053,7 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -1061,7 +1061,7 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1071,7 +1071,7 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1081,15 +1081,15 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 17
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 17
     }
     unexpected(mut p, line, "#EOF, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -1098,21 +1098,21 @@ priv fn state_17(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_18(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 18
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 18
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 18
     }
     unexpected(mut p, line, "#TagLine, #ExamplesLine, #Comment, #Empty")
@@ -1126,21 +1126,21 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 20
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .ExamplesTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 21
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1149,7 +1149,7 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -1161,7 +1161,7 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -1173,7 +1173,7 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -1181,7 +1181,7 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1191,7 +1191,7 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1201,12 +1201,12 @@ priv fn state_19(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 20
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -1221,17 +1221,17 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 20
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 21
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1241,7 +1241,7 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -1254,7 +1254,7 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -1267,7 +1267,7 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -1276,7 +1276,7 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1287,7 +1287,7 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1298,11 +1298,11 @@ priv fn state_20(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 20
     }
     unexpected(mut p, line, "#EOF, #Comment, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -1317,11 +1317,11 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 21
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1331,7 +1331,7 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -1344,7 +1344,7 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -1357,7 +1357,7 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -1366,7 +1366,7 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1377,7 +1377,7 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1388,15 +1388,15 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 21
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 21
     }
     unexpected(mut p, line, "#EOF, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -1405,20 +1405,20 @@ priv fn state_21(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_22(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     unexpected(mut p, line, "#TagLine, #RuleLine, #Comment, #Empty")
@@ -1430,22 +1430,22 @@ priv fn state_23(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 24
     }
     if match_line(mut p, .BackgroundLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Background)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 25
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1453,7 +1453,7 @@ priv fn state_23(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1463,14 +1463,14 @@ priv fn state_23(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1478,12 +1478,12 @@ priv fn state_23(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 24
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #BackgroundLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -1496,18 +1496,18 @@ priv fn state_24(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 24
     }
     if match_line(mut p, .BackgroundLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Background)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 25
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1516,7 +1516,7 @@ priv fn state_24(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1527,7 +1527,7 @@ priv fn state_24(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1535,7 +1535,7 @@ priv fn state_24(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1544,11 +1544,11 @@ priv fn state_24(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 24
     }
     unexpected(mut p, line, "#EOF, #Comment, #BackgroundLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -1560,21 +1560,21 @@ priv fn state_25(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 25
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 26
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1582,7 +1582,7 @@ priv fn state_25(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1592,14 +1592,14 @@ priv fn state_25(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1607,12 +1607,12 @@ priv fn state_25(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 26
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -1625,17 +1625,17 @@ priv fn state_26(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 26
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1644,7 +1644,7 @@ priv fn state_26(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1655,7 +1655,7 @@ priv fn state_26(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1663,7 +1663,7 @@ priv fn state_26(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1672,11 +1672,11 @@ priv fn state_26(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 26
     }
     unexpected(mut p, line, "#EOF, #Comment, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Other")
@@ -1689,23 +1689,23 @@ priv fn state_27(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 28
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 46
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1714,7 +1714,7 @@ priv fn state_27(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1725,7 +1725,7 @@ priv fn state_27(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1733,7 +1733,7 @@ priv fn state_27(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1742,15 +1742,15 @@ priv fn state_27(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -1764,24 +1764,24 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 28
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 29
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1791,7 +1791,7 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1803,7 +1803,7 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1812,7 +1812,7 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1822,15 +1822,15 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 28
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 28
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -1839,11 +1839,11 @@ priv fn state_28(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_29(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 30
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 29
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -1857,14 +1857,14 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -1874,7 +1874,7 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1886,7 +1886,7 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -1895,7 +1895,7 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -1905,15 +1905,15 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 30
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 30
     }
     unexpected(mut p, line, "#EOF, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -1922,21 +1922,21 @@ priv fn state_30(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_31(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 31
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 31
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 31
     }
     unexpected(mut p, line, "#TagLine, #ScenarioLine, #Comment, #Empty")
@@ -1949,28 +1949,28 @@ priv fn state_32(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 33
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
         if lookahead(mut p, .ExamplesLine) {
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -1980,7 +1980,7 @@ priv fn state_32(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -1991,13 +1991,13 @@ priv fn state_32(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2005,7 +2005,7 @@ priv fn state_32(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2014,12 +2014,12 @@ priv fn state_32(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 33
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -2033,17 +2033,17 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 33
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2051,7 +2051,7 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2062,7 +2062,7 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2074,14 +2074,14 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2090,7 +2090,7 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2100,11 +2100,11 @@ priv fn state_33(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 33
     }
     unexpected(mut p, line, "#EOF, #Comment, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -2118,23 +2118,23 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 35
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 43
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2142,7 +2142,7 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2153,7 +2153,7 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2165,14 +2165,14 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2181,7 +2181,7 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2191,15 +2191,15 @@ priv fn state_34(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2214,24 +2214,24 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 35
     }
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DocString)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 36
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2240,7 +2240,7 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2252,7 +2252,7 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2265,7 +2265,7 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2273,7 +2273,7 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2283,7 +2283,7 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2294,15 +2294,15 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 35
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 35
     }
     unexpected(mut p, line, "#EOF, #TableRow, #DocStringSeparator, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2311,11 +2311,11 @@ priv fn state_35(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_36(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 37
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 36
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -2330,14 +2330,14 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2346,7 +2346,7 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2358,7 +2358,7 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2371,7 +2371,7 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2379,7 +2379,7 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2389,7 +2389,7 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2400,15 +2400,15 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 37
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 37
     }
     unexpected(mut p, line, "#EOF, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2417,21 +2417,21 @@ priv fn state_37(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_38(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .TagLine, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 38
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 38
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 38
     }
     unexpected(mut p, line, "#TagLine, #ExamplesLine, #Comment, #Empty")
@@ -2446,21 +2446,21 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 40
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         start_rule(mut p, .ExamplesTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 41
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2469,7 +2469,7 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2481,7 +2481,7 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2494,7 +2494,7 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2502,7 +2502,7 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2512,7 +2512,7 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2523,12 +2523,12 @@ priv fn state_39(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
         start_rule(mut p, .Description)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 40
     }
     unexpected(mut p, line, "#EOF, #Empty, #Comment, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -2544,17 +2544,17 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 40
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .ExamplesTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 41
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2564,7 +2564,7 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2577,7 +2577,7 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2591,7 +2591,7 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2600,7 +2600,7 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2611,7 +2611,7 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2623,11 +2623,11 @@ priv fn state_40(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 40
     }
     unexpected(mut p, line, "#EOF, #Comment, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Other")
@@ -2643,11 +2643,11 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 41
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2657,7 +2657,7 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2670,7 +2670,7 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2684,7 +2684,7 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2693,7 +2693,7 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2704,7 +2704,7 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2716,15 +2716,15 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 41
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 41
     }
     unexpected(mut p, line, "#EOF, #TableRow, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2733,11 +2733,11 @@ priv fn state_41(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_43(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 44
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 43
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -2752,20 +2752,20 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 45
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2774,7 +2774,7 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2786,7 +2786,7 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2799,7 +2799,7 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2807,7 +2807,7 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2817,7 +2817,7 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2828,15 +2828,15 @@ priv fn state_44(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 44
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 44
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2851,18 +2851,18 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 45
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 34
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2871,7 +2871,7 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 38
         }
     }
@@ -2883,7 +2883,7 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2896,7 +2896,7 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -2904,7 +2904,7 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 39
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -2914,7 +2914,7 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -2925,15 +2925,15 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 45
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 45
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -2942,11 +2942,11 @@ priv fn state_45(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_46(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 47
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 46
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -2960,20 +2960,20 @@ priv fn state_47(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 48
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -2983,7 +2983,7 @@ priv fn state_47(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -2995,7 +2995,7 @@ priv fn state_47(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3004,7 +3004,7 @@ priv fn state_47(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3014,15 +3014,15 @@ priv fn state_47(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 47
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 47
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -3036,18 +3036,18 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 48
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 27
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -3057,7 +3057,7 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 31
         }
     }
@@ -3069,7 +3069,7 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3078,7 +3078,7 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 32
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3088,15 +3088,15 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 48
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 48
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -3105,11 +3105,11 @@ priv fn state_48(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_49(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 50
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 49
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -3123,20 +3123,20 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 51
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -3145,7 +3145,7 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -3157,7 +3157,7 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -3169,7 +3169,7 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -3177,7 +3177,7 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3187,7 +3187,7 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3197,15 +3197,15 @@ priv fn state_50(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 50
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 50
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -3219,18 +3219,18 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 51
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 14
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -3239,7 +3239,7 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ExamplesDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 18
         }
     }
@@ -3251,7 +3251,7 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -3263,7 +3263,7 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ExamplesLine, line) is .Some(token) {
@@ -3271,7 +3271,7 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ExamplesDefinition)
         start_rule(mut p, .Examples)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 19
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3281,7 +3281,7 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3291,15 +3291,15 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 51
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 51
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ExamplesLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -3308,11 +3308,11 @@ priv fn state_51(mut p: Parser, line: Line) -> u64 {
 
 priv fn state_52(mut p: Parser, line: Line) -> u64 {
     if match_line(mut p, .DocStringSeparator, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 53
     }
     if match_line(mut p, .Other, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 52
     }
     unexpected(mut p, line, "#DocStringSeparator, #Other")
@@ -3325,20 +3325,20 @@ priv fn state_53(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
         end_rule(mut p)
         start_rule(mut p, .DataTable)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 54
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -3348,7 +3348,7 @@ priv fn state_53(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -3359,7 +3359,7 @@ priv fn state_53(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3368,7 +3368,7 @@ priv fn state_53(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3377,15 +3377,15 @@ priv fn state_53(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 53
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 53
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")
@@ -3398,18 +3398,18 @@ priv fn state_54(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         end_rule(mut p)
         end_rule(mut p)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 42
     }
     if match_line(mut p, .TableRow, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 54
     }
     if match_line(mut p, .StepLine, line) is .Some(token) {
         end_rule(mut p)
         end_rule(mut p)
         start_rule(mut p, .Step)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 7
     }
     if match_line(mut p, .TagLine, line) is .Some(token) {
@@ -3419,7 +3419,7 @@ priv fn state_54(mut p: Parser, line: Line) -> u64 {
             end_rule(mut p)
             start_rule(mut p, .ScenarioDefinition)
             start_rule(mut p, .Tags)
-            build(mut p, token.clone())
+            build(mut p, token)
             return 11
         }
     }
@@ -3430,7 +3430,7 @@ priv fn state_54(mut p: Parser, line: Line) -> u64 {
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
         start_rule(mut p, .Tags)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 22
     }
     if match_line(mut p, .ScenarioLine, line) is .Some(token) {
@@ -3439,7 +3439,7 @@ priv fn state_54(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .ScenarioDefinition)
         start_rule(mut p, .Scenario)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 12
     }
     if match_line(mut p, .RuleLine, line) is .Some(token) {
@@ -3448,15 +3448,15 @@ priv fn state_54(mut p: Parser, line: Line) -> u64 {
         end_rule(mut p)
         start_rule(mut p, .Rule)
         start_rule(mut p, .RuleHeader)
-        build(mut p, token.clone())
+        build(mut p, token)
         return 23
     }
     if match_line(mut p, .Comment, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 54
     }
     if match_line(mut p, .Empty, line) is .Some(token) {
-        build(mut p, token.clone())
+        build(mut p, token)
         return 54
     }
     unexpected(mut p, line, "#EOF, #TableRow, #StepLine, #TagLine, #ScenarioLine, #RuleLine, #Comment, #Empty")

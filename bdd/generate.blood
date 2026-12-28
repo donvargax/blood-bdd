@@ -267,7 +267,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, m
     tags.push("\"${driver.name}\"")
     out.push("@tag(${std.text.join(tags, ", ")})\n")
     out.push("test \"${escape("${case.title} [${driver.name}]")}\" {\n")
-    out.push("    let bdd_failure: str = \"\".clone()\n")
+    out.push("    let bdd_failure: str = \"\"\n")
     // A block of its own: a failed assert runs no `defer`, so even one written outside every
     // `provide` must have run before the failure is raised below.
     out.push("    if true {\n")
@@ -302,10 +302,10 @@ priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, m
     let other: bool = false
     for f in case.fails_row { if f != "bdd.Failed" { other = true } }
     indent(mut out, depth)
-    out.push("let bdd_at: str = \"\".clone()\n")
+    out.push("let bdd_at: str = \"\"\n")
     if hooked {
         indent(mut out, depth)
-        out.push("let bdd_hook: str = \"\".clone()\n")
+        out.push("let bdd_hook: str = \"\"\n")
     }
     indent(mut out, depth)
     let also: str = if hooked { ", mut bdd_hook".clone() } else { "".clone() }
@@ -350,7 +350,7 @@ priv fn write_test(project: Project, case: Case, driver: Driver, hooked: bool, m
     }
     out.push("    }\n")
     // After every provider has closed, so that their clean-up has run.
-    out.push("    if !bdd_failure.is_empty() { std.test.fail_msg(bdd_failure) }\n}\n\n")
+    out.push("    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)\n}\n\n")
 }
 
 priv fn indent(mut out: str, depth: u64) {
@@ -380,7 +380,7 @@ priv fn write_hook(hook: Def, mut out: str) {
     if failed || other {
         out.push("    try { ${hook.call}()? } catch {\n")
         if failed { out.push("        bdd.Failed { msg } => { bdd_hook = \"after-step hook: $$msg\" }\n") }
-        if other { out.push("        _ => { bdd_hook = \"after-step hook: failed, and not with bdd.Failed\".clone() }\n") }
+        if other { out.push("        _ => { bdd_hook = \"after-step hook: failed, and not with bdd.Failed\" }\n") }
         out.push("    }\n")
         // At once: a step that failed with another error ends the test with only that one.
         out.push("    if !bdd_hook.is_empty() { let _ = dbg(bdd_hook.clone()) }\n")

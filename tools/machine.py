@@ -41,7 +41,7 @@ for number, body in states:
                 rule = f", .{action.group(2)}" if name == "start_rule" else ""
                 out.append(f"{pad}{name}(mut p{rule})")
             elif action.group(3):
-                out.append(f"{pad}build(mut p, token.clone())")
+                out.append(f"{pad}build(mut p, token)")
             else:
                 out.append(f"{pad}return {action.group(4)}")
         if lookahead:
