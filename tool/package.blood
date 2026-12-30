@@ -1,7 +1,9 @@
 Package {
     name: "tool"
     entry: "tool.main"
-    caps: [.Fs, .Stdio, .Env]
-    test_caps: [.Process]
-    deps: [Dep { name: "bdd", caps: [.Fs, .Stdio] }]
+    caps: [.Fs, .Stdio, .Env, .Process]
+    deps: [
+        Dep { name: "bdd", caps: [.Fs, .Stdio] }
+        Dep { name: "bdd.exitcode", caps: [] }
+    ]
 }

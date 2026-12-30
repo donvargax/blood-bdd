@@ -64,7 +64,7 @@ priv fn refuse_once(mut into: Vec<bdd.exitcode.Problem>, move p: bdd.exitcode.Pr
 }
 
 /// A file or folder the run cannot read or write. A kind nobody foresaw is an internal fault.
-priv fn io_problem(path: str, kind: std.sys.IoKind) -> bdd.exitcode.Problem {
+pub fn io_problem(path: str, kind: std.sys.IoKind) -> bdd.exitcode.Problem {
     let p: bdd.exitcode.Problem = match kind {
         .NotFound | .NotDir | .IsDir | .Invalid | .Exists =>
             bdd.exitcode.problem("path.unusable", "cannot use $path", "Name a path that is there, of the right kind.", bdd.exitcode.USAGE),
@@ -76,7 +76,7 @@ priv fn io_problem(path: str, kind: std.sys.IoKind) -> bdd.exitcode.Problem {
     bdd.exitcode.about(move p, bdd.exitcode.text("file", path))
 }
 
-priv fn not_utf8(path: str) -> bdd.exitcode.Problem {
+pub fn not_utf8(path: str) -> bdd.exitcode.Problem {
     bdd.exitcode.about(move bdd.exitcode.problem("input.not-utf8", "a file is not UTF-8: $path", "Save it as UTF-8.", bdd.exitcode.USAGE),
         bdd.exitcode.text("file", path))
 }
@@ -578,16 +578,9 @@ priv fn run_reporting(project: Project, check: bool, as_json: bool) -> u8 needs 
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
     try {
         let text: str = generate(project)?
-        if !check {
-            std.sys.write_text(project.out, text)?
-        } else if !(std.sys.Fs.exists(project.out)? && std.sys.Fs.read_text(project.out)? == text) {
-            problems.push(bdd.exitcode.about(move bdd.exitcode.problem("generated.stale", "${project.out} is stale: generate it again",
-                "Run the generator without --check and commit the file.", bdd.exitcode.FAILED), bdd.exitcode.text("file", project.out)))
-        }
+        emit(project.out, text, check, mut problems)
     } catch {
         Refused { problems: found } => { for p in found { problems.push(p.clone()) } }
-        std.sys.IoError { path, kind } => { problems.push(io_problem(path, kind)) }
-        std.Malformed { .. } => { problems.push(not_utf8(project.out)) }
     }
     let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
     if problems.is_empty() {
@@ -597,15 +590,30 @@ priv fn run_reporting(project: Project, check: bool, as_json: bool) -> u8 needs 
     report(keys.view_of(), problems.view_of(), as_json)
 }
 
+/// Writes a generated test file, or with `check` says when it is stale and writes nothing.
+pub fn emit(out: str, text: str, check: bool, mut problems: Vec<bdd.exitcode.Problem>) needs { std.sys.Fs } {
+    try {
+        if !check {
+            std.sys.write_text(out, text)?
+        } else if !(std.sys.Fs.exists(out)? && std.sys.Fs.read_text(out)? == text) {
+            problems.push(bdd.exitcode.about(move bdd.exitcode.problem("generated.stale", "$out is stale: generate it again",
+                "Run the generator without --check and commit the file.", bdd.exitcode.FAILED), bdd.exitcode.text("file", out)))
+        }
+    } catch {
+        std.sys.IoError { path, kind } => { problems.push(io_problem(path, kind)) }
+        std.Malformed { .. } => { problems.push(not_utf8(out)) }
+    }
+}
+
 /// A closed stdout changes nothing about what the run found.
-priv fn write_out(text: str) needs { std.sys.Stdio } {
+pub fn write_out(text: str) needs { std.sys.Stdio } {
     let bytes: Vec<u8> = std.bytes.of_str(text)
     try { std.sys.Stdio.write_out(bytes.view_of())? } catch { _ => {} }
 }
 
 /// Prints a run's outcome, the `--json` object on stdout or the problems on stderr, and gives its
 /// status.
-priv fn report(keys: [bdd.exitcode.Key], problems: [bdd.exitcode.Problem], as_json: bool) -> u8 needs { std.sys.Stdio } {
+pub fn report(keys: [bdd.exitcode.Key], problems: [bdd.exitcode.Problem], as_json: bool) -> u8 needs { std.sys.Stdio } {
     if as_json {
         let line: str = bdd.exitcode.json(keys, problems)
         line.push("\n")

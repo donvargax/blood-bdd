@@ -12,6 +12,8 @@ pub service Driver {
     fn has_file(name: str) -> bool
     fn generator(args: Vec<str>)
     fn collector(args: Vec<str>)
+    /// The released command, `tool.command`.
+    fn command(args: Vec<str>)
     fn status() -> u64
     fn said() -> str
     fn printed() -> str
@@ -66,7 +68,30 @@ pub layer Faulty: std.sys.Fs needs { std.sys.Fs } {
     ..
 }
 
-pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
+/// What `FakeBlood` was last run with, and the status it is to end with: files, so that a step
+/// reaches it through the driver.
+priv const BLOOD_RAN: str = "fake-blood-ran"
+priv const BLOOD_STATUS: str = "fake-blood-status"
+
+/// `blood` for `blood-bdd test`, starting no process. Status 127 stands for no `blood` at all.
+pub layer FakeBlood: std.sys.Process needs { std.sys.Fs } {
+    fn run_status(cmd: std.sys.Command) -> std.sys.Output fails { std.sys.IoError } {
+        let code: u8 = 0
+        try {
+            std.sys.write_text(BLOOD_RAN, std.text.join(cmd.args, " "))?
+            if std.sys.Fs.exists(BLOOD_STATUS)? { code = std.num.parse_u64(std.sys.Fs.read_text(BLOOD_STATUS)?)?.to_u8() }
+        } catch { _ => { let _ = dbg("the fake blood failed") } }
+        if code == 127 { fail std.sys.io(.NotFound, "blood") }
+        std.sys.Output { status: .Code { code }, stdout: "", stderr: "" }
+    }
+    fn self_path() -> str fails { std.sys.IoError } { "tool" }
+    fn pid() -> u32 { 1 }
+    fn kill(pid: u64, sig: i32) fails { std.os.Errno } {}
+    fn ignore_sigpipe() {}
+    fn exit(code: u8) {}
+}
+
+pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Stdio.CaptureControl } {
     let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn write_file(name: str, text: str) {
         try {
@@ -91,6 +116,14 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
         let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
         keep(last, status.to_u64(), out, err)
     }
+    fn command(args: Vec<str>) {
+        std.sys.Stdio.CaptureControl.clear_stderr()
+        std.sys.Stdio.CaptureControl.clear_stdout()
+        let status: u8 = tool.command.run(args.view_of())
+        let err: str = try { std.sys.Stdio.CaptureControl.stderr_text()? } catch { std.Malformed { .. } => "<not text>" }
+        let out: str = try { std.sys.Stdio.CaptureControl.stdout_text()? } catch { std.Malformed { .. } => "<not text>" }
+        keep(last, status.to_u64(), out, err)
+    }
     fn collector(args: Vec<str>) {
         std.sys.Stdio.CaptureControl.clear_stderr()
         std.sys.Stdio.CaptureControl.clear_stdout()
@@ -104,7 +137,7 @@ pub layer InProcess: Driver needs { std.sys.Fs, std.sys.Stdio, std.sys.Stdio.Cap
     fn printed() -> str { kept_out(last) }
 }
 
-pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
+pub layer Binary(move dir: str, move bin: str, move collect_bin: str, move command_bin: str): Driver needs { std.sys.Fs, std.sys.Process } {
     let last: std.sync.Shared<std.sync.Mutex<Seen>> = new_seen()
     fn write_file(name: str, text: str) {
         try {
@@ -135,6 +168,16 @@ pub layer Binary(move dir: str, move bin: str, move collect_bin: str): Driver ne
             keep(last, status, o.stdout, o.stderr)
         } catch { _ => { let _ = dbg("cannot run $bin") } }
     }
+    fn command(args: Vec<str>) {
+        let cmd: std.sys.Command = std.sys.command(command_bin)
+        for a in args { cmd.args.push(a.clone()) }
+        cmd.cwd = dir.clone()
+        try {
+            let o: std.sys.Output = std.sys.Process.run_status(cmd)?
+            let status: u64 = match o.status { .Code(c) => c.to_u64(), _ => 998 }
+            keep(last, status, o.stdout, o.stderr)
+        } catch { _ => { let _ = dbg("cannot run $command_bin") } }
+    }
     fn collector(args: Vec<str>) {
         let cmd: std.sys.Command = std.sys.command(collect_bin)
         for a in args { cmd.args.push(a.clone()) }
@@ -164,18 +207,26 @@ pub fn collector_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
     path
 }
 
+pub fn command_path() -> str needs { std.sys.Env } fails { bdd.Failed } {
+    let .Some(path) = std.sys.Env.var("BDD_CMD_BIN") else {
+        fail bdd.Failed { msg: "BDD_CMD_BIN is not set: build tool.command.main and name it" }
+    }
+    path
+}
+
 // @driver in-process
-// provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess }
+// provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess }
 // @end
 
 // @driver binary
 // provide { std.sys.Host }
 // let bin: str = program_path()?
 // let collect_bin: str = collector_path()?
+// let command_bin: str = command_path()?
 // let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
 // let dir: str = folder.keep()
 // defer std.sys.Fs.remove_tree(dir)?
-// provide { Binary(move dir.clone(), move bin, move collect_bin) }
+// provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) }
 // @end
 
 priv fn flags() -> Vec<str> {
@@ -452,4 +503,26 @@ pub fn prints_one_object() needs { Driver } fails { bdd.Failed } {
     try { let _ = std.json.decode<std.json.Value>(out)? } catch {
         std.json.Bad { .. } => { fail bdd.Failed { msg: "not JSON: $out" } }
     }
+}
+
+/// @step the package {string}
+pub fn a_package(name: str) needs { Driver } {
+    Driver.write_file("$name/package.blood", "Package {\n    name: \"$name\"\n}\n")
+    Driver.write_file("$name/steps_tests.blood", STEPS[0..STEPS.len()].replace("namespace demo", "namespace $name"))
+    Driver.write_file("$name/features/a.feature", "Feature: f\n\n  @ID-ADD-01\n  Scenario: s\n    Given I add 1\n")
+}
+
+/// @step I run blood-bdd {string}
+pub fn run_command(line: str) needs { Driver } {
+    Driver.command(words(line))
+}
+
+/// @step blood was run with {string}
+pub fn blood_ran(line: str) needs { Driver } fails { bdd.Failed } {
+    bdd.expect_eq("blood's arguments", Driver.read_file(BLOOD_RAN[0..BLOOD_RAN.len()].clone()), line)?
+}
+
+/// @step blood exits {int}
+pub fn blood_exits(code: u64) needs { Driver } {
+    Driver.write_file(BLOOD_STATUS[0..BLOOD_STATUS.len()].clone(), "$code")
 }

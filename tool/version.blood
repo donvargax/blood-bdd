@@ -1,0 +1,5 @@
+/// The released command's version. `release.yml` writes each release's into this line, as it does
+/// into the `package.blood` files.
+namespace tool.command
+
+pub const VERSION: str = "0.5.1"

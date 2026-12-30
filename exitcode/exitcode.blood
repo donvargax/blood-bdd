@@ -19,7 +19,7 @@ pub const REQUIREMENT: u8 = 82
 pub const INTERNAL: u8 = 100
 pub const INTERRUPTED: u8 = 130
 
-pub enum Value { Text(str), Number(u64) }
+pub enum Value { Text(str), Number(u64), Texts(Vec<str>) }
 
 /// What a problem is about, or one of a command's own keys in its `--json` object.
 pub struct Key { pub name: str, pub value: Value }
@@ -38,6 +38,9 @@ pub fn problem(rule: str, message: str, fix: str, exit: u8) -> Problem {
 }
 
 pub fn text(name: str, value: str) -> Key { Key { name: name.clone(), value: .Text(value.clone()) } }
+
+/// A key that holds a list of strings.
+pub fn texts(name: str, values: Vec<str>) -> Key { Key { name: name.clone(), value: .Texts(values.clone()) } }
 
 pub fn number(name: str, value: u64) -> Key { Key { name: name.clone(), value: .Number(value) } }
 
@@ -74,6 +77,11 @@ priv fn push_key(mut out: str, key: Key) {
     match key.value {
         .Text(s) => { out.push(std.json.encode(s.clone())) }
         .Number(n) => { std.text.push_u64(mut out, n) }
+        .Texts(list) => {
+            let parts: Vec<str> = Vec.new<str>()
+            for s in list { parts.push(std.json.encode(s.clone())) }
+            out.push("[${std.text.join(parts, ",")}]")
+        }
     }
 }
 

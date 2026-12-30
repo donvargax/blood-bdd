@@ -30,18 +30,18 @@ A crash of the program itself (a Blood trap) exits 101.
 Report problems at https://github.com/donvargax/blood-bdd/issues
 "#
 
-/// What one command line said.
-priv struct Args {
-    help: bool,
-    check: bool,
-    json: bool,
-    flags: Vec<str>,
-    values: Vec<str>,
-    positionals: Vec<str>,
-    problems: Vec<bdd.exitcode.Problem>,
+/// What one command line said. The released command (`tool.command`) reads its line with this too.
+pub struct Args {
+    pub help: bool,
+    pub check: bool,
+    pub json: bool,
+    pub flags: Vec<str>,
+    pub values: Vec<str>,
+    pub positionals: Vec<str>,
+    pub problems: Vec<bdd.exitcode.Problem>,
 }
 
-priv fn usage_problem(rule: str, message: str, key: str, value: str) -> bdd.exitcode.Problem {
+pub fn usage_problem(rule: str, message: str, key: str, value: str) -> bdd.exitcode.Problem {
     bdd.exitcode.about(move bdd.exitcode.problem(rule, message, "Run with --help for the flags.", bdd.exitcode.USAGE),
         bdd.exitcode.text(key, value))
 }
@@ -102,7 +102,7 @@ priv fn read_valued(mut out: Args, flag: Flag, args: [str], next: u64, repeatabl
 
 /// `valued` are the flags that take a value, of which `repeatable` may be given more than once.
 /// A value is never a flag, `--` ends the flags, and `-h` or `--help` counts wherever it stands.
-priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
+pub fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
     let out: Args = Args {
         help: false,
         check: false,
@@ -139,7 +139,7 @@ priv fn read_args(args: [str], valued: [str], repeatable: str) -> Args {
     out
 }
 
-priv fn help(text: str, as_json: bool) -> u8 needs { std.sys.Stdio } {
+pub fn help(text: str, as_json: bool) -> u8 needs { std.sys.Stdio } {
     if !as_json {
         write_out(text)
         return bdd.exitcode.SUCCESS

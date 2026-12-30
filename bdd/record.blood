@@ -253,7 +253,20 @@ priv fn envelope(documents: Vec<str>, runs: Vec<str>, total: Total) -> Vec<str> 
 /// instead, and removes one an earlier run left when the newest has nothing of this project. Gives the exit status, one of `bdd.exitcode`'s.
 priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
-    let out: str = std.path.join(project.record, "record.ndjson")
+    let out: str = ""
+    collect_record(project, mut out, mut problems)
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    if problems.is_empty() {
+        keys.push(bdd.exitcode.text("out", out))
+        keys.push(bdd.exitcode.text("mode", "collect"))
+    }
+    report(keys.view_of(), problems.view_of(), as_json)
+}
+
+/// Collects one project's record. `out` becomes the record's path; what went wrong goes into
+/// `problems`, `record.empty` where no part was there to read.
+pub fn collect_record(project: Project, mut out: str, mut problems: Vec<bdd.exitcode.Problem>) needs { std.sys.Fs } {
+    out = std.path.join(project.record, "record.ndjson")
     if project.record.is_empty() {
         problems.push(bdd.exitcode.problem("record.unset", "no record folder is set",
             "Set record in bdd.Project.", bdd.exitcode.USAGE))
@@ -264,15 +277,9 @@ priv fn collect_reporting(project: Project, as_json: bool) -> u8 needs { std.sys
             std.Malformed { .. } => { problems.push(not_utf8(project.record)) }
         }
     }
-    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
-    if problems.is_empty() {
-        keys.push(bdd.exitcode.text("out", out))
-        keys.push(bdd.exitcode.text("mode", "collect"))
-    }
-    report(keys.view_of(), problems.view_of(), as_json)
 }
 
-/// `collect_reporting` once there is a record folder. `out` becomes the namespace's record where
+/// `collect_record` once there is a record folder. `out` becomes the namespace's record where
 /// the folder is shared.
 priv fn collect(project: Project, mut out: str, mut problems: Vec<bdd.exitcode.Problem>) needs { std.sys.Fs } fails { Refused, std.sys.IoError, std.Malformed } {
     let read: Read = read_project(project)?

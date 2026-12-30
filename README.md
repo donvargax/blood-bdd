@@ -5,8 +5,9 @@
 
 Write Gherkin feature files; run every scenario and example row as ordinary
 [Blood](https://github.com/anomalyco/blood) tests, **twice**: in process with fakes, and against
-your built program. There is no separate test runner. A generator writes a test file, and
-`blood test` does the rest.
+your built program. There is no separate test runner. `blood-bdd` writes a test file from each
+package's features and steps, and `blood test` does the rest. You write no generator program and no
+configuration file.
 
 You write a scenario, and the steps behind its sentences:
 
@@ -19,14 +20,14 @@ Feature: Greeting
     Then the program prints "hello from greet"
 ```
 
-`blood test` runs it in process and against the built program, so one scenario is two tests:
+`blood-bdd test` runs it in process and against the built program, so one scenario is two tests:
 
 <!-- readme: sample-pass -->
 ```text
 ok listed=0 picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0
 ```
 
-Expect `"goodbye"` instead, generate again, and both fail, each naming the line of the feature file:
+Expect `"goodbye"` instead and both fail, each naming the line of the feature file:
 
 <!-- readme: sample-fail -->
 ```text
@@ -60,23 +61,43 @@ listed=0 picked=2 executed=2 passed=0 failed=2 skipped=0 refused=0
 Both runs are the default, because each sees what the other cannot. The in-process run is quick
 and can put a fake where the real thing is slow or hard to arrange. The run against the built
 program catches what only shows there: argument handling, wiring, exit codes, what is left on
-disk. If you have no program to build, or want only one side, a project can
-[run one driver](#running-one-driver-only) by setting `only` in its `bdd.Project`, and a single
-scenario can with a tag.
+disk. If you have no program to build, or want only one side, you can
+[run one driver](#running-one-driver-only) with `--only`, and a single scenario can with a tag.
 
-Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. Install by a version from the
-[releases](https://github.com/donvargax/blood-bdd/releases); the commands below use `v0.5.0`.
+Experimental. Built and tested with Blood 0.0.24 and 0.0.25 on Linux. The command comes from the
+[releases](https://github.com/donvargax/blood-bdd/releases) from v0.6.0, for Linux (x86_64), macOS
+(arm64) and Windows (x86_64); the `bdd` package your steps use is installed by the same version.
+
+## Install
+
+With [mise](https://mise.jdx.dev), pinned by version:
+
+```toml
+[tools]
+"github:donvargax/blood-bdd" = "0.6.0"
+```
+
+Or take the program from a release and put it on your `PATH`:
+
+<!-- readme: install -->
+```sh
+mkdir -p "$HOME/.local/bin"
+curl -sSfL https://github.com/donvargax/blood-bdd/releases/download/v0.6.0/blood-bdd-linux-x86_64.tar.gz |
+  tar -xzf - -C "$HOME/.local/bin"
+```
+
+The other files are `blood-bdd-macos-arm64.tar.gz` and `blood-bdd-windows-x86_64.zip`.
 
 ## Try it
 
-The shortest start runs scenarios in process only: three files, nothing to build, and the program
-`blood new` writes stays as it is.
+The shortest start runs scenarios in process only: two files of yours, nothing to build, and the
+program `blood new` writes stays as it is.
 
 <!-- readme: quick-add -->
 ```sh
 mkdir quick && cd quick && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
+blood pkg add github:donvargax/blood-bdd@v0.6.0 --path bdd --name bdd --caps Fs --caps Stdio --test
 mkdir features
 ```
 
@@ -105,28 +126,11 @@ pub fn greeting(want: str) fails { bdd.Failed } {
 }
 ```
 
-What to read and write, in `gen.blood`:
-
-<!-- readme: quick-gen -->
-```blood
-namespace greet.gen
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(std.os.args(), bdd.Project {
-        steps: ["steps_tests.blood".clone()],
-        features: ["features".clone()],
-        out: "scenarios_tests.blood".clone(),
-        ns: "greet".clone(),
-        program: "".clone(),
-        only: .InProcess,
-    })
-}
-```
+Write the tests and run them:
 
 <!-- readme: quick-test -->
 ```sh
-blood run greet.gen.main
-blood test
+blood-bdd test --only in-process
 ```
 
 <!-- readme: quick-pass -->
@@ -139,21 +143,14 @@ the second run, against the built program.
 
 ## From nothing to a passing scenario
 
-Start a program (or use yours), and add the generator. It brings the Gherkin parser with it.
+Start a program (or use yours), and add `bdd`, which the tests use. It brings the Gherkin parser
+with it.
 
 <!-- readme: walk-add -->
 ```sh
 mkdir try && cd try && git init -q .
 blood new greet && cd greet
-blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio
-```
-
-Add your compiler's version to `package.blood`, inside `Package { … }` (`blood version` prints it;
-write `0.0.25` here if that is yours):
-
-<!-- readme: walk-toolchain -->
-```blood
-    toolchain: "0.0.24"
+blood pkg add github:donvargax/blood-bdd@v0.6.0 --path bdd --name bdd --caps Fs --caps Stdio --test
 ```
 
 Replace `main.blood`, so that the program's work is in a function the in-process driver can call
@@ -233,53 +230,21 @@ pub fn prints(line: str) needs { App } fails { bdd.Failed } {
 }
 ```
 
-Tell the generator what to read and write, in `gen.blood`:
-
-<!-- readme: walk-gen -->
-```blood
-namespace greet.gen
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(std.os.args(), bdd.Project {
-        steps: ["steps_tests.blood".clone()],
-        features: ["features".clone()],
-        out: "scenarios_tests.blood".clone(),
-        ns: "greet".clone(),
-        program: "main()".clone(),
-    })
-}
-```
-
-Generate, build the program, and test:
+Build the program, then write the tests and run them:
 
 <!-- readme: walk-test -->
 ```sh
-blood run greet.gen.main
 blood build greet.main -o ../greet-bin
-GREET_BIN="$PWD/../greet-bin" blood test
+GREET_BIN="$PWD/../greet-bin" blood-bdd test
 ```
 
-The scenario runs twice and passes twice. Commit
-`scenarios_tests.blood` if you like; either way, check in CI that it is current:
+The scenario runs twice and passes twice. Commit `scenarios_tests.blood` if you like; either way,
+check in CI that it is current:
 
 <!-- readme: walk-check -->
 ```sh
-blood run greet.gen.main -- --check   # exit 1 if the file is stale; other statuses below
+blood-bdd generate --check   # exit 1 if the file is stale
 ```
-
-The generator's exit status says what kind of failure it was, and `--json` prints it as data:
-
-| Status | Meaning |
-|---|---|
-| 0 | Written, or current under `--check` |
-| 1 | The features or steps are refused, or the file is stale |
-| 80 | A bad command line, a path that cannot be used, or a file not UTF-8 |
-| 82 | No permission to read or write a file |
-| 100 | An internal error |
-
-A crash of the generator itself exits 101. A run with several problems exits with the first of 80,
-100, 82 and 1 that one of them has. [docs/CLI.md](docs/CLI.md) has the problem rules, and what
-changed from v0.2.1, where a refused command line was 2 and every other failure 1.
 
 **Build before you test.** A test cannot know whether the binary it is given was built from the
 sources in front of it.
@@ -288,67 +253,74 @@ sources in front of it.
 nothing calls your steps, so a dead-code checker such as
 [bandage](https://github.com/anveld-dev/bandage) reports every step function as dead.
 
-## The generator in a package of its own
+A package that sets `caps` needs `.Fs` and `.Stdio` (what `bdd` declares) in its `caps` or
+`test_caps`, and its `test_caps` must cover what your drivers use.
 
-In the layout above the program lists `bdd` in `deps`, because `gen.blood` is part of it. Put the
-generator in a second package and the program needs `bdd` only in `test_deps`. From an empty
-folder:
+## The command
+
+| Command | What it does |
+|---|---|
+| `blood-bdd generate [FOLDER...]` | Writes each folder's test file; `--check` compares it and writes nothing |
+| `blood-bdd test [FOLDER...] [-- ARGS...]` | Writes them, then runs `blood test` here with `ARGS` |
+| `blood-bdd collect --record DIR [FOLDER...]` | Joins a [recorded run](#a-record-of-a-run) |
+| `blood-bdd version`, `blood-bdd help [COMMAND]` | The version, and help |
+
+A `FOLDER` is a Blood package, `.` if you name none, and every setting comes from it:
+
+| Setting | From the folder |
+|---|---|
+| Steps | every file in it whose name ends in `steps_tests.blood` |
+| Features | every `.feature` file under `features/` |
+| Test file | `scenarios_tests.blood` |
+| Namespace | the `name` in its `package.blood` |
+| Program | `main()` |
+
+What a folder cannot say is a flag: `--steps FILE` adds a steps file from outside the folders to
+each of them (repeat it for more), `--only in-process|binary` runs one driver, `--record DIR`
+records, and `--program 'main()?'` is for a `main` that can fail. There is no configuration file.
+Run it from the folder you run `blood test` in: the paths in the test file are as you named them.
+
+**Several packages** go in one call. If any of them is refused, none is written. In a workspace,
+from its folder:
 
 <!-- readme: ws-new -->
 ```sh
 mkdir try && cd try && git init -q .
 blood new --workspace hello && cd hello
 blood new greet
-blood new greetgen
+blood new shop
 ```
 
-In `workspace.blood`, inside `Workspace { … }`, name both and your compiler's version:
+Name both in `workspace.blood`, inside `Workspace { … }`:
 
 <!-- readme: ws-workspace -->
 ```blood
-    members: ["greet", "greetgen"]
-    toolchain: "0.0.24"
+    members: ["greet", "shop"]
 ```
 
-Add `bdd` to each, to the program with `--test`:
-
-<!-- readme: ws-add -->
-```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio --test)
-(cd greetgen && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path bdd --name bdd --caps Fs --caps Stdio)
-```
-
-Write `main.blood`, `steps_tests.blood` and `features/greet.feature` as above, all inside `greet/`.
-Instead of `gen.blood`, replace `greetgen/main.blood`. It runs from the workspace folder, so its
-paths start there:
-
-<!-- readme: ws-gen -->
-```blood
-namespace greetgen
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(std.os.args(), bdd.Project {
-        steps: ["greet/steps_tests.blood".clone()],
-        features: ["greet/features".clone()],
-        out: "greet/scenarios_tests.blood".clone(),
-        ns: "greet".clone(),
-        program: "main()".clone(),
-    })
-}
-```
+With `bdd` added to each as above, and a program, a feature and steps of its own in each:
 
 <!-- readme: ws-test -->
 ```sh
-blood run greetgen.main
 blood build greet.main -o ../greet-bin
-GREET_BIN="$PWD/../greet-bin" blood test
-blood run greetgen.main -- --check
+blood build shop.main -o ../shop-bin
+GREET_BIN="$PWD/../greet-bin" SHOP_BIN="$PWD/../shop-bin" blood-bdd test greet shop
+blood-bdd generate --check greet shop
 ```
 
-The new packages set no `caps`, so nothing more is needed. If your program's package does set
-them, its `caps` and `test_caps` together must cover what `bdd` declares (`.Fs` and `.Stdio`),
-and its `test_caps` what your drivers use. [`greeter/`](greeter/) and
-[`greetergen/`](greetergen/) are this layout.
+**Exit status** says what kind of failure it was, and `--json` prints it as data:
+
+| Status | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | The features or steps are refused, a file is stale, or tests failed |
+| 80 | A bad command line, a path that cannot be used, or a file not UTF-8 |
+| 81 | An unknown command |
+| 82 | No permission for a file, no `blood` on `PATH`, or nothing to collect |
+| 100 | An internal error |
+
+A crash of the program itself exits 101. A run with several problems exits with the first of 80, 81,
+100, 82 and 1 that one of them has. [docs/CLI.md](docs/CLI.md) has the problem rules.
 
 ## Features
 
@@ -362,8 +334,8 @@ It refuses, and writes nothing, with a file and line, when:
 - a file is not Gherkin;
 - a scenario has no steps, or an outline has no example row (either would pass having run nothing);
 - two scenarios have the same ID;
-- a steps file uses `assert`, or lacks the block of a driver the project runs (both, unless it
-  sets [`only`](#running-one-driver-only));
+- a steps file uses `assert`, or lacks the block of a driver that runs (both, unless you pass
+  [`--only`](#running-one-driver-only));
 - a scenario is left with no driver to run it.
 
 ## Steps
@@ -386,7 +358,7 @@ A sentence that ends in `:` takes what is written below the step, as further par
 table as `Vec<Vec<str>>` (header row included), a doc string as `str` (no final newline), both in
 the order written. The compiler checks every call, in the generated file.
 
-A step may live in a namespace other than the generated file's (`ns` in `bdd.Project`), in this
+A step may live in a namespace other than the generated file's (the package's name), in this
 package or in one it depends on. The generator then calls it by its full name, and writes a short
 name in its `needs` row in full too: `needs { Notes }` in `namespace drive` becomes `drive.Notes`.
 Everything else is copied as you wrote it, so write full names (`drive.Missing`) in a step's
@@ -464,12 +436,11 @@ A server usually cannot start in the driver: a Given step says how to configure 
 yours cannot hold the linear `std.sys.IoChild` in a plain field, so there is one that owns it.
 
 It is a second package, `bdd.child`, so that only a project with a server has to grant `.Process`.
-Add it beside `bdd`, to the program's `test_deps`. In the two-package layout, from the workspace
-folder (with one package, run the command inside it, without the subshell):
+Add it beside `bdd`, to the program's `test_deps`, from the package's folder:
 
 <!-- readme: child-add -->
 ```sh
-(cd greet && blood pkg add github:donvargax/blood-bdd@v0.5.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test)
+blood pkg add github:donvargax/blood-bdd@v0.6.0 --path child --name bdd.child --caps Fs --caps Process --caps Stdio --test
 ```
 
 It asks for `.Fs` and `.Stdio` because it depends on `bdd`. A package that sets `caps` also needs
@@ -567,25 +538,12 @@ driver beside it.
 
 ## Running one driver only
 
-**A whole project.** Set `only` in its `bdd.Project`, beside the other settings:
+**Every scenario.** Pass `--only in-process` or `--only binary`, to `generate` (with `--check` too)
+or to `test`. Each scenario then becomes one test, and only that driver's `// @driver` block is
+needed (a block for the other one is ignored). A library running `--only in-process` needs no `main`
+at all. With `--only binary` the program under test does not have to be written in Blood.
 
-```blood
-        program: "main()".clone(),
-        only: .InProcess,
-```
-
-or `only: .Binary`. Left out, it is `.Both`. With `tool.main`, which takes flags, pass
-`--only in-process` or `--only binary`, both when generating and with `--check`. Each scenario then
-becomes one test, and only that driver's `// @driver` block is needed (a block for the other one
-is ignored).
-
-Such a project may have no program entry to name: set `program: "".clone()`, or leave out
-`--program`. A library running `.InProcess` needs no `main` at all. With `.Binary` the program
-under test does not have to be written in Blood; if it is, keep naming its entry, so that a change
-to it still selects the tests.
-
-Before `only`, the choice was a `// @only` line in a steps file. That line is now refused: delete
-it and set `only` instead.
+A `// @only` line in a steps file is refused: delete it and pass `--only`.
 
 **One scenario.** When a scenario can only be run one way, tag it `@only-in-process` or
 `@only-binary`. It is still written once, and gets one test; its neighbours keep two. An example
@@ -613,104 +571,35 @@ a project that records grants `.Clock`. The commands and files below go on from
 
 <!-- readme: record-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.5.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
+blood pkg add github:donvargax/blood-bdd@v0.6.0 --path recorder --name bdd.recorder --caps Fs --caps Clock --caps Stdio --test
 ```
 
-Use the same version for `bdd` and `bdd.recorder`. A package that sets `caps` also needs `.Fs` in
-`caps` or `test_caps` and `.Clock` in `test_caps`.
+Use the same version for `blood-bdd`, `bdd` and `bdd.recorder`. A package that sets `caps` also needs
+`.Fs` in `caps` or `test_caps` and `.Clock` in `test_caps`.
 
-**2. Name a folder** for the record in `bdd.Project`, and put the settings in a function, so that the
-collector can read them too. `gen.blood` becomes:
-
-<!-- readme: record-gen -->
-```blood
-namespace greet.gen
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.project_main(std.os.args(), project())
-}
-
-pub fn project() -> bdd.Project {
-    bdd.Project {
-        steps: ["steps_tests.blood".clone()],
-        features: ["features".clone()],
-        out: "scenarios_tests.blood".clone(),
-        ns: "greet".clone(),
-        program: "main()".clone(),
-        record: "record".clone(),
-    }
-}
-```
-
-**3. Add the collector**, `collect.blood`:
-
-<!-- readme: record-collect -->
-```blood
-namespace greet.collect
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
-    bdd.collect_main(std.os.args(), greet.gen.project())
-}
-```
-
-**4. Generate, test and collect, from one folder**: `record` is relative to where the tests run.
+**2. Name a folder** for the record with `--record`, when you generate or test, and collect from the
+same place:
 
 <!-- readme: record-run -->
 ```sh
-blood run greet.gen.main
 blood build greet.main -o ../greet-bin
-GREET_BIN="$PWD/../greet-bin" blood test
-blood run greet.collect.main          # writes record/record.ndjson
+GREET_BIN="$PWD/../greet-bin" blood-bdd test --record record
+blood-bdd collect --record record     # writes record/greet/record.ndjson
 ```
+
+Each package records into a folder of its own, `record/NAME/`, so several in one call do not write
+over each other. `generate --check` needs the same `--record`.
 
 `blood test` has nothing that runs after the last test, so each test writes a part of its own in
-`record/parts/`, and the collector joins them and removes the parts it read, nothing else. The record
+`record/NAME/parts/`, and `collect` joins them and removes the parts it read, nothing else. The record
 holds the scenarios that ran since the last collect, so a run of one scenario gives a record of one.
-Collect whether the tests passed or not. The collector exits 0, or 82 when there is no part to
-collect; it takes `--json`, and its other codes are [the generator's](docs/CLI.md).
+Collect whether the tests passed or not. With several packages, one that did not run is skipped, and
+`collect` fails only when none was recorded (exit 82); its `--json` names what it wrote and what it
+skipped.
 
-With [the generator in a package of its own](#the-generator-in-a-package-of-its-own), add
-`bdd.recorder` to the program's package (`greet`), keep `project()` in `greetgen`, put the collector in
-`greetgen/collect.blood` as `namespace greetgen.collect` (calling `greetgen.project()`), and run it from
-the workspace folder.
-
-### Several projects in one repository
-
-Projects that run from one folder, such as the members of a workspace, would write over each
-other's `record/`. Opt the whole workspace in once, with an empty file in the folder you generate,
-test and collect from, and generate again:
-
-<!-- readme: shared-optin -->
-```sh
-touch bdd-record.shared               # commit it
-```
-
-Nothing is set per project: they can all keep `record: "record"`, and each needs only its own
-namespace (`ns`). With two packages, `greet` and `shop`, each with its own generator:
-
-<!-- readme: shared-run -->
-```sh
-blood run greetgen.main
-blood run shopgen.main
-blood build greet.main -o ../greet-bin
-blood build shop.main -o ../shop-bin
-GREET_BIN="$PWD/../greet-bin" SHOP_BIN="$PWD/../shop-bin" blood test
-blood run greetgen.collect.main       # record/greet/record.ndjson
-blood run shopgen.collect.main        # record/shop/record.ndjson
-```
-
-With the file there:
-
-- Each collector writes `record/NAMESPACE/record.ndjson`, and none writes `record/record.ndjson`.
-- A record holds the **newest `blood test` run** only, for every project that shares the folder,
-  in whatever order you collect. A project that did not run in it gets exit 82, and the record it
-  had from an earlier run is removed. So test all of them in one `blood test`, or collect one
-  project before you test the next.
-- It works on Linux: the run is the test's parent process, read from `/proc`. Elsewhere a record
-  holds everything since the last collect.
-
-With `tool.main`, pass `--record DIR` when you generate and check, and collect with
-`tool.collect.main`, which takes `--record`, `--namespace`, `--steps`, `--only` and the features.
+With the file `bdd-record.shared` in the folder you run from (see [docs/CLI.md](docs/CLI.md)), the
+parts of every package go into one `record/parts/`, a record holds the newest `blood test` run only,
+and the records are written to the same `record/NAME/`.
 
 **Blood's cache.** A test whose verdict Blood has cached (`cached=1` in its summary) does not run,
 and a test that does not run writes no part: its scenario would be missing from the record, not
@@ -718,7 +607,7 @@ shown as a new pass. Recording tests write real files and read the clock, so Blo
 them: with 0.0.24 and 0.0.25 they ran every time. `BLOOD_NO_VERDICT_CACHE=1` makes Blood run
 everything.
 
-Without `record`, nothing is written or timed, and the generated file has nothing of this in it,
+Without `--record`, nothing is written or timed, and the generated file has nothing of this in it,
 except an empty `bdd.NoRecord` provider around a scenario whose step asks for `bdd.Record`.
 
 **Attaching a file.** A step asks for `bdd.Record` and gives the bytes, a name and a media type.
@@ -769,9 +658,19 @@ blood test --tag id-greet-01 --tag binary     # one driver
 blood test --tag id-cart-03-r2                # one example row (in the example)
 ```
 
-The project's `program` entry (`main()`, or `main()?` if it can fail) is written into each
+The program's entry (`main()`, or what `--program` names) is written into each
 binary test where it never runs. It only tells Blood that those tests depend on the program, so
 `blood test main.blood` selects them.
+
+## The library entries are going
+
+Before v0.6.0 a project wrote a small program that called `bdd.project_main` with a `bdd.Project`
+(and `bdd.collect_main` to collect) and ran it with `blood run`. `tool.main` and
+`tool.collect.main` take the same settings as flags. All of these still work, and a later release
+removes `bdd.project_main` and `bdd.collect_main`. To move: delete the program, keep `bdd` as a
+dependency (`test_deps` is enough now), and run `blood-bdd` over the package's folder. The command
+writes the same file for a project that followed the layout above. The record of a project with a
+`record` setting moves into `DIR/NAME/`.
 
 ## Exit codes for your own program
 
@@ -781,7 +680,7 @@ use it without the generator. It is there from v0.3.0:
 
 <!-- readme: exitcode-add -->
 ```sh
-blood pkg add github:donvargax/blood-bdd@v0.5.0 --path exitcode --name bdd.exitcode
+blood pkg add github:donvargax/blood-bdd@v0.6.0 --path exitcode --name bdd.exitcode
 ```
 
 Collect the problems of a run, print them, and return their status from `main`. Nothing in the
@@ -799,7 +698,7 @@ pub fn main() -> u8 needs { std.sys.Stdio } {
 }
 ```
 
-`json(keys, problems)` is the `--json` object, with your command's own keys (`text`, `number`) and
+`json(keys, problems)` is the `--json` object, with your command's own keys (`text`, `number`, `texts`) and
 `problems` when there are any; print it on stdout, on success too. `plain(program, problems)` is
 each problem as `program: message` and `program: fix: …`. `status(problems)` is the code. The codes
 are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `REQUIREMENT` 82,
@@ -838,7 +737,7 @@ are `SUCCESS` 0, `FAILED` 1, `TEMPORARY` 75, `USAGE` 80, `UNKNOWN_COMMAND` 81, `
 | `recorder/` | `bdd.recorder`: what tests that record write through |
 | `exitcode/` | `bdd.exitcode`: exit codes and problems for a command line that scripts read |
 | `child/` | `bdd.child`: a program that keeps running, for tests that start a server |
-| `tool/` | The generator as a program taking flags, and its own scenarios, run both ways |
+| `tool/` | `blood-bdd` (`tool.command`), the flags-only `tool.main`, and their scenarios, run both ways |
 | `conformance/` | The parser against Cucumber's own parser testdata |
 | `example/` | A cart kept in a file, with a deliberately broken second `main` |
 | `greeter/` | A small HTTP server, started by a Given step and tested both ways |
@@ -853,16 +752,17 @@ Cucumber Messages (`gherkin.document_json`, `gherkin.pickle_json`), which the re
 blood pkg fetch   # once: the property tests use Blood's verify package
 blood build tool.main -o /tmp/blood-bdd
 blood build tool.collect.main -o /tmp/blood-bdd-collect
+blood build tool.command.main -o /tmp/blood-bdd-command
 blood build cart.main -o /tmp/cart
 blood build greeter.main -o /tmp/greeter
-BDD_BIN=/tmp/blood-bdd BDD_COLLECT_BIN=/tmp/blood-bdd-collect CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
+BDD_BIN=/tmp/blood-bdd BDD_COLLECT_BIN=/tmp/blood-bdd-collect BDD_CMD_BIN=/tmp/blood-bdd-command CART_BIN=/tmp/cart GREETER_BIN=/tmp/greeter blood test
 sh example/demo.sh
 ```
 
-`sh tools/readme.sh` runs this README's commands against the released version it names, and
-compares the output shown above. `sh tools/readme.sh checkout` installs this checkout's `HEAD`
-instead, into a new project outside the repository, and runs the walk-through's scenario there,
-without and then with a record.
+`sh tools/readme.sh` runs this README's commands against the released version it names, the
+released program included, and compares the output shown above. `sh tools/readme.sh checkout`
+builds `blood-bdd` from this checkout's `HEAD` and installs its packages instead, into a new project
+outside the repository, and runs the walk-through's scenario there, without and then with a record.
 
 ## Releases
 
@@ -891,6 +791,8 @@ blood lint
 bandage audit --base origin/main
 ```
 
+Each release carries `blood-bdd` built for Linux, macOS and Windows with Blood 0.0.24.
+
 The commit subjects since the last tag choose the version, so write them as
 [Conventional Commits](https://www.conventionalcommits.org/):
 
@@ -905,7 +807,8 @@ The commit subjects since the last tag choose the version, so write them as
 A change to the documentation alone is `docs:` and releases nothing: it is read on `main`. The
 largest step among the commits wins. The rule is applied by
 [git-cliff](https://git-cliff.org/) with [`cliff.toml`](cliff.toml), which also writes the notes.
-The release also writes its version into each `package.blood` that carries one, so your
+The release also writes its version into each `package.blood` that carries one and into
+`tool/version.blood`, so your
 `package.lock` records the same version as the tag you installed (`v0.2.0` and earlier record
 `0.1.0`). It does that in a `chore(release): …` commit, which it pushes to `main` with the tag:
 pull after a release, and don't edit those versions by hand. CI fails if one differs from the

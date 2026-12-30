@@ -1,0 +1,433 @@
+/// The released `blood-bdd` program (`blood build tool.command.main`): `generate`, `test` and
+/// `collect` over package folders, with every setting taken from the folder. A new setting is a
+/// field of `bdd.Project` filled in `project_of`. The rules are in docs/CLI.md: change it, the
+/// help here and the README with the command line.
+namespace tool.command
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    run(std.os.args())
+}
+
+priv const HELP: str = r#"usage: blood-bdd COMMAND [FLAGS] [FOLDER...]
+
+Gherkin scenarios as Blood tests. A FOLDER is a Blood package (default: .). Its steps are every
+file ending in steps_tests.blood in it, its features are FOLDER/features, the tests are written to
+FOLDER/scenarios_tests.blood, their namespace is the package's name, and the program is main().
+
+Commands:
+  generate  Write each folder's test file.
+  test      Generate, then run `blood test` here. What follows -- is passed to it.
+  collect   Join the parts a recorded run left into a record for each folder.
+  version   Print the version.
+  help      Print help for blood-bdd or for a command.
+
+Example: blood-bdd test --only in-process
+"#
+
+priv const GENERATE_HELP: str = r#"usage: blood-bdd generate [--check] [--json] [--steps FILE...] [--only in-process|binary] [--record DIR] [--program CALL] [FOLDER...]
+
+Writes each folder's scenarios_tests.blood. If any folder is refused, nothing is written.
+
+  --check         Write nothing: compare each file with what would be written, and exit 1 if stale.
+"#
+
+priv const TEST_HELP: str = r#"usage: blood-bdd test [--json] [--steps FILE...] [--only in-process|binary] [--record DIR] [--program CALL] [FOLDER...] [-- BLOOD_TEST_ARGS...]
+
+Writes each folder's scenarios_tests.blood, then runs `blood test` in the current folder. Build the
+program under test first, and set what your binary driver reads.
+
+"#
+
+priv const COLLECT_HELP: str = r#"usage: blood-bdd collect --record DIR [--json] [--steps FILE...] [--only in-process|binary] [FOLDER...]
+
+Writes DIR/NAME/record.ndjson for each folder, NAME being its package's name, from the parts a
+recorded run left, and removes the parts it read. A folder that did not run is skipped; it is an
+error only when none was recorded.
+
+"#
+
+priv const FLAGS_HELP: str = r#"  --steps FILE    A steps file from outside the folders, for each of them. May be repeated.
+  --only DRIVER   Run one driver only: in-process or binary.
+  --record DIR    The tests record into DIR/NAME, a folder for each package. Run in one place.
+  --program CALL  The call of the program's entry, where it is not main(), such as main()?.
+  --json          Print one object on stdout, on success and for help and version too.
+  -h, --help      Print this and exit 0.
+"#
+
+priv const COLLECT_FLAGS_HELP: str = r#"  --record DIR    The record folder the tests wrote into.
+  --steps FILE    A steps file from outside the folders, for each of them. May be repeated.
+  --only DRIVER   The one driver the tests ran: in-process or binary.
+  --json          Print one object on stdout, on success and for help too.
+  -h, --help      Print this and exit 0.
+"#
+
+priv const EXITS_HELP: str = r#"
+--json prints {"schema":1,"ok":true,…} or {"schema":1,"ok":false,"problems":[{"rule":"…",…}]}.
+On success: generate {"out":[FILE…],"mode":"write"|"check"}, test {"out":[FILE…],"mode":"test"},
+collect {"out":[FILE…],"skipped":[FOLDER…],"mode":"collect"}, version {"version":"X.Y.Z"}.
+
+Exit codes:
+  0    Success.
+  1    A check said no: features or steps refused, a stale file under --check, or tests that failed.
+  80   A usage error: a bad flag or argument, a path that cannot be used, a file not UTF-8.
+  81   An unknown command.
+  82   A requirement not met: no permission for a file, no `blood` on PATH, or nothing to collect.
+  100  An internal error.
+A run with several problems exits with the first of 80, 81, 100, 82, 1 that one of them has.
+A crash of the program itself (a Blood trap) exits 101.
+
+Report problems at https://github.com/donvargax/blood-bdd/issues
+"#
+
+priv fn help_for(command: str) -> str {
+    if command == "generate" { return "$GENERATE_HELP$FLAGS_HELP$EXITS_HELP" }
+    if command == "test" { return "$TEST_HELP$FLAGS_HELP$EXITS_HELP" }
+    if command == "collect" { return "$COLLECT_HELP$COLLECT_FLAGS_HELP$EXITS_HELP" }
+    "$HELP$EXITS_HELP"
+}
+
+priv fn is_command(word: str) -> bool {
+    word == "generate" || word == "test" || word == "collect" || word == "version" || word == "help"
+}
+
+priv fn unknown_command(word: str) -> bdd.exitcode.Problem {
+    bdd.exitcode.about(move bdd.exitcode.problem("command.unknown", "unknown command $word",
+        "The commands are generate, test, collect, version and help.", bdd.exitcode.UNKNOWN_COMMAND),
+        bdd.exitcode.text("command", word))
+}
+
+priv fn refuse(problems: Vec<bdd.exitcode.Problem>, as_json: bool) -> u8 needs { std.sys.Stdio } {
+    let none: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    bdd.report(none.view_of(), problems.view_of(), as_json)
+}
+
+/// One command line taken apart: the command, its folders, and what follows `--` for `blood test`.
+priv struct Invocation {
+    line: bdd.Args,
+    command: str,
+    folders: Vec<str>,
+    passed: Vec<str>,
+}
+
+priv fn read_line(args: [str]) -> Invocation {
+    // What follows `--` belongs to `blood test` when the command is `test`.
+    let own: Vec<str> = Vec.new<str>()
+    let passed: Vec<str> = Vec.new<str>()
+    let version: bool = false
+    let ended: bool = false
+    for arg in args {
+        if ended { passed.push(arg.clone()) }
+        else if arg == "--" { ended = true }
+        else if arg == "--version" { version = true }
+        else { own.push(arg.clone()) }
+    }
+    let valued: [str; 4] = ["--steps", "--only", "--record", "--program"]
+    let line: bdd.Args = bdd.read_args(own.view_of(), valued, "--steps")
+    let words: Vec<str> = line.positionals.clone()
+    if words.is_empty() || words[0] != "test" {
+        for word in passed { words.push(word.clone()) }
+    }
+    let command: str = ""
+    let folders: Vec<str> = Vec.new<str>()
+    for word in words {
+        if command.is_empty() { command = word.clone() } else { folders.push(word.clone()) }
+    }
+    if version && command.is_empty() { command = "version" }
+    Invocation { line, command, folders, passed }
+}
+
+/// Runs one command line and gives its exit status.
+pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let call: Invocation = read_line(args)
+    let command: str = call.command.clone()
+    let line: bdd.Args = call.line.clone()
+    if !command.is_empty() && !is_command(command) {
+        let found: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+        found.push(unknown_command(command))
+        return refuse(found, line.json)
+    }
+    if line.help || command == "help" || command.is_empty() && line.problems.is_empty() {
+        let about: str = command
+        if about == "help" && !call.folders.is_empty() { about = call.folders[0].clone() }
+        return bdd.help(help_for(about), line.json)
+    }
+    if command.is_empty() { return refuse(line.problems, line.json) }
+    if command == "version" { return version_command(line, call.folders) }
+    project_command(command, line, call.folders, call.passed)
+}
+
+priv fn version_command(line: bdd.Args, folders: Vec<str>) -> u8 needs { std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = line.problems.clone()
+    for word in folders { problems.push(bdd.usage_problem("args.unexpected", "unexpected argument $word", "argument", word)) }
+    only_flags(line, Vec.new<str>(), "version", mut problems)
+    if !problems.is_empty() { return refuse(problems, line.json) }
+    print_version(line.json)
+}
+
+/// `generate`, `test` and `collect`, which work on folders.
+priv fn project_command(command: str, line: bdd.Args, named: Vec<str>, passed: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = line.problems.clone()
+    let allowed: Vec<str> = ["--steps", "--only", "--record"]
+    if command != "collect" { allowed.push("--program") }
+    only_flags(line, allowed, command, mut problems)
+    let settings: Settings = read_settings(line, mut problems)
+    if command == "collect" && settings.record.is_empty() && problems.is_empty() {
+        problems.push(bdd.usage_problem("flags.missing", "--record is missing", "flag", "--record"))
+    }
+    if !problems.is_empty() { return refuse(problems, line.json) }
+    let folders: Vec<str> = named.clone()
+    if folders.is_empty() { folders.push(".") }
+    if command == "generate" { return generate(folders, settings, line.check, line.json) }
+    if command == "collect" { return collect(folders, settings, line.json) }
+    test_run(folders, settings, passed, line.json)
+}
+
+priv fn print_version(as_json: bool) -> u8 needs { std.sys.Stdio } {
+    if !as_json {
+        bdd.write_out("blood-bdd $VERSION\n")
+        return bdd.exitcode.SUCCESS
+    }
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    keys.push(bdd.exitcode.text("version", VERSION))
+    let none: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    bdd.report(keys.view_of(), none.view_of(), true)
+}
+
+/// A flag another command takes is unknown here. `--check` is `generate`'s alone.
+priv fn only_flags(line: bdd.Args, allowed: Vec<str>, command: str, mut problems: Vec<bdd.exitcode.Problem>) {
+    let given: Vec<str> = line.flags.clone()
+    if line.check && command != "generate" { given.push("--check") }
+    for flag in given {
+        if !allowed.contains(flag) && flag != "--check" || flag == "--check" && command != "generate" {
+            problems.push(bdd.usage_problem("flags.unknown", "unknown flag $flag", "flag", flag))
+        }
+    }
+}
+
+/// What the flags say, the same for every folder.
+priv struct Settings { steps: Vec<str>, only: bdd.Only, record: str, program: str }
+
+priv fn read_settings(line: bdd.Args, mut problems: Vec<bdd.exitcode.Problem>) -> Settings {
+    let out: Settings = Settings { steps: Vec.new<str>(), only: .Both, record: "", program: "main()" }
+    for i in 0..line.flags.len() {
+        let flag: str = line.flags[i].clone()
+        let value: str = line.values[i].clone()
+        if flag == "--steps" { out.steps.push(value) }
+        else if flag == "--record" { out.record = value }
+        else if flag == "--program" { out.program = value }
+        else if flag != "--only" {}
+        else if value == "in-process" { out.only = .InProcess }
+        else if value == "binary" { out.only = .Binary }
+        else {
+            problems.push(bdd.exitcode.about(
+                move bdd.usage_problem("flags.value-invalid", "--only is in-process or binary, not $value", "flag", flag),
+                bdd.exitcode.text("value", value)))
+        }
+    }
+    out
+}
+
+/// `name` in `folder`, written as a project's own generator run from here would write it: the
+/// paths go into the test file.
+priv fn inside(folder: str, name: str) -> str {
+    let dir: str = folder.clone()
+    while dir.starts_with("./") { dir = dir[2..dir.len()].clone() }
+    while dir.len() > 1 && dir.ends_with("/") { dir = dir[0..dir.len() - 1].clone() }
+    if dir == "." || dir.is_empty() { name.clone() } else { std.path.join(dir, name) }
+}
+
+/// The `name` of a `package.blood`: the one directly in `Package { … }`, not a dependency's, a
+/// string's or a comment's.
+pub fn package_name(source: str) -> Option<str> {
+    let depth: u64 = 0
+    for raw in source.lines() {
+        let line: str = raw.trim()
+        let i: u64 = 0
+        let in_string: bool = false
+        while i < line.len() {
+            let b: u8 = line.byte(i)
+            if in_string {
+                if b == '"' { in_string = false }
+            } else if b == '"' { in_string = true }
+            else if b == '/' && i + 1 < line.len() && line.byte(i + 1) == '/' { break }
+            else if b == '{' || b == '[' { depth = depth + 1 }
+            else if (b == '}' || b == ']') && depth > 0 { depth = depth - 1 }
+            else if depth == 1 && b == 'n' && line[i..line.len()].starts_with("name:") {
+                let rest: str = line[i..line.len()].clone()
+                let parts: Vec<str> = rest.split("\"")
+                if parts.len() > 2 { return .Some(parts[1].clone()) }
+            }
+            i = i + 1
+        }
+    }
+    .None
+}
+
+/// A folder's settings, or `.None` with the problem said.
+priv fn project_of(folder: str, settings: Settings, shared: bool, mut problems: Vec<bdd.exitcode.Problem>) -> Option<bdd.Project> needs { std.sys.Fs } {
+    let manifest: str = inside(folder, "package.blood")
+    try {
+        let .Some(ns) = package_name(std.sys.Fs.read_text(manifest)?) else {
+            problems.push(bdd.exitcode.about(move bdd.exitcode.problem("package.unnamed", "$manifest names no package",
+                "Give its Package a name.", bdd.exitcode.USAGE), bdd.exitcode.text("file", manifest)))
+            return .None
+        }
+        let steps: Vec<str> = Vec.new<str>()
+        let entries: str = if folder.is_empty() { "." } else { folder.clone() }
+        for entry in std.sys.Fs.list(entries)? {
+            if !(entry.kind is .Dir) && entry.name.ends_with("steps_tests.blood") { steps.push(inside(folder, entry.name)) }
+        }
+        steps.sort()
+        for path in settings.steps { steps.push(path.clone()) }
+        if steps.is_empty() {
+            problems.push(bdd.exitcode.about(move bdd.exitcode.problem("steps.none", "no file in $folder ends in steps_tests.blood",
+                "Write the steps in one, or name a file with --steps.", bdd.exitcode.USAGE), bdd.exitcode.text("file", folder)))
+            return .None
+        }
+        // A folder that shares records has a subfolder for each namespace already.
+        let record: str = if settings.record.is_empty() || shared { settings.record.clone() } else { std.path.join(settings.record, ns) }
+        .Some(bdd.Project {
+            steps,
+            features: [inside(folder, "features")],
+            out: inside(folder, "scenarios_tests.blood"),
+            ns,
+            program: settings.program.clone(),
+            only: match settings.only { .Both => .Both, .InProcess => .InProcess, .Binary => .Binary },
+            record,
+        })
+    } catch {
+        std.sys.IoError { path, kind } => { problems.push(bdd.io_problem(path, kind)); .None }
+        std.Malformed { .. } => { problems.push(bdd.not_utf8(manifest)); .None }
+    }
+}
+
+priv fn shares_records(settings: Settings, mut problems: Vec<bdd.exitcode.Problem>) -> bool needs { std.sys.Fs } {
+    if settings.record.is_empty() { return false }
+    try { std.sys.Fs.exists(bdd.SHARED)? } catch {
+        std.sys.IoError { path, kind } => { problems.push(bdd.io_problem(path, kind)); false }
+    }
+}
+
+/// An extra steps file is read for every folder, so what is wrong with it would be said again.
+priv fn say_once(mut into: Vec<bdd.exitcode.Problem>, found: Vec<bdd.exitcode.Problem>) {
+    for p in found {
+        let said: bool = false
+        for other in into { if other.rule == p.rule && other.message == p.message { said = true } }
+        if !said { into.push(p.clone()) }
+    }
+}
+
+/// Writes or checks every folder's test file, all or none, and gives the files' paths.
+priv fn write_all(folders: Vec<str>, settings: Settings, check: bool, mut problems: Vec<bdd.exitcode.Problem>) -> Vec<str> needs { std.sys.Fs } {
+    let shared: bool = shares_records(settings, mut problems)
+    let outs: Vec<str> = Vec.new<str>()
+    let texts: Vec<str> = Vec.new<str>()
+    for folder in folders {
+        let found: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+        if project_of(folder, settings, shared, mut found) is .Some(project) {
+            try {
+                texts.push(bdd.generate(project)?)
+                outs.push(project.out.clone())
+            } catch {
+                bdd.Refused { problems: refused } => { say_once(mut found, refused) }
+            }
+        }
+        say_once(mut problems, found)
+    }
+    // Under --check every stale file is said; a refusal writes nothing at all.
+    if problems.is_empty() { for i in 0..outs.len() { bdd.emit(outs[i], texts[i], check, mut problems) } }
+    outs
+}
+
+priv fn finish(keys: Vec<bdd.exitcode.Key>, mode: str, problems: Vec<bdd.exitcode.Problem>, as_json: bool) -> u8 needs { std.sys.Stdio } {
+    let shown: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    if problems.is_empty() {
+        for key in keys { shown.push(key.clone()) }
+        shown.push(bdd.exitcode.text("mode", mode))
+    }
+    bdd.report(shown.view_of(), problems.view_of(), as_json)
+}
+
+priv fn generate(folders: Vec<str>, settings: Settings, check: bool, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let outs: Vec<str> = write_all(folders, settings, check, mut problems)
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    keys.push(bdd.exitcode.texts("out", outs))
+    finish(keys, if check { "check" } else { "write" }, problems, as_json)
+}
+
+/// Runs `blood test` here. Its output is shown as it comes; with `--json`, on stderr when it ends,
+/// so that stdout holds the one object.
+priv fn blood_test(passed: Vec<str>, as_json: bool, mut problems: Vec<bdd.exitcode.Problem>) needs { std.sys.Process, std.sys.Stdio } {
+    let cmd: std.sys.Command = std.sys.command("blood")
+    cmd.args.push("test")
+    for arg in passed { cmd.args.push(arg.clone()) }
+    if !as_json {
+        cmd.stdout = .Inherit
+        cmd.stderr = .Inherit
+    }
+    try {
+        let done: std.sys.Output = std.sys.Process.run_status(cmd)?
+        if as_json {
+            let said: str = "${done.stdout}${done.stderr}"
+            if !said.is_empty() { std.sys.Stdio.eprintln(said) }
+        }
+        match done.status {
+            .Code { code } => {
+                if code != 0 {
+                    problems.push(bdd.exitcode.about(move bdd.exitcode.problem("tests.failed", "blood test exited ${code.to_u64()}",
+                        "Read what it printed.", bdd.exitcode.FAILED), bdd.exitcode.number("status", code.to_u64())))
+                }
+            }
+            _ => { problems.push(bdd.exitcode.problem("tests.failed", "blood test was ended by a signal", "Run it again.", bdd.exitcode.FAILED)) }
+        }
+    } catch {
+        std.sys.IoError { kind, .. } => {
+            if kind is .NotFound {
+                problems.push(bdd.exitcode.problem("blood.missing", "there is no `blood` on PATH", "Install Blood, or add it to PATH.", bdd.exitcode.REQUIREMENT))
+            } else {
+                problems.push(bdd.io_problem("blood", kind))
+            }
+        }
+    }
+}
+
+priv fn test_run(folders: Vec<str>, settings: Settings, passed: Vec<str>, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let outs: Vec<str> = write_all(folders, settings, false, mut problems)
+    if problems.is_empty() { blood_test(passed, as_json, mut problems) }
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    keys.push(bdd.exitcode.texts("out", outs))
+    finish(keys, "test", problems, as_json)
+}
+
+/// A folder that recorded nothing is skipped; when none recorded anything, each says so.
+priv fn collect(folders: Vec<str>, settings: Settings, as_json: bool) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let problems: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let empty: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+    let skipped: Vec<str> = Vec.new<str>()
+    let outs: Vec<str> = Vec.new<str>()
+    let shared: bool = shares_records(settings, mut problems)
+    for folder in folders {
+        let found: Vec<bdd.exitcode.Problem> = Vec.new<bdd.exitcode.Problem>()
+        if project_of(folder, settings, shared, mut found) is .Some(project) {
+            let out: str = ""
+            bdd.collect_record(project, mut out, mut found)
+            if found.is_empty() { outs.push(out) }
+        }
+        if found.len() == 1 && found[0].rule == "record.empty" {
+            skipped.push(folder.clone())
+            say_once(mut empty, found)
+        } else {
+            say_once(mut problems, found)
+        }
+    }
+    if outs.is_empty() { say_once(mut problems, empty) }
+    else if !as_json {
+        for folder in skipped { std.sys.Stdio.eprintln("blood-bdd: nothing was recorded for $folder: skipped") }
+    }
+    let keys: Vec<bdd.exitcode.Key> = Vec.new<bdd.exitcode.Key>()
+    keys.push(bdd.exitcode.texts("out", outs))
+    keys.push(bdd.exitcode.texts("skipped", skipped))
+    finish(keys, "collect", problems, as_json)
+}

@@ -24,7 +24,7 @@ fn sc_id_cli_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-01 Success is one object with --json [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_01(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -44,10 +44,11 @@ test "ID-CLI-01 Success is one object with --json [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_01(mut bdd_at)? } catch {
@@ -83,7 +84,7 @@ fn sc_id_cli_02_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r1 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -103,10 +104,11 @@ test "ID-CLI-02-r1 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r1(mut bdd_at)? } catch {
@@ -142,7 +144,7 @@ fn sc_id_cli_02_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r2 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -162,10 +164,11 @@ test "ID-CLI-02-r2 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r2(mut bdd_at)? } catch {
@@ -201,7 +204,7 @@ fn sc_id_cli_02_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r3 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -221,10 +224,11 @@ test "ID-CLI-02-r3 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r3(mut bdd_at)? } catch {
@@ -260,7 +264,7 @@ fn sc_id_cli_02_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r4 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -280,10 +284,11 @@ test "ID-CLI-02-r4 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r4(mut bdd_at)? } catch {
@@ -319,7 +324,7 @@ fn sc_id_cli_02_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r5 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r5(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -339,10 +344,11 @@ test "ID-CLI-02-r5 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r5(mut bdd_at)? } catch {
@@ -378,7 +384,7 @@ fn sc_id_cli_02_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r6 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r6(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -398,10 +404,11 @@ test "ID-CLI-02-r6 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r6(mut bdd_at)? } catch {
@@ -437,7 +444,7 @@ fn sc_id_cli_02_r7(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-02-r7 A refused command line is exit 80 and names what was wrong [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_02_r7(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -457,10 +464,11 @@ test "ID-CLI-02-r7 A refused command line is exit 80 and names what was wrong [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_02_r7(mut bdd_at)? } catch {
@@ -494,7 +502,7 @@ fn sc_id_cli_03_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-03-r1 A line that lacks something is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_03_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -514,10 +522,11 @@ test "ID-CLI-03-r1 A line that lacks something is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_03_r1(mut bdd_at)? } catch {
@@ -551,7 +560,7 @@ fn sc_id_cli_03_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-03-r2 A line that lacks something is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_03_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -571,10 +580,11 @@ test "ID-CLI-03-r2 A line that lacks something is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_03_r2(mut bdd_at)? } catch {
@@ -608,7 +618,7 @@ fn sc_id_cli_03_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-03-r3 A line that lacks something is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_03_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -628,10 +638,11 @@ test "ID-CLI-03-r3 A line that lacks something is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_03_r3(mut bdd_at)? } catch {
@@ -665,7 +676,7 @@ fn sc_id_cli_03_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-03-r4 A line that lacks something is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_03_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -685,10 +696,11 @@ test "ID-CLI-03-r4 A line that lacks something is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_03_r4(mut bdd_at)? } catch {
@@ -722,7 +734,7 @@ fn sc_id_cli_03_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-03-r5 A line that lacks something is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_03_r5(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -742,10 +754,11 @@ test "ID-CLI-03-r5 A line that lacks something is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_03_r5(mut bdd_at)? } catch {
@@ -783,7 +796,7 @@ fn sc_id_cli_04(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-04 Without --json the problem is for a person, on stderr [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_04(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -803,10 +816,11 @@ test "ID-CLI-04 Without --json the problem is for a person, on stderr [binary]" 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_04(mut bdd_at)? } catch {
@@ -844,7 +858,7 @@ fn sc_id_cli_05_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-05-r1 Help is on stdout and exit 0, wherever it is asked for [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_05_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -864,10 +878,11 @@ test "ID-CLI-05-r1 Help is on stdout and exit 0, wherever it is asked for [binar
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_05_r1(mut bdd_at)? } catch {
@@ -905,7 +920,7 @@ fn sc_id_cli_05_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-05-r2 Help is on stdout and exit 0, wherever it is asked for [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_05_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -925,10 +940,11 @@ test "ID-CLI-05-r2 Help is on stdout and exit 0, wherever it is asked for [binar
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_05_r2(mut bdd_at)? } catch {
@@ -958,7 +974,7 @@ fn sc_id_cli_06(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-06 A flag takes its value after = too, and -- ends the flags [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_06(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -978,10 +994,11 @@ test "ID-CLI-06 A flag takes its value after = too, and -- ends the flags [binar
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_06(mut bdd_at)? } catch {
@@ -1019,7 +1036,7 @@ fn sc_id_cli_07_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-07-r1 What the features or steps cannot make a test of is exit 1 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_07_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1039,10 +1056,11 @@ test "ID-CLI-07-r1 What the features or steps cannot make a test of is exit 1 [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_07_r1(mut bdd_at)? } catch {
@@ -1080,7 +1098,7 @@ fn sc_id_cli_07_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-07-r2 What the features or steps cannot make a test of is exit 1 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_07_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1100,10 +1118,11 @@ test "ID-CLI-07-r2 What the features or steps cannot make a test of is exit 1 [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_07_r2(mut bdd_at)? } catch {
@@ -1141,7 +1160,7 @@ fn sc_id_cli_07_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-07-r3 What the features or steps cannot make a test of is exit 1 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_07_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1161,10 +1180,11 @@ test "ID-CLI-07-r3 What the features or steps cannot make a test of is exit 1 [b
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_07_r3(mut bdd_at)? } catch {
@@ -1198,7 +1218,7 @@ fn sc_id_cli_08(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-08 A stale generated file is exit 1 under --check [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_08(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1218,10 +1238,11 @@ test "ID-CLI-08 A stale generated file is exit 1 under --check [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_08(mut bdd_at)? } catch {
@@ -1255,7 +1276,7 @@ fn sc_id_cli_09_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-09-r1 A path that is not there is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_09_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1275,10 +1296,11 @@ test "ID-CLI-09-r1 A path that is not there is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_09_r1(mut bdd_at)? } catch {
@@ -1312,7 +1334,7 @@ fn sc_id_cli_09_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-09-r2 A path that is not there is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_09_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1332,10 +1354,11 @@ test "ID-CLI-09-r2 A path that is not there is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_09_r2(mut bdd_at)? } catch {
@@ -1369,7 +1392,7 @@ fn sc_id_cli_09_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-09-r3 A path that is not there is exit 80 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_09_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1389,10 +1412,11 @@ test "ID-CLI-09-r3 A path that is not there is exit 80 [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_09_r3(mut bdd_at)? } catch {
@@ -1428,7 +1452,7 @@ fn sc_id_cli_10(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-10 A run with several problems exits with the first in the precedence order [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_10(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1448,10 +1472,11 @@ test "ID-CLI-10 A run with several problems exits with the first in the preceden
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_10(mut bdd_at)? } catch {
@@ -1487,7 +1512,7 @@ fn sc_id_cli_11(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_11(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1507,10 +1532,11 @@ test "ID-CLI-11 A file the user may not read is a requirement not met, exit 82 [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_11(mut bdd_at)? } catch {
@@ -1546,7 +1572,7 @@ fn sc_id_cli_12(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-12 A failure the generator cannot classify is an internal fault, exit 100 [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_12(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1566,10 +1592,11 @@ test "ID-CLI-12 A failure the generator cannot classify is an internal fault, ex
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_12(mut bdd_at)? } catch {
@@ -1605,7 +1632,7 @@ fn sc_id_cli_15_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-15-r1 With --json, help is one object too [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_15_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1625,10 +1652,11 @@ test "ID-CLI-15-r1 With --json, help is one object too [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_15_r1(mut bdd_at)? } catch {
@@ -1664,7 +1692,7 @@ fn sc_id_cli_15_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-15-r2 With --json, help is one object too [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_15_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1684,10 +1712,11 @@ test "ID-CLI-15-r2 With --json, help is one object too [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_15_r2(mut bdd_at)? } catch {
@@ -1723,7 +1752,7 @@ fn sc_id_cli_15_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-15-r3 With --json, help is one object too [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_15_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1743,10 +1772,11 @@ test "ID-CLI-15-r3 With --json, help is one object too [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_15_r3(mut bdd_at)? } catch {
@@ -1788,7 +1818,7 @@ fn sc_id_cli_16(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-16 Collecting is one object with --json, and so is having nothing to collect [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_16(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1808,10 +1838,11 @@ test "ID-CLI-16 Collecting is one object with --json, and so is having nothing t
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_16(mut bdd_at)? } catch {
@@ -1845,7 +1876,7 @@ fn sc_id_cli_17_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-17-r1 The generator and the collector refuse each other's flags [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_17_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1865,10 +1896,11 @@ test "ID-CLI-17-r1 The generator and the collector refuse each other's flags [bi
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_17_r1(mut bdd_at)? } catch {
@@ -1902,7 +1934,7 @@ fn sc_id_cli_17_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-17-r2 The generator and the collector refuse each other's flags [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_17_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1922,10 +1954,11 @@ test "ID-CLI-17-r2 The generator and the collector refuse each other's flags [bi
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_17_r2(mut bdd_at)? } catch {
@@ -1959,7 +1992,7 @@ fn sc_id_cli_18(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-CLI-18 A feature folder may be called collect [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_cli_18(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -1979,10 +2012,11 @@ test "ID-CLI-18 A feature folder may be called collect [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_cli_18(mut bdd_at)? } catch {
@@ -1990,6 +2024,846 @@ test "ID-CLI-18 A feature folder may be called collect [binary]" {
                         bdd_failure = "$bdd_at: $msg"
                         let _ = dbg(bdd_failure.clone())
                     }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:5: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:6: the package \"b\""
+    a_package("b")
+    bdd_at = "tool/features/command.feature:7: I run blood-bdd \"generate --json a b\""
+    run_command("generate --json a b")
+    bdd_at = "tool/features/command.feature:8: the exit status is 0"
+    exit_status(0)?
+    bdd_at = "tool/features/command.feature:9: it prints only the line '{\"schema\":1,\"ok\":true,\"out\":[\"a/scenarios_tests.blood\",\"b/scenarios_tests.blood\"],\"mode\":\"write\"}'"
+    prints_only("{\"schema\":1,\"ok\":true,\"out\":[\"a/scenarios_tests.blood\",\"b/scenarios_tests.blood\"],\"mode\":\"write\"}")?
+    bdd_at = "tool/features/command.feature:10: the file \"a/scenarios_tests.blood\" has:"
+    file_has("a/scenarios_tests.blood", [["line"], ["namespace a"], ["a/features/a.feature:5"], ["if false { let _ = main() }"]])?
+    bdd_at = "tool/features/command.feature:15: the file \"b/scenarios_tests.blood\" has:"
+    file_has("b/scenarios_tests.blood", [["line"], ["namespace b"]])?
+    bdd_at = "tool/features/command.feature:18: I run blood-bdd \"generate --check a b\""
+    run_command("generate --check a b")
+    bdd_at = "tool/features/command.feature:19: it succeeds"
+    succeeds()?
+}
+
+@tag("id-cmd-01", "smoke", "in-process")
+test "ID-CMD-01 Several packages in one call, with every setting taken from each folder [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_01(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-01", "smoke", "binary")
+test "ID-CMD-01 Several packages in one call, with every setting taken from each folder [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_01(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_02(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:23: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:24: the package \"b\""
+    a_package("b")
+    bdd_at = "tool/features/command.feature:25: the file \"b/features/b.feature\" holds:"
+    file_holds("b/features/b.feature", "Feature: f\n\n  Scenario: s\n    Given I fly")
+    bdd_at = "tool/features/command.feature:32: I run blood-bdd \"generate --json a b\""
+    run_command("generate --json a b")
+    bdd_at = "tool/features/command.feature:33: the exit status is 1"
+    exit_status(1)?
+    bdd_at = "tool/features/command.feature:34: it prints '\"rule\":\"step.unmatched\"'"
+    prints("\"rule\":\"step.unmatched\"")?
+    bdd_at = "tool/features/command.feature:35: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+    bdd_at = "tool/features/command.feature:36: there is no file \"b/scenarios_tests.blood\""
+    no_such_file("b/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-02", "in-process")
+test "ID-CMD-02 A refused package leaves every package unwritten [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_02(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-02", "binary")
+test "ID-CMD-02 A refused package leaves every package unwritten [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_02(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_03(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:40: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:41: the package \"b\""
+    a_package("b")
+    bdd_at = "tool/features/command.feature:42: the file \"shared_tests.blood\" holds:"
+    file_holds("shared_tests.blood", "namespace shared\n\n/// @step I share\npub fn share() {}")
+    bdd_at = "tool/features/command.feature:49: the file \"a/features/shared.feature\" holds:"
+    file_holds("a/features/shared.feature", "Feature: f\n\n  Scenario: s\n    Given I share")
+    bdd_at = "tool/features/command.feature:56: the file \"b/features/shared.feature\" holds:"
+    file_holds("b/features/shared.feature", "Feature: f\n\n  Scenario: s\n    Given I share")
+    bdd_at = "tool/features/command.feature:63: I run blood-bdd \"generate --steps shared_tests.blood a b\""
+    run_command("generate --steps shared_tests.blood a b")
+    bdd_at = "tool/features/command.feature:64: it succeeds"
+    succeeds()?
+    bdd_at = "tool/features/command.feature:65: the file \"a/scenarios_tests.blood\" has:"
+    file_has("a/scenarios_tests.blood", [["line"], ["shared.share()"]])?
+    bdd_at = "tool/features/command.feature:68: the file \"b/scenarios_tests.blood\" has:"
+    file_has("b/scenarios_tests.blood", [["line"], ["shared.share()"]])?
+}
+
+@tag("id-cmd-03", "in-process")
+test "ID-CMD-03 A steps file from outside the packages serves each of them [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_03(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-03", "binary")
+test "ID-CMD-03 A steps file from outside the packages serves each of them [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_03(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_04(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:74: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:75: the package \"b\""
+    a_package("b")
+    bdd_at = "tool/features/command.feature:76: I run blood-bdd \"generate --record rec a b\""
+    run_command("generate --record rec a b")
+    bdd_at = "tool/features/command.feature:77: it succeeds"
+    succeeds()?
+    bdd_at = "tool/features/command.feature:78: the file \"a/scenarios_tests.blood\" has:"
+    file_has("a/scenarios_tests.blood", [["line"], ["bdd.recorder.Recorder(\"rec/a\","]])?
+    bdd_at = "tool/features/command.feature:81: the file \"rec/a/parts/id_add_01.in-process\" holds:"
+    file_holds("rec/a/parts/id_add_01.in-process", "start 1000000000\nfinish 1500000000")
+    bdd_at = "tool/features/command.feature:86: I run blood-bdd \"collect --json --record rec a b\""
+    run_command("collect --json --record rec a b")
+    bdd_at = "tool/features/command.feature:87: the exit status is 0"
+    exit_status(0)?
+    bdd_at = "tool/features/command.feature:88: it prints only the line '{\"schema\":1,\"ok\":true,\"out\":[\"rec/a/record.ndjson\"],\"skipped\":[\"b\"],\"mode\":\"collect\"}'"
+    prints_only("{\"schema\":1,\"ok\":true,\"out\":[\"rec/a/record.ndjson\"],\"skipped\":[\"b\"],\"mode\":\"collect\"}")?
+    bdd_at = "tool/features/command.feature:89: I run blood-bdd \"collect --json --record rec a b\""
+    run_command("collect --json --record rec a b")
+    bdd_at = "tool/features/command.feature:90: the exit status is 82"
+    exit_status(82)?
+    bdd_at = "tool/features/command.feature:91: it prints '\"rule\":\"record.empty\"'"
+    prints("\"rule\":\"record.empty\"")?
+    bdd_at = "tool/features/command.feature:92: it prints '\"file\":\"rec/a\"'"
+    prints("\"file\":\"rec/a\"")?
+    bdd_at = "tool/features/command.feature:93: it prints '\"file\":\"rec/b\"'"
+    prints("\"file\":\"rec/b\"")?
+}
+
+@tag("id-cmd-04", "in-process")
+test "ID-CMD-04 Collecting skips a package that did not run, and fails when none did [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_04(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-04", "binary")
+test "ID-CMD-04 Collecting skips a package that did not run, and fails when none did [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_04(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"--json genrate a\""
+    run_command("--json genrate a")
+    bdd_at = "tool/features/command.feature:99: the exit status is 81"
+    exit_status(81)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"command.unknown\"'"
+    prints("\"rule\":\"command.unknown\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r1", "in-process")
+test "ID-CMD-05-r1 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r1(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r1", "binary")
+test "ID-CMD-05-r1 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r1(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"collect --json a\""
+    run_command("collect --json a")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"flags.missing\"'"
+    prints("\"rule\":\"flags.missing\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r2", "in-process")
+test "ID-CMD-05-r2 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r2(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r2", "binary")
+test "ID-CMD-05-r2 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r2(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"collect --json --check --record r\""
+    run_command("collect --json --check --record r")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"flags.unknown\"'"
+    prints("\"rule\":\"flags.unknown\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r3", "in-process")
+test "ID-CMD-05-r3 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r3(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r3", "binary")
+test "ID-CMD-05-r3 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r3(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"test --json --check a\""
+    run_command("test --json --check a")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"flags.unknown\"'"
+    prints("\"rule\":\"flags.unknown\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r4", "in-process")
+test "ID-CMD-05-r4 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r4(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r4", "binary")
+test "ID-CMD-05-r4 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r4(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"version --json a\""
+    run_command("version --json a")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"args.unexpected\"'"
+    prints("\"rule\":\"args.unexpected\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r5", "in-process")
+test "ID-CMD-05-r5 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r5(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r5", "binary")
+test "ID-CMD-05-r5 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r5(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"generate --json nowhere\""
+    run_command("generate --json nowhere")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"path.unusable\"'"
+    prints("\"rule\":\"path.unusable\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r6", "in-process")
+test "ID-CMD-05-r6 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r6(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r6", "binary")
+test "ID-CMD-05-r6 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r6(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_05_r7(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:97: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:98: I run blood-bdd \"generate --json --only e2e a\""
+    run_command("generate --json --only e2e a")
+    bdd_at = "tool/features/command.feature:99: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:100: it prints '\"rule\":\"flags.value-invalid\"'"
+    prints("\"rule\":\"flags.value-invalid\"")?
+    bdd_at = "tool/features/command.feature:101: there is no file \"a/scenarios_tests.blood\""
+    no_such_file("a/scenarios_tests.blood")?
+}
+
+@tag("id-cmd-05", "id-cmd-05-r7", "in-process")
+test "ID-CMD-05-r7 A command line the command refuses [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_05_r7(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-05", "id-cmd-05-r7", "binary")
+test "ID-CMD-05-r7 A command line the command refuses [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_05_r7(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_06(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:115: I run blood-bdd \"--version\""
+    run_command("--version")
+    bdd_at = "tool/features/command.feature:116: the exit status is 0"
+    exit_status(0)?
+    bdd_at = "tool/features/command.feature:117: it prints 'blood-bdd '"
+    prints("blood-bdd ")?
+    bdd_at = "tool/features/command.feature:118: I run blood-bdd \"help collect\""
+    run_command("help collect")
+    bdd_at = "tool/features/command.feature:119: the exit status is 0"
+    exit_status(0)?
+    bdd_at = "tool/features/command.feature:120: it prints 'usage: blood-bdd collect --record DIR'"
+    prints("usage: blood-bdd collect --record DIR")?
+    bdd_at = "tool/features/command.feature:121: I run blood-bdd \"\""
+    run_command("")
+    bdd_at = "tool/features/command.feature:122: the exit status is 0"
+    exit_status(0)?
+    bdd_at = "tool/features/command.feature:123: it prints 'usage: blood-bdd COMMAND'"
+    prints("usage: blood-bdd COMMAND")?
+}
+
+@tag("id-cmd-06", "in-process")
+test "ID-CMD-06 Help and the version are on stdout with exit 0 [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_06(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+@tag("id-cmd-06", "binary")
+test "ID-CMD-06 Help and the version are on stdout with exit 0 [binary]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.Host } {
+            let bin: str = program_path()?
+            let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
+            let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
+            let dir: str = folder.keep()
+            defer std.sys.Fs.remove_tree(dir)?
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
+                if false { let _ = main() }
+                let bdd_at: str = ""
+                try { sc_id_cmd_06(mut bdd_at)? } catch {
+                    bdd.Failed { msg } => {
+                        bdd_failure = "$bdd_at: $msg"
+                        let _ = dbg(bdd_failure.clone())
+                    }
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_07(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:127: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:128: I run blood-bdd \"test --only in-process a -- --tag id-add-01\""
+    run_command("test --only in-process a -- --tag id-add-01")
+    bdd_at = "tool/features/command.feature:129: it succeeds"
+    succeeds()?
+    bdd_at = "tool/features/command.feature:130: blood was run with \"test --tag id-add-01\""
+    blood_ran("test --tag id-add-01")?
+    bdd_at = "tool/features/command.feature:131: the file \"a/scenarios_tests.blood\" has:"
+    file_has("a/scenarios_tests.blood", [["line"], ["namespace a"]])?
+}
+
+@tag("id-cmd-07", "only-in-process", "in-process")
+test "ID-CMD-07 test generates, then runs blood test with what follows -- [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_07(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_08_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:137: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:138: blood exits 1"
+    blood_exits(1)
+    bdd_at = "tool/features/command.feature:139: I run blood-bdd \"test --json --only=binary a\""
+    run_command("test --json --only=binary a")
+    bdd_at = "tool/features/command.feature:140: the exit status is 1"
+    exit_status(1)?
+    bdd_at = "tool/features/command.feature:141: it prints '\"rule\":\"tests.failed\"'"
+    prints("\"rule\":\"tests.failed\"")?
+}
+
+@tag("id-cmd-08", "only-in-process", "id-cmd-08-r1", "in-process")
+test "ID-CMD-08-r1 test fails when the tests do, and does not run them for a refused package [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_08_r1(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_08_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:137: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:138: blood exits 127"
+    blood_exits(127)
+    bdd_at = "tool/features/command.feature:139: I run blood-bdd \"test --json --only=binary a\""
+    run_command("test --json --only=binary a")
+    bdd_at = "tool/features/command.feature:140: the exit status is 82"
+    exit_status(82)?
+    bdd_at = "tool/features/command.feature:141: it prints '\"rule\":\"blood.missing\"'"
+    prints("\"rule\":\"blood.missing\"")?
+}
+
+@tag("id-cmd-08", "only-in-process", "id-cmd-08-r2", "in-process")
+test "ID-CMD-08-r2 test fails when the tests do, and does not run them for a refused package [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_08_r2(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
+                }
+            }
+        }
+    }
+    std.test.assert_msg(bdd_failure.is_empty(), bdd_failure)
+}
+
+fn sc_id_cmd_08_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
+    bdd_at = "tool/features/command.feature:137: the package \"a\""
+    a_package("a")
+    bdd_at = "tool/features/command.feature:138: blood exits 0"
+    blood_exits(0)
+    bdd_at = "tool/features/command.feature:139: I run blood-bdd \"test --json --steps=no.blood a\""
+    run_command("test --json --steps=no.blood a")
+    bdd_at = "tool/features/command.feature:140: the exit status is 80"
+    exit_status(80)?
+    bdd_at = "tool/features/command.feature:141: it prints '\"rule\":\"path.unusable\"'"
+    prints("\"rule\":\"path.unusable\"")?
+}
+
+@tag("id-cmd-08", "only-in-process", "id-cmd-08-r3", "in-process")
+test "ID-CMD-08-r3 test fails when the tests do, and does not run them for a refused package [in-process]" {
+    let bdd_failure: str = ""
+    if true {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
+            let bdd_at: str = ""
+            try { sc_id_cmd_08_r3(mut bdd_at)? } catch {
+                bdd.Failed { msg } => {
+                    bdd_failure = "$bdd_at: $msg"
+                    let _ = dbg(bdd_failure.clone())
                 }
             }
         }
@@ -2014,7 +2888,7 @@ fn sc_id_gen_01(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-01 A scenario becomes one test for each driver [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_01(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2034,10 +2908,11 @@ test "ID-GEN-01 A scenario becomes one test for each driver [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_01(mut bdd_at)? } catch {
@@ -2067,7 +2942,7 @@ fn sc_id_gen_02(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-02 The project chooses the namespace and the program entry [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_02(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2087,10 +2962,11 @@ test "ID-GEN-02 The project chooses the namespace and the program entry [binary]
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_02(mut bdd_at)? } catch {
@@ -2120,7 +2996,7 @@ fn sc_id_gen_03(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-03 A driver's lines are written around the scenario in order [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_03(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2140,10 +3016,11 @@ test "ID-GEN-03 A driver's lines are written around the scenario in order [binar
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_03(mut bdd_at)? } catch {
@@ -2175,7 +3052,7 @@ fn sc_id_gen_04(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-04 Every example row has its own tag [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_04(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2195,10 +3072,11 @@ test "ID-GEN-04 Every example row has its own tag [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_04(mut bdd_at)? } catch {
@@ -2228,7 +3106,7 @@ fn sc_id_gen_05(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-05 A step that fails can clean up, because its failure is returned [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_05(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2248,10 +3126,11 @@ test "ID-GEN-05 A step that fails can clean up, because its failure is returned 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_05(mut bdd_at)? } catch {
@@ -2283,7 +3162,7 @@ fn sc_id_gen_06(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-06 A table and a doc string are passed to the step [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_06(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2303,10 +3182,11 @@ test "ID-GEN-06 A table and a doc string are passed to the step [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_06(mut bdd_at)? } catch {
@@ -2342,7 +3222,7 @@ fn sc_id_gen_07_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r1 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2362,10 +3242,11 @@ test "ID-GEN-07-r1 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r1(mut bdd_at)? } catch {
@@ -2401,7 +3282,7 @@ fn sc_id_gen_07_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r2 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2421,10 +3302,11 @@ test "ID-GEN-07-r2 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r2(mut bdd_at)? } catch {
@@ -2460,7 +3342,7 @@ fn sc_id_gen_07_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r3 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2480,10 +3362,11 @@ test "ID-GEN-07-r3 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r3(mut bdd_at)? } catch {
@@ -2519,7 +3402,7 @@ fn sc_id_gen_07_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r4 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2539,10 +3422,11 @@ test "ID-GEN-07-r4 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r4(mut bdd_at)? } catch {
@@ -2578,7 +3462,7 @@ fn sc_id_gen_07_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r5 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r5(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2598,10 +3482,11 @@ test "ID-GEN-07-r5 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r5(mut bdd_at)? } catch {
@@ -2637,7 +3522,7 @@ fn sc_id_gen_07_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r6 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r6(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2657,10 +3542,11 @@ test "ID-GEN-07-r6 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r6(mut bdd_at)? } catch {
@@ -2696,7 +3582,7 @@ fn sc_id_gen_07_r7(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r7 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r7(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2716,10 +3602,11 @@ test "ID-GEN-07-r7 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r7(mut bdd_at)? } catch {
@@ -2755,7 +3642,7 @@ fn sc_id_gen_07_r8(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-07-r8 What cannot be generated is refused, and nothing is written [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_07_r8(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2775,10 +3662,11 @@ test "ID-GEN-07-r8 What cannot be generated is refused, and nothing is written [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_07_r8(mut bdd_at)? } catch {
@@ -2812,7 +3700,7 @@ fn sc_id_gen_08_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-08-r1 A steps file that cannot work is refused [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_08_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2832,10 +3720,11 @@ test "ID-GEN-08-r1 A steps file that cannot work is refused [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_08_r1(mut bdd_at)? } catch {
@@ -2869,7 +3758,7 @@ fn sc_id_gen_08_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-08-r2 A steps file that cannot work is refused [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_08_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2889,10 +3778,11 @@ test "ID-GEN-08-r2 A steps file that cannot work is refused [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_08_r2(mut bdd_at)? } catch {
@@ -2924,7 +3814,7 @@ fn sc_id_gen_09(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-09 A generated file that is current passes the check [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_09(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -2944,10 +3834,11 @@ test "ID-GEN-09 A generated file that is current passes the check [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_09(mut bdd_at)? } catch {
@@ -2985,7 +3876,7 @@ fn sc_id_gen_10(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-10 A generated file that is stale fails the check and is left alone [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_10(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3005,10 +3896,11 @@ test "ID-GEN-10 A generated file that is stale fails the check and is left alone
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_10(mut bdd_at)? } catch {
@@ -3042,7 +3934,7 @@ fn sc_id_gen_11(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-11 A check before anything was generated fails [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_11(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3062,10 +3954,11 @@ test "ID-GEN-11 A check before anything was generated fails [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_11(mut bdd_at)? } catch {
@@ -3097,7 +3990,7 @@ fn sc_id_gen_12(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-12 Flags that are missing are a usage error [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_12(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3117,10 +4010,11 @@ test "ID-GEN-12 Flags that are missing are a usage error [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_12(mut bdd_at)? } catch {
@@ -3156,7 +4050,7 @@ fn sc_id_gen_13_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-13-r1 A project that runs one driver gets one test for each scenario [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_13_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3176,10 +4070,11 @@ test "ID-GEN-13-r1 A project that runs one driver gets one test for each scenari
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_13_r1(mut bdd_at)? } catch {
@@ -3215,7 +4110,7 @@ fn sc_id_gen_13_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-13-r2 A project that runs one driver gets one test for each scenario [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_13_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3235,10 +4130,11 @@ test "ID-GEN-13-r2 A project that runs one driver gets one test for each scenari
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_13_r2(mut bdd_at)? } catch {
@@ -3274,7 +4170,7 @@ fn sc_id_gen_13_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-13-r3 A project that runs one driver gets one test for each scenario [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_13_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3294,10 +4190,11 @@ test "ID-GEN-13-r3 A project that runs one driver gets one test for each scenari
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_13_r3(mut bdd_at)? } catch {
@@ -3333,7 +4230,7 @@ fn sc_id_gen_13_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-13-r4 A project that runs one driver gets one test for each scenario [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_13_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3353,10 +4250,11 @@ test "ID-GEN-13-r4 A project that runs one driver gets one test for each scenari
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_13_r4(mut bdd_at)? } catch {
@@ -3394,7 +4292,7 @@ fn sc_id_gen_14(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-14 The check agrees with a project that runs one driver [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_14(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3414,10 +4312,11 @@ test "ID-GEN-14 The check agrees with a project that runs one driver [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_14(mut bdd_at)? } catch {
@@ -3453,7 +4352,7 @@ fn sc_id_gen_15_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-15-r1 A tagged scenario gets one test and its neighbour two [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_15_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3473,10 +4372,11 @@ test "ID-GEN-15-r1 A tagged scenario gets one test and its neighbour two [binary
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_15_r1(mut bdd_at)? } catch {
@@ -3512,7 +4412,7 @@ fn sc_id_gen_15_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-15-r2 A tagged scenario gets one test and its neighbour two [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_15_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3532,10 +4432,11 @@ test "ID-GEN-15-r2 A tagged scenario gets one test and its neighbour two [binary
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_15_r2(mut bdd_at)? } catch {
@@ -3571,7 +4472,7 @@ fn sc_id_gen_16_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-16-r1 A scenario that would run under no driver is refused [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_16_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3591,10 +4492,11 @@ test "ID-GEN-16-r1 A scenario that would run under no driver is refused [binary]
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_16_r1(mut bdd_at)? } catch {
@@ -3630,7 +4532,7 @@ fn sc_id_gen_16_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-16-r2 A scenario that would run under no driver is refused [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_16_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3650,10 +4552,11 @@ test "ID-GEN-16-r2 A scenario that would run under no driver is refused [binary]
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_16_r2(mut bdd_at)? } catch {
@@ -3689,7 +4592,7 @@ fn sc_id_gen_17_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-17-r1 A project that runs one driver needs no program entry [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_17_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3709,10 +4612,11 @@ test "ID-GEN-17-r1 A project that runs one driver needs no program entry [binary
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_17_r1(mut bdd_at)? } catch {
@@ -3748,7 +4652,7 @@ fn sc_id_gen_17_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-17-r2 A project that runs one driver needs no program entry [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_17_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3768,10 +4672,11 @@ test "ID-GEN-17-r2 A project that runs one driver needs no program entry [binary
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_17_r2(mut bdd_at)? } catch {
@@ -3805,7 +4710,7 @@ fn sc_id_gen_18(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-18 A project that runs both drivers still needs its program entry [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_18(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3825,10 +4730,11 @@ test "ID-GEN-18 A project that runs both drivers still needs its program entry [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_18(mut bdd_at)? } catch {
@@ -3864,7 +4770,7 @@ fn sc_id_gen_19_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-19-r1 A steps file that still says // @only is told where the setting went [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_19_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3884,10 +4790,11 @@ test "ID-GEN-19-r1 A steps file that still says // @only is told where the setti
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_19_r1(mut bdd_at)? } catch {
@@ -3923,7 +4830,7 @@ fn sc_id_gen_19_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-19-r2 A steps file that still says // @only is told where the setting went [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_19_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -3943,10 +4850,11 @@ test "ID-GEN-19-r2 A steps file that still says // @only is told where the setti
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_19_r2(mut bdd_at)? } catch {
@@ -3982,7 +4890,7 @@ fn sc_id_gen_19_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-19-r3 A steps file that still says // @only is told where the setting went [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_19_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4002,10 +4910,11 @@ test "ID-GEN-19-r3 A steps file that still says // @only is told where the setti
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_19_r3(mut bdd_at)? } catch {
@@ -4041,7 +4950,7 @@ fn sc_id_gen_19_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-19-r4 A steps file that still says // @only is told where the setting went [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_19_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4061,10 +4970,11 @@ test "ID-GEN-19-r4 A steps file that still says // @only is told where the setti
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_19_r4(mut bdd_at)? } catch {
@@ -4098,7 +5008,7 @@ fn sc_id_gen_20(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-20 A driver that does not exist is a usage error [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_20(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4118,10 +5028,11 @@ test "ID-GEN-20 A driver that does not exist is a usage error [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_20(mut bdd_at)? } catch {
@@ -4155,7 +5066,7 @@ fn sc_id_gen_22(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-22 A step in another namespace may write a short name in its needs row [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_22(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4175,10 +5086,11 @@ test "ID-GEN-22 A step in another namespace may write a short name in its needs 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_22(mut bdd_at)? } catch {
@@ -4214,7 +5126,7 @@ fn sc_id_gen_23_r1(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r1 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r1(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4234,10 +5146,11 @@ test "ID-GEN-23-r1 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r1(mut bdd_at)? } catch {
@@ -4273,7 +5186,7 @@ fn sc_id_gen_23_r2(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r2 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r2(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4293,10 +5206,11 @@ test "ID-GEN-23-r2 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r2(mut bdd_at)? } catch {
@@ -4332,7 +5246,7 @@ fn sc_id_gen_23_r3(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r3 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r3(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4352,10 +5266,11 @@ test "ID-GEN-23-r3 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r3(mut bdd_at)? } catch {
@@ -4391,7 +5306,7 @@ fn sc_id_gen_23_r4(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r4 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r4(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4411,10 +5326,11 @@ test "ID-GEN-23-r4 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r4(mut bdd_at)? } catch {
@@ -4450,7 +5366,7 @@ fn sc_id_gen_23_r5(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r5 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r5(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4470,10 +5386,11 @@ test "ID-GEN-23-r5 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r5(mut bdd_at)? } catch {
@@ -4509,7 +5426,7 @@ fn sc_id_gen_23_r6(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-23-r6 A step that only its inner double quotes stop from matching says to use single quotes [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_23_r6(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4529,10 +5446,11 @@ test "ID-GEN-23-r6 A step that only its inner double quotes stop from matching s
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_23_r6(mut bdd_at)? } catch {
@@ -4568,7 +5486,7 @@ fn sc_id_gen_24(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-24 Only a project that sets a record folder gets tests that record [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_24(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4588,10 +5506,11 @@ test "ID-GEN-24 Only a project that sets a record folder gets tests that record 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_24(mut bdd_at)? } catch {
@@ -4635,7 +5554,7 @@ fn sc_id_gen_29(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-29 An @after-step function is called after every step, and while a failed step unwinds [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_29(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4655,10 +5574,11 @@ test "ID-GEN-29 An @after-step function is called after every step, and while a 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_29(mut bdd_at)? } catch {
@@ -4692,7 +5612,7 @@ fn sc_id_gen_30(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-30 A hook may live in another namespace and fail with something other than bdd.Failed [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_30(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4712,10 +5632,11 @@ test "ID-GEN-30 A hook may live in another namespace and fail with something oth
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_30(mut bdd_at)? } catch {
@@ -4751,7 +5672,7 @@ fn sc_id_gen_31(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-31 A project has one @after-step function [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_31(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4771,10 +5692,11 @@ test "ID-GEN-31 A project has one @after-step function [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_31(mut bdd_at)? } catch {
@@ -4808,7 +5730,7 @@ fn sc_id_gen_32(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-32 An @after-step with no function under it is refused [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_32(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4828,10 +5750,11 @@ test "ID-GEN-32 An @after-step with no function under it is refused [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_32(mut bdd_at)? } catch {
@@ -4871,7 +5794,7 @@ fn sc_id_gen_25(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-25 A record tells a failed step from one that never ran, and holds what was attached [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_25(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4891,10 +5814,11 @@ test "ID-GEN-25 A record tells a failed step from one that never ran, and holds 
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_25(mut bdd_at)? } catch {
@@ -4928,7 +5852,7 @@ fn sc_id_gen_26(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-26 A test that ended early with no failed step says so in the record [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_26(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -4948,10 +5872,11 @@ test "ID-GEN-26 A test that ended early with no failed step says so in the recor
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_26(mut bdd_at)? } catch {
@@ -4989,7 +5914,7 @@ fn sc_id_gen_27(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-27 There is nothing to collect without a record folder or a recorded run [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_27(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5009,10 +5934,11 @@ test "ID-GEN-27 There is nothing to collect without a record folder or a recorde
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_27(mut bdd_at)? } catch {
@@ -5050,7 +5976,7 @@ fn sc_id_gen_28(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-28 Collecting removes the parts it read and leaves every other file [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_28(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5070,10 +5996,11 @@ test "ID-GEN-28 Collecting removes the parts it read and leaves every other file
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_28(mut bdd_at)? } catch {
@@ -5123,7 +6050,7 @@ fn sc_id_gen_50(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-50 Projects that share record folders each get a record of their own [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_50(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5143,10 +6070,11 @@ test "ID-GEN-50 Projects that share record folders each get a record of their ow
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_50(mut bdd_at)? } catch {
@@ -5210,7 +6138,7 @@ fn sc_id_gen_51(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-51 A shared folder records only the newest run, collecting the project that ran first [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_51(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5230,10 +6158,11 @@ test "ID-GEN-51 A shared folder records only the newest run, collecting the proj
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_51(mut bdd_at)? } catch {
@@ -5297,7 +6226,7 @@ fn sc_id_gen_52(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-52 A shared folder records only the newest run, collecting the project that did not run first [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_52(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5317,10 +6246,11 @@ test "ID-GEN-52 A shared folder records only the newest run, collecting the proj
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_52(mut bdd_at)? } catch {
@@ -5358,7 +6288,7 @@ fn sc_id_gen_53(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-53 A project of its own records everything since the last collect [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_53(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5378,10 +6308,11 @@ test "ID-GEN-53 A project of its own records everything since the last collect [
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_53(mut bdd_at)? } catch {
@@ -5415,7 +6346,7 @@ fn sc_id_gen_54(mut bdd_at: str) needs { Driver } fails { bdd.Failed } {
 test "ID-GEN-54 Sharing record folders names the parts by namespace [in-process]" {
     let bdd_failure: str = ""
     if true {
-        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, InProcess } {
+        provide { std.sys.MemFs, Faulty, std.sys.Stdio.Capture, FakeBlood, InProcess } {
             let bdd_at: str = ""
             try { sc_id_gen_54(mut bdd_at)? } catch {
                 bdd.Failed { msg } => {
@@ -5435,10 +6366,11 @@ test "ID-GEN-54 Sharing record folders names the parts by namespace [binary]" {
         provide { std.sys.Host } {
             let bin: str = program_path()?
             let collect_bin: str = collector_path()?
+            let command_bin: str = command_path()?
             let folder: std.r#test.TempDir = std.r#test.TempDir.with_prefix("bdd")?
             let dir: str = folder.keep()
             defer std.sys.Fs.remove_tree(dir)?
-            provide { Binary(move dir.clone(), move bin, move collect_bin) } {
+            provide { Binary(move dir.clone(), move bin, move collect_bin, move command_bin) } {
                 if false { let _ = main() }
                 let bdd_at: str = ""
                 try { sc_id_gen_54(mut bdd_at)? } catch {

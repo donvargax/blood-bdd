@@ -2,11 +2,12 @@
 # Runs the README's commands as written, in a new temporary folder, and compares the output it shows
 # with what `blood test` prints. A block is found by the `<!-- readme: NAME -->` line above it. Every
 # `sh` block needs a name that is used here. It installs the release the README names from GitHub,
-# so it needs the network, and `blood` on PATH. A release the README names before it is tagged is
-# taken from this checkout's HEAD in its place, with only the source of each `pkg add` changed.
+# `blood-bdd` included, so it needs the network, and `blood` on PATH. A release the README names
+# before it is tagged is taken from this checkout's HEAD in its place: only the source of each
+# `pkg add` is changed, and `blood-bdd` is built from HEAD instead of downloaded.
 #
-# `tools/readme.sh checkout [REV [README]]` installs REV (HEAD) by Git in its place, always, and
-# runs less: the walk-through's project and `blood check`, then the same with a record. The blocks
+# `tools/readme.sh checkout [REV [README]]` installs REV (HEAD) by Git in its place, always, builds
+# `blood-bdd` from it, and runs less: the walk-through's project and `blood check`, then the same with a record. The blocks
 # come from REV's README.md, or from README. CI runs it on every change, so that one which works
 # here but not in a project that installs it is caught before it is released.
 set -eu
@@ -16,6 +17,16 @@ readme="$repo/README.md"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export XDG_CACHE_HOME="$work/cache"
+
+build_command() { # build_command REV: `blood-bdd` as REV builds it, into $work/bin
+    echo "== building blood-bdd from $1"
+    git clone -q "$work/blood-bdd.git" "$work/src"
+    git -C "$work/src" checkout -q "$1"
+    (cd "$work/src" && blood pkg fetch && blood build tool.command.main -o "$work/bin/blood-bdd")
+}
+mkdir "$work/bin"
+PATH="$work/bin:$PATH"
+export PATH
 
 local_source= # what each `pkg add` installs in place of `...blood-bdd@$from`, when not empty
 bare() { # bare REV: a copy of this repository that `pkg add` can fetch REV from
@@ -31,6 +42,7 @@ release)
         bare "$(git -C "$repo" rev-parse HEAD)"
         git -C "$work/blood-bdd.git" tag -f "$from" readme >/dev/null
         local_source="file://$work/blood-bdd.git --tag=$from"
+        build_command "$(git -C "$repo" rev-parse HEAD)"
     fi
     ;;
 checkout)
@@ -45,6 +57,7 @@ checkout)
     bare "$rev"
     from='[^ ]*'
     local_source="file://$work/blood-bdd.git --rev=$rev"
+    build_command "$rev"
     ;;
 *)
     echo "usage: tools/readme.sh [checkout [REV [README]]]" >&2
@@ -79,15 +92,10 @@ same() { # same NAME FILE: the block is what FILE holds
 walk() { # the walk-through's project, ready to test
     mkdir "$work/walk" && cd "$work/walk"
     run walk-add
-    # The README says to write your compiler's version.
-    version=$(blood version | awk 'NR == 1 { print $2 }')
-    block walk-toolchain | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/toolchain"
-    sed -i "/^Package {/r $work/toolchain" package.blood
     block walk-main >main.blood
     mkdir features
     block walk-feature >features/greet.feature
     block walk-steps >steps_tests.blood
-    block walk-gen >gen.blood
 }
 passes_both() { # passes_both NAME: the block's `blood test` ran the scenario under both drivers
     # In a subshell of its own, and not tested by `||`, which would turn `set -e` off in the block: a
@@ -112,14 +120,22 @@ if [ "$mode" = checkout ]; then
     blood check || refused=1
     echo "== the same, recorded"
     run record-add
-    block record-gen >gen.blood
-    block record-collect >collect.blood
     passes_both record-run
-    test -s record/record.ndjson
+    test -s record/greet/record.ndjson
     blood check
     [ -z "$refused" ] || { echo "blood check refused the project without a record, above" >&2; exit 1; }
     echo "checkout $rev ok"
     exit 0
+fi
+
+# The release itself, where it is tagged; else the program was built above in its place.
+echo "== install"
+echo install >>"$work/ran"
+if [ -z "$local_source" ]; then
+    block install | sed "s|\$HOME/\.local/bin|$work/bin|g" >"$work/install.sh"
+    . "$work/install.sh"
+    command -v blood-bdd
+    blood-bdd version | grep -qx "blood-bdd ${from#v}"
 fi
 
 echo "== quick start"
@@ -127,7 +143,6 @@ cd "$work"
 run quick-add
 block quick-feature >features/greet.feature
 block quick-steps >steps_tests.blood
-block quick-gen >gen.blood
 run quick-test >"$work/out" 2>&1
 tail -n 1 "$work/out" >"$work/last"
 same quick-pass "$work/last"
@@ -140,15 +155,16 @@ same sample-feature features/greet.feature
 run walk-test >"$work/out" 2>&1
 tail -n 1 "$work/out" >"$work/last"
 same sample-pass "$work/last"
-sed -i 's/"hello from greet"/"goodbye"/' features/greet.feature
-blood run greet.gen.main
-status=0
-GREET_BIN="$PWD/../greet-bin" blood test >"$work/out" 2>&1 || status=$?
-[ "$status" -eq 1 ] || { echo "the failing sample exited $status, not 1" >&2; exit 1; }
-same sample-fail "$work/out"
-block walk-feature >features/greet.feature
-blood run greet.gen.main
 run walk-check
+sed -i 's/"hello from greet"/"goodbye"/' features/greet.feature
+status=0
+GREET_BIN="$PWD/../greet-bin" blood-bdd test >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 1 ] || { echo "the failing sample exited $status, not 1" >&2; exit 1; }
+# Without the two lines `blood-bdd` adds after what `blood test` said.
+grep -v '^blood-bdd: ' "$work/out" >"$work/said"
+same sample-fail "$work/said"
+block walk-feature >features/greet.feature
+blood-bdd generate
 GREET_BIN="$PWD/../greet-bin"
 export GREET_BIN
 # The third line is for example/, where example/demo.sh runs it.
@@ -160,51 +176,31 @@ unset GREET_BIN
 
 echo "== a record of a run"
 run record-add
-block record-gen >gen.blood
-block record-collect >collect.blood
 run record-run
-test -s record/record.ndjson
+test -s record/greet/record.ndjson
 
-echo "== the generator in a package of its own"
+echo "== several packages"
+walk="$work/walk/try/greet"
 mkdir "$work/ws" && cd "$work/ws"
 run ws-new
-block ws-workspace | sed "s/\"0\.0\.24\"/\"$version\"/" >"$work/members"
-sed -i -e "/members: \[\]/r $work/members" -e '/members: \[\]/d' workspace.blood
-run ws-add
-walk="$work/walk/try/greet"
-block walk-main >greet/main.blood
-mkdir greet/features
+block ws-workspace >"$work/members"
+sed -i -e "/members: \[/r $work/members" -e '/members: \[/d' workspace.blood
+# shop is greet under its own names.
+shop() { sed 's/greet/shop/g; s/GREET/SHOP/g'; }
+block walk-add | grep '^blood pkg add' >"$work/add.sh"
+localise "$work/add.sh"
+(cd greet && . "$work/add.sh")
+(cd shop && . "$work/add.sh")
+for dir in greet shop; do mkdir "$dir/features"; done
+cp "$walk/main.blood" "$walk/steps_tests.blood" greet/
 block walk-feature >greet/features/greet.feature
-cp "$walk/steps_tests.blood" greet/
-block ws-gen >greetgen/main.blood
+for file in main.blood steps_tests.blood features/greet.feature; do shop <"greet/$file" >"shop/$file"; done
 run ws-test
+blood check
+cd greet
 run child-add
 blood check
-
-echo "== several projects in one repository"
-# greet records as "A record of a run" says, and shop is greet under its own names.
-shop() { sed 's/greet/shop/g; s/GREET/SHOP/g'; }
-(cd greet && run record-add)
-blood new shop >/dev/null
-blood new shopgen >/dev/null
-sed -i 's/members: \["greet", "greetgen"\]/members: ["greet", "greetgen", "shop", "shopgen"]/' workspace.blood
-block ws-add | shop >"$work/shop-add.sh"
-block record-add >"$work/shop-record.sh"
-localise "$work/shop-add.sh"
-localise "$work/shop-record.sh"
-. "$work/shop-add.sh"
-(cd shop && . "$work/shop-record.sh")
-block record-gen | sed 's/greet\.gen/greetgen/; s|"\([a-z_]*\.blood\)"|"greet/\1"|; s|"features"|"greet/features"|' >greetgen/main.blood
-block record-collect | sed 's/greet\.collect/greetgen.collect/; s/greet\.gen\./greetgen./' >greetgen/collect.blood
-mkdir shop/features
-for file in main.blood steps_tests.blood features/greet.feature; do shop <"greet/$file" >"shop/$file"; done
-shop <greetgen/main.blood >shopgen/main.blood
-shop <greetgen/collect.blood >shopgen/collect.blood
-run shared-optin
-run shared-run
-test -s record/greet/record.ndjson
-test -s record/shop/record.ndjson
-test ! -e record/record.ndjson
+cd ..
 
 echo "== exit codes"
 mkdir "$work/codes" && cd "$work/codes" && git init -q .

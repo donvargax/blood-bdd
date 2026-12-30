@@ -1,18 +1,101 @@
 # The release, called by ci.yml on a push to main once its ci and cd jobs are green. git-cliff reads the
 # commits since the last tag (cliff.toml), chooses the version and writes the notes; when no commit
-# calls for one, nothing is published. A release is a tag and its notes, since Blood installs a
-# library from the tag, and records the version the package declares there. So the tag is on a
-# commit of this workflow's own, which writes the new version into each package.blood and goes to
-# main together with the tag. If main has moved on meanwhile, the push is refused whole and the
-# newer commit's run releases.
+# calls for one, nothing is published. `blood-bdd` is then built for each system with that version,
+# and only when all three are built is anything published. A release is a tag, its notes and the three
+# programs; Blood installs a library from the tag, and records the version the package declares
+# there. So the tag is on a commit of this workflow's own, which writes the new version into each
+# package.blood and tool/version.blood and goes to main together with the tag. If main has moved on
+# meanwhile, the push is refused whole and the newer commit's run releases.
 on:
   workflow_call:
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      next: ${{ steps.next.outputs.next }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags and the commits since the last one
+      - name: git-cliff
+        env:
+          VERSION: 2.14.2
+          SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
+        run: |
+          tgz="$RUNNER_TEMP/git-cliff.tar.gz"
+          curl -sSfL -o "$tgz" "https://github.com/orhun/git-cliff/releases/download/v${VERSION}/git-cliff-${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$SHA256  $tgz" | sha256sum -c -
+          tar -xzf "$tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/git-cliff-$VERSION" >> "$GITHUB_PATH"
+      - name: Next version
+        id: next
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+          next=$(git cliff --bumped-version)
+          if [ "$next" = "$last" ]; then
+            echo "No commit since $last calls for a release." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Releasing $next (last: ${last:-none})." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.asset }})
+    needs: version
+    if: needs.version.outputs.next != ''
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, asset: linux-x86_64 }
+          - { os: macos-latest, asset: macos-arm64 }
+          - { os: windows-latest, asset: windows-x86_64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/blood
+        with:
+          version: "0.0.24" # the workspace's
+      - name: Build blood-bdd
+        env:
+          NEXT: ${{ needs.version.outputs.next }}
+          ASSET: ${{ matrix.asset }}
+          BLOOD_TOOLCHAIN: local
+        run: |
+          V="${NEXT#v}" perl -pi -e 's/^(pub const VERSION: str = )"[^"]*"/$1"$ENV{V}"/' tool/version.blood
+          exe=
+          if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+          mkdir "$RUNNER_TEMP/out" "$RUNNER_TEMP/dist"
+          blood build tool.command.main --release -o "$RUNNER_TEMP/out/blood-bdd$exe"
+          said=$("$RUNNER_TEMP/out/blood-bdd$exe" version | tr -d '\r')
+          test "$said" = "blood-bdd ${NEXT#v}"
+          cd "$RUNNER_TEMP/out"
+          if [ "$RUNNER_OS" = Windows ]; then
+            # Windows' own tar writes zips; the runner's bash has no zip.
+            "$SYSTEMROOT/System32/tar.exe" -a -cf "../dist/blood-bdd-$ASSET.zip" "blood-bdd$exe"
+          else
+            tar -czf "../dist/blood-bdd-$ASSET.tar.gz" blood-bdd
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blood-bdd-${{ matrix.asset }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+
   release:
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read # this run's programs
     # One at a time, so pushes in a row release in order.
     concurrency:
       group: release
@@ -34,14 +117,9 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          next: ${{ needs.version.outputs.next }}
         run: |
-          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
-          next=$(git cliff --bumped-version)
-          if [ "$next" = "$last" ]; then
-            echo "No commit since $last calls for a release." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "Releasing $next (last: ${last:-none})." | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$GITHUB_RUN_ID" --pattern 'blood-bdd-*' --dir "$RUNNER_TEMP/programs"
           git cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
           # Into every package, not into a Dep's own `version` or a comment. ci.yml checks with the same.
@@ -52,7 +130,9 @@ jobs:
           git ls-files -z '*package.blood' | V="${next#v}" xargs -0 perl -0pi "$RUNNER_TEMP/version.pl"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          V="${next#v}" perl -pi -e 's/^(pub const VERSION: str = )"[^"]*"/$1"$ENV{V}"/' tool/version.blood
           git commit -am "chore(release): $next"
           git tag "$next"
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$next"
-          gh release create "$next" --verify-tag --title "$next" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$next" --verify-tag --title "$next" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP"/programs/*/blood-bdd-*
