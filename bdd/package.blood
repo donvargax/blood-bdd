@@ -1,6 +1,6 @@
 Package {
     name: "bdd"
-    version: "0.5.1"
+    version: "0.6.0"
     caps: [.Fs, .Stdio]
     deps: [
         Dep { name: "bdd.exitcode", caps: [] }
