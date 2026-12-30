@@ -22,7 +22,15 @@ build_command() { # build_command REV: `blood-bdd` as REV builds it, into $work/
     echo "== building blood-bdd from $1"
     git clone -q "$work/blood-bdd.git" "$work/src"
     git -C "$work/src" checkout -q "$1"
-    (cd "$work/src" && blood pkg fetch && blood build tool.command.main -o "$work/bin/blood-bdd")
+    (
+        cd "$work/src"
+        # package.lock holds Blood's own `verify` at the pinned compiler's tag, and another compiler
+        # refuses it: lock again, in this throwaway clone only.
+        pinned=$(sed -n 's/^ *toolchain: "\([^"]*\)".*/\1/p' workspace.blood)
+        [ "$(blood --version | awk 'NR == 1 { print $2 }')" = "$pinned" ] || blood pkg update
+        blood pkg fetch
+        blood build tool.command.main -o "$work/bin/blood-bdd"
+    )
 }
 mkdir "$work/bin"
 PATH="$work/bin:$PATH"
